@@ -1,0 +1,127 @@
+import pygame
+from pygame.locals import *
+from OpenGL.GL import *
+from OpenGL.GLU import *
+from math import sqrt
+
+from player_obj import Player
+from world import Game_Map
+
+
+def init_display():
+    display = (800, 600)
+    info = pygame.display.Info()
+    width, height = info.current_w, info.current_h
+    pygame.display.set_mode((width, height), DOUBLEBUF | OPENGL | NOFRAME)
+
+    glMatrixMode(GL_PROJECTION)
+    gluPerspective(60, (display[0]/display[1]), 0.1, 500.0)
+    glMatrixMode(GL_MODELVIEW)
+    glEnable(GL_DEPTH_TEST)
+    glEnable(GL_BLEND)
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+
+    #glTranslatef(0.0, -2.0, -20)
+    
+def update_camera(players):
+    if not players:
+        return
+
+    glMatrixMode(GL_MODELVIEW)
+    glLoadIdentity()
+
+    # --- Calculate centroid ---
+    avg_x = sum(p.x for p in players) / len(players)
+    avg_z = sum(p.z for p in players) / len(players)
+
+    # --- Calculate spread ---
+    max_dist = 0
+    for i in range(len(players)):
+        for j in range(i + 1, len(players)):
+            dx = players[i].x - players[j].x
+            dz = players[i].z - players[j].z
+            dist = (dx**2 + dz**2)**0.5
+            max_dist = max(max_dist, dist)
+
+    # --- Dead zone threshold ---
+    threshold = 16  # No zoom unless players are farther than this
+    extra_zoom = max(0, max_dist - threshold)
+    zoom_out = min(extra_zoom * 1.5, 50)
+
+    base_distance = 20
+    camera_distance = base_distance + zoom_out
+    camera_height = 15 + zoom_out * 0.5
+
+    eye_x = avg_x
+    eye_y = camera_height
+    eye_z = avg_z + camera_distance
+
+    target_x = avg_x
+    target_y = 0
+    target_z = avg_z
+
+    gluLookAt(
+        eye_x, eye_y, eye_z,
+        target_x, target_y, target_z,
+        0, 1, 0
+    )
+    return (eye_x, eye_y, eye_z)
+    
+def distance_from_camera(player, cam_x, cam_y, cam_z):
+    dx = player.x - cam_x
+    dy = player.y - cam_y
+    dz = player.z - cam_z
+    return sqrt(dx*dx + dy*dy + dz*dz)
+
+def main():
+    pygame.init()
+    pygame.joystick.init()
+    init_display()
+
+    clock = pygame.time.Clock()
+    game_map = Game_Map()
+
+
+    # Set up controllers and players
+    players = []
+    for i in range(pygame.joystick.get_count()):
+        joy = pygame.joystick.Joystick(i)
+        joy.init()
+        color = (i / 3.0, 0.2, 1 - i / 3.0)
+        start_pos = (i * 3, 1, 0)
+        players.append(Player(joystick=joy, color=color, start_pos=start_pos))
+        print(f"Player {i} connected with controller: {joy.get_name()}")
+
+    running = True
+    while running:
+        dt = clock.tick(60) / 1000  # delta time in seconds
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+        
+        update_camera(players)
+
+        game_map.draw()
+        
+        cam_x, cam_y, cam_z = update_camera(players)
+
+        for player in players:
+            player.update(dt, game_map)
+        
+        players_sorted = sorted(players, key=lambda p: distance_from_camera(p, cam_x, cam_y, cam_z), reverse=True)
+
+        # 🔥 Now draw back-to-front
+        glDepthMask(GL_FALSE)
+        for player in players_sorted:
+            player.draw()
+        glDepthMask(GL_TRUE)
+
+        pygame.display.flip()
+
+    pygame.quit()
+
+if __name__ == "__main__":
+    main()
