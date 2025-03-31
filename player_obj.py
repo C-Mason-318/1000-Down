@@ -10,6 +10,8 @@ class Player:
         self.x, self.y, self.z = start_pos
         self.speed = 20
         self.facing_left = False
+        self.health = 100
+        self.invulnerable_timer = 0  # prevents instant repeat hits
 
         # ✅ Default texture path if none provided
         if texture_path is None:

@@ -1,4 +1,6 @@
 import pygame
+import random
+import math
 from pygame.locals import *
 from OpenGL.GL import *
 from OpenGL.GLU import *
@@ -6,6 +8,7 @@ from math import sqrt
 
 from player_obj import Player
 from world import Game_Map
+from enemy import Enemy
 
 
 def init_display():
@@ -91,6 +94,11 @@ def main():
         start_pos = (i * 3, 1, 0)
         players.append(Player(joystick=joy, color=color, start_pos=start_pos))
         print(f"Player {i} connected with controller: {joy.get_name()}")
+        
+    enemies = [
+        Enemy(pos=(random.randint(-10, 10), 1, random.randint(-10, 10)))
+        for _ in range(5)
+    ]
 
     running = True
     while running:
@@ -106,6 +114,21 @@ def main():
 
         game_map.draw()
         
+        for enemy in enemies:
+            target = players[0]  # Just chase Player 0 for now
+            enemy.update(dt, (target.x, target.y, target.z))
+            
+        for enemy in enemies:
+            for player in players:
+                dx = enemy.x - player.x
+                dz = enemy.z - player.z
+                dist = math.sqrt(dx**2 + dz**2)
+
+                if dist < 1.5 and player.invulnerable_timer <= 0:
+                    player.health -= 1
+                    player.invulnerable_timer = 1.0  # 1 second invuln
+                    print(f"⚠️ Player hit! Health = {player.health}")
+        
         cam_x, cam_y, cam_z = update_camera(players)
 
         for player in players:
@@ -118,7 +141,11 @@ def main():
         for player in players_sorted:
             player.draw()
         glDepthMask(GL_TRUE)
-
+        
+        for enemy in enemies:
+            enemy.draw()
+        
+            
         pygame.display.flip()
 
     pygame.quit()
