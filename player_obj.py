@@ -12,10 +12,32 @@ class Player:
         self.facing_left = False
         self.health = 100
         self.invulnerable_timer = 0  # prevents instant repeat hits
+        
+        # Animation initialization
+        self.frame = 0
+        self.frame_count = 6
+        self.frame_width = 64
+        self.frame_height = 64
+        self.anim_timer = 0
+        self.anim_speed = 0.05  # seconds per frame
+        self.is_walking = False
+        self.sprite_offset_y = -1  # pushes sprite down slightly
+        
+        self.attack_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_smack.png")
+        self.is_attacking = False
+        self.attack_frame = 0
+        self.attack_frame_count = 7  # or however many frames
+        self.attack_timer = 0
+        self.attack_speed = 0.07
+
+
+        self.idle_texture = self.load_texture(
+            r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_walk.png"
+)
 
         # ✅ Default texture path if none provided
         if texture_path is None:
-            texture_path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_player-removebg-preview.png"
+            texture_path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_run.png"
 
         self.texture = self.load_texture(texture_path)
 
@@ -44,12 +66,32 @@ class Player:
         elif move_x > 0.1:
             self.facing_left = False
         move_z = self.joystick.get_axis(1)
+        
+        self.is_walking = abs(move_x) > 0.1 or abs(move_z) > 0.1
 
         dx = move_x * self.speed * dt
         dz = move_z * self.speed * dt
 
         new_x = self.x + dx
         new_z = self.z + dz
+        
+        if self.joystick.get_button(2):
+            self.attacking = True
+            
+        if self.joystick.get_button(2) and not self.is_attacking:
+            self.is_attacking = True
+            self.attack_frame = 0
+            self.attack_timer = 0
+
+        # Handle attack animation progress
+        if self.is_attacking:
+            self.attack_timer += dt
+            if self.attack_timer >= self.attack_speed:
+                self.attack_timer = 0
+                self.attack_frame += 1
+                if self.attack_frame >= self.attack_frame_count:
+                    self.is_attacking = False  # Done attacking
+
 
         if not game_map.is_blocked_by_wall(new_x, new_z):
             self.x = new_x
@@ -64,6 +106,12 @@ class Player:
                 # Optional soft bounce back (feels like "bump")
                 self.x -= dx * 0.2
                 self.z -= dz * 0.2
+        
+        self.anim_timer += dt
+        if self.anim_timer >= self.anim_speed:
+            self.anim_timer = 0
+            self.frame = (self.frame + 1) % self.frame_count
+
 
     def draw_circle(self, radius=1.5, segments=32):
         glPushMatrix()
@@ -75,37 +123,50 @@ class Player:
             glVertex3f(math.cos(angle) * radius, 0, math.sin(angle) * radius)
         glEnd()
         glPopMatrix()
-
-
+        
     def draw(self):
         if not hasattr(self, "texture") or self.texture == 0:
-            return  # Skip drawing if no texture loaded
-        
+            return
+
         self.draw_circle()
 
         glPushMatrix()
-        glTranslatef(self.x, self.y, self.z)
-
+        glTranslatef(self.x, self.y + self.sprite_offset_y, self.z)
         glEnable(GL_TEXTURE_2D)
-        glBindTexture(GL_TEXTURE_2D, self.texture)
-        glColor3f(1, 1, 1)
 
+        # Determine which texture and frame to use
+        if self.is_attacking:
+            glBindTexture(GL_TEXTURE_2D, self.attack_texture)
+            u_per_frame = 1.0 / self.attack_frame_count
+            frame_index = self.attack_frame
+            u0 = frame_index * u_per_frame
+            u1 = u0 + u_per_frame
+        elif self.is_walking:
+            glBindTexture(GL_TEXTURE_2D, self.texture)
+            u_per_frame = 1.0 / self.frame_count
+            frame_index = self.frame
+            u0 = frame_index * u_per_frame
+            u1 = u0 + u_per_frame
+        else:
+            glBindTexture(GL_TEXTURE_2D, self.idle_texture)
+            u0, u1 = 0.0, 1.0  # full image for idle
+
+        glColor3f(1, 1, 1)
         size = 1.5
+
         glBegin(GL_QUADS)
         if self.facing_left:
-            glTexCoord2f(1, 0); glVertex3f(-size, 0, 0)
-            glTexCoord2f(0, 0); glVertex3f( size, 0, 0)
-            glTexCoord2f(0, 1); glVertex3f( size, size * 2, 0)
-            glTexCoord2f(1, 1); glVertex3f(-size, size * 2, 0)
+            glTexCoord2f(u1, 0); glVertex3f(-size, 0, 0)
+            glTexCoord2f(u0, 0); glVertex3f( size, 0, 0)
+            glTexCoord2f(u0, 1); glVertex3f( size, size * 2, 0)
+            glTexCoord2f(u1, 1); glVertex3f(-size, size * 2, 0)
         else:
-            glTexCoord2f(0, 0); glVertex3f(-size, 0, 0)
-            glTexCoord2f(1, 0); glVertex3f( size, 0, 0)
-            glTexCoord2f(1, 1); glVertex3f( size, size * 2, 0)
-            glTexCoord2f(0, 1); glVertex3f(-size, size * 2, 0)
-            
+            glTexCoord2f(u0, 0); glVertex3f(-size, 0, 0)
+            glTexCoord2f(u1, 0); glVertex3f( size, 0, 0)
+            glTexCoord2f(u1, 1); glVertex3f( size, size * 2, 0)
+            glTexCoord2f(u0, 1); glVertex3f(-size, size * 2, 0)
         glEnd()
+
         glDisable(GL_TEXTURE_2D)
         glPopMatrix()
-
-
 
