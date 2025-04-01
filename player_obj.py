@@ -106,6 +106,11 @@ class Player:
                 # Optional soft bounce back (feels like "bump")
                 self.x -= dx * 0.2
                 self.z -= dz * 0.2
+                
+        self.invulnerable_timer = max(0, self.invulnerable_timer - dt)
+                
+        if self.invulnerable_timer > 0:
+            self.invulnerable_timer -= dt
         
         self.anim_timer += dt
         if self.anim_timer >= self.anim_speed:

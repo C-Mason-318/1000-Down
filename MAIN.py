@@ -1,30 +1,35 @@
 import pygame
 import random
 import math
+import time
 from pygame.locals import *
 from OpenGL.GL import *
 from OpenGL.GLU import *
 from math import sqrt
+from enum import Enum
+
 
 from player_obj import Player
 from world import Game_Map
 from enemy import Enemy
+from menu import menu_loop
+
 
 
 def init_display():
-    display = (800, 600)
-    info = pygame.display.Info()
-    width, height = info.current_w, info.current_h
-    pygame.display.set_mode((width, height), DOUBLEBUF | OPENGL | NOFRAME)
+    width, height = 800, 600
+
+    screen = pygame.display.set_mode((width, height), pygame.DOUBLEBUF | pygame.OPENGL)
 
     glMatrixMode(GL_PROJECTION)
-    gluPerspective(60, (display[0]/display[1]), 0.1, 500.0)
+    gluPerspective(60, (width / height), 0.1, 500.0)
     glMatrixMode(GL_MODELVIEW)
     glEnable(GL_DEPTH_TEST)
     glEnable(GL_BLEND)
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
-    #glTranslatef(0.0, -2.0, -20)
+    return screen
+
     
 def update_camera(players):
     if not players:
@@ -79,12 +84,42 @@ def distance_from_camera(player, cam_x, cam_y, cam_z):
 def main():
     pygame.init()
     pygame.joystick.init()
-    init_display()
+    screen = init_display()
+    
+    # 2D screen for menu
+    screen = pygame.display.set_mode((800, 600))
+    pygame.display.set_caption("1000 DEEP")
+    class GameState(Enum):
+        MENU = 1
+        PLAYING = 2
+        PAUSED = 3
+        QUIT = 4
+        
+    current_state = GameState.MENU
 
-    clock = pygame.time.Clock()
-    game_map = Game_Map()
+    while current_state != GameState.QUIT:
+        if current_state == GameState.MENU:
+            result = menu_loop(screen)
+            if result == "start":
+                # Now reinitialize screen for OpenGL
+                screen = init_display()
+                current_state = GameState.PLAYING
+            elif result == "quit":
+                current_state = GameState.QUIT
 
+        elif current_state == GameState.PLAYING:
+            result = start_game(screen)
+            if result == "menu":
+                # Revert to 2D menu screen
+                screen = pygame.display.set_mode((800, 600))
+                current_state = GameState.MENU
+            elif result == "quit":
+                current_state = GameState.QUIT
 
+    
+    
+def start_game(screen):
+    
     # Set up controllers and players
     players = []
     for i in range(pygame.joystick.get_count()):
@@ -99,14 +134,17 @@ def main():
         Enemy(pos=(random.randint(-10, 10), 1, random.randint(-10, 10)))
         for _ in range(5)
     ]
+    
+    game_map = Game_Map()
 
     running = True
     while running:
+        clock = pygame.time.Clock()
         dt = clock.tick(60) / 1000  # delta time in seconds
 
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                running = False
+                    running = False
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
         
@@ -128,6 +166,18 @@ def main():
                     player.health -= 1
                     player.invulnerable_timer = 1.0  # 1 second invuln
                     print(f"⚠️ Player hit! Health = {player.health}")
+
+                    # 🌀 Knockback!
+                knockback_strength = 0.0  # Tune this value to your liking
+                if dist != 0:
+                    nx = dx / dist  # Normalized direction x
+                    nz = dz / dist  # Normalized direction z
+                else:
+                    nx, nz = 0, 0  # Just in case they're perfectly overlapped
+
+                # Apply knockback in the opposite direction
+                player.x += nx * knockback_strength
+                player.z += nz * knockback_strength
         
         cam_x, cam_y, cam_z = update_camera(players)
 
@@ -145,10 +195,10 @@ def main():
         for enemy in enemies:
             enemy.draw()
         
-            
         pygame.display.flip()
 
     pygame.quit()
-
+    
+ 
 if __name__ == "__main__":
     main()
