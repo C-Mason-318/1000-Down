@@ -17,10 +17,12 @@ from menu import menu_loop
 
 
 def init_display():
-    width, height = 800, 600
+    info = pygame.display.Info()
+    width, height = info.current_w, info.current_h
 
-    screen = pygame.display.set_mode((width, height), pygame.DOUBLEBUF | pygame.OPENGL)
+    screen = pygame.display.set_mode((width, height), pygame.FULLSCREEN | pygame.DOUBLEBUF | pygame.OPENGL)
 
+    glViewport(0, 0, width, height)  # <-- Also useful to ensure OpenGL uses the full area
     glMatrixMode(GL_PROJECTION)
     gluPerspective(60, (width / height), 0.1, 500.0)
     glMatrixMode(GL_MODELVIEW)
@@ -87,12 +89,15 @@ def main():
     screen = init_display()
     
     # 2D screen for menu
-    screen = pygame.display.set_mode((800, 600))
+    screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
     pygame.display.set_caption("1000 DEEP")
     class GameState(Enum):
         MENU = 1
         PLAYING = 2
         PAUSED = 3
+        SAVE_MENU = 4
+        SKILL_TREE = 5
+        INVENTORY = 6
         QUIT = 4
         
     current_state = GameState.MENU
@@ -111,10 +116,34 @@ def main():
             result = start_game(screen)
             if result == "menu":
                 # Revert to 2D menu screen
-                screen = pygame.display.set_mode((800, 600))
+                screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
                 current_state = GameState.MENU
             elif result == "quit":
                 current_state = GameState.QUIT
+                
+        elif current_state == GameState.PAUSED:
+            result = pause_loop(screen)
+            if result == "resume":
+                current_state = GameState.PLAYING
+            elif result == "menu":
+                screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+                current_state = GameState.MENU
+
+        elif current_state == GameState.SAVE_MENU:
+            result = save_menu_loop(screen)
+            if result == "back":
+                current_state = GameState.PAUSED
+
+        elif current_state == GameState.SKILL_TREE:
+            result = skill_tree_loop(screen)
+            if result == "back":
+                current_state = GameState.PAUSED
+
+        elif current_state == GameState.INVENTORY:
+            result = inventory_loop(screen)
+            if result == "back":
+                current_state = GameState.PAUSED
+
 
     
     
@@ -164,20 +193,20 @@ def start_game(screen):
 
                 if dist < 1.5 and player.invulnerable_timer <= 0:
                     player.health -= 1
-                    player.invulnerable_timer = 1.5  # 1 second invuln
+                    player.invulnerable_timer = 2.5  # 1 second invuln
                     print(f"⚠️ Player hit! Health = {player.health}")
 
                     # 🌀 Knockback!
-                knockback_strength = 0.0  # Tune this value to your liking
-                if dist != 0:
-                    nx = dx / dist  # Normalized direction x
-                    nz = dz / dist  # Normalized direction z
-                else:
-                    nx, nz = 0, 0  # Just in case they're perfectly overlapped
+                    knockback_strength = 3.0  # Tune this value to your liking
+                    if dist != 0:
+                        nx = dx / dist  # Normalized direction x
+                        nz = dz / dist  # Normalized direction z
+                    else:
+                        nx, nz = 0, 0  # Just in case they're perfectly overlapped
 
-                # Apply knockback in the opposite direction
-                player.x += nx * knockback_strength
-                player.z += nz * knockback_strength
+                    # Apply knockback in the opposite direction
+                    player.x += nx * -knockback_strength
+                    player.z += nz * -knockback_strength
         
         cam_x, cam_y, cam_z = update_camera(players)
 

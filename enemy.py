@@ -54,7 +54,7 @@ class Enemy:
 
     def draw(self):
         glPushMatrix()
-        glTranslatef(self.x, self.y, self.z)
+        glTranslatef(self.x, self.y - 5, self.z)
 
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, self.sprite_texture)

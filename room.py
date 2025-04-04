@@ -22,7 +22,7 @@ class Room:
         # --- Walls (skip door gaps) ---
         glColor3f(0.3, 0.3, 0.3)
         height = 3
-        segment_size = 2
+        segment_size = 3
         half_w = self.width / 2
         half_h = self.height / 2
 
@@ -72,6 +72,9 @@ class Room:
             self.cx - self.width / 2 <= x <= self.cx + self.width / 2 and
             self.cz - self.height / 2 <= z <= self.cz + self.height / 2
         )
+    
+    
+
 
     def draw(self):
         # Draw floor
@@ -94,11 +97,46 @@ class Room:
             glVertex3f(x2, height - 1, z2)
             glVertex3f(x1, height - 1, z1)
             glEnd()
+            
+        def draw_thick_wall(x1, z1, x2, z2, thickness=1, height=3):
+            dx = z2 - z1
+            dz = x1 - x2
+            length = (dx**2 + dz**2)**0.5
+            dx *= thickness / length
+            dz *= thickness / length
 
+            # Offset corners to make a rectangle (box) instead of a line
+            glBegin(GL_QUADS)
+            # Front face
+            glVertex3f(x1 - dx, -1, z1 - dz)
+            glVertex3f(x2 - dx, -1, z2 - dz)
+            glVertex3f(x2 - dx, height - 1, z2 - dz)
+            glVertex3f(x1 - dx, height - 1, z1 - dz)
+
+            # Back face
+            glVertex3f(x1 + dx, -1, z1 + dz)
+            glVertex3f(x2 + dx, -1, z2 + dz)
+            glVertex3f(x2 + dx, height - 1, z2 + dz)
+            glVertex3f(x1 + dx, height - 1, z1 + dz)
+
+            # Connect sides
+            for (a, b) in [((-dx, -dz), (+dx, +dz))]:
+                glVertex3f(x1 - a[0], -1, z1 - a[1])
+                glVertex3f(x1 + b[0], -1, z1 + b[1])
+                glVertex3f(x1 + b[0], height - 1, z1 + b[1])
+                glVertex3f(x1 - a[0], height - 1, z1 - a[1])
+
+                glVertex3f(x2 - a[0], -1, z2 - a[1])
+                glVertex3f(x2 + b[0], -1, z2 + b[1])
+                glVertex3f(x2 + b[0], height - 1, z2 + b[1])
+                glVertex3f(x2 - a[0], height - 1, z2 - a[1])
+            glEnd()
+            
+            
         # Left wall
-        wall(self.cx - self.width/2, self.cz - self.height/2, self.cx - self.width/2, self.cz + self.height/2)
+        draw_thick_wall(self.cx - self.width/2, self.cz - self.height/2, self.cx - self.width/2, self.cz + self.height/2)
         # Right wall
-        wall(self.cx + self.width/2, self.cz - self.height/2, self.cx + self.width/2, self.cz + self.height/2)
+        draw_thick_wall(self.cx + self.width/2, self.cz - self.height/2, self.cx + self.width/2, self.cz + self.height/2)
         # Top wall
         wall(self.cx - self.width/2, self.cz - self.height/2, self.cx + self.width/2, self.cz - self.height/2)
         # Bottom wall
