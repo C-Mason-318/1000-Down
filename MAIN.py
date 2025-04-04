@@ -13,6 +13,10 @@ from player_obj import Player
 from world import Game_Map
 from enemy import Enemy
 from menu import menu_loop
+from pausescreen import pause_screen_loop
+from savemenu import save_menu_loop
+from skilltree import skill_tree_loop
+from inventory import inventory_loop
 
 
 
@@ -98,7 +102,7 @@ def main():
         SAVE_MENU = 4
         SKILL_TREE = 5
         INVENTORY = 6
-        QUIT = 4
+        QUIT = 7
         
     current_state = GameState.MENU
 
@@ -113,7 +117,7 @@ def main():
                 current_state = GameState.QUIT
 
         elif current_state == GameState.PLAYING:
-            result = start_game(screen)
+            result = start_game(screen, GameState)
             if result == "menu":
                 # Revert to 2D menu screen
                 screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
@@ -122,12 +126,20 @@ def main():
                 current_state = GameState.QUIT
                 
         elif current_state == GameState.PAUSED:
-            result = pause_loop(screen)
+            result = pause_screen_loop(screen)
             if result == "resume":
                 current_state = GameState.PLAYING
+            elif result == "inventory":
+                current_state = GameState.INVENTORY
+            elif result == "save_menu":
+                current_state = GameState.SAVE_MENU
+            elif result == "skill_tree":
+                current_state = GameState.SKILL_TREE
             elif result == "menu":
                 screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
                 current_state = GameState.MENU
+            elif result == "quit":
+                current_state = GameState.QUIT
 
         elif current_state == GameState.SAVE_MENU:
             result = save_menu_loop(screen)
@@ -147,7 +159,7 @@ def main():
 
     
     
-def start_game(screen):
+def start_game(screen, GameState):
     
     # Set up controllers and players
     players = []
@@ -180,6 +192,11 @@ def start_game(screen):
         update_camera(players)
 
         game_map.draw()
+        
+        if players.request_pause:
+            
+            players.request_pause = False
+            return GameState.PAUSED
         
         for enemy in enemies:
             target = players[0]  # Just chase Player 0 for now

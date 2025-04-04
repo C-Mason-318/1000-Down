@@ -12,6 +12,8 @@ class Player:
         self.facing_left = False
         self.health = 100
         self.invulnerable_timer = 0  # prevents instant repeat hits
+        self.request_pause = False
+
         
         # Animation initialization
         self.frame = 0
@@ -74,6 +76,9 @@ class Player:
 
         new_x = self.x + dx
         new_z = self.z + dz
+        
+        if self.joystick.get_button(7):  # Start button
+            self.request_pause = True
         
         if self.joystick.get_button(2):
             self.attacking = True
