@@ -8,7 +8,7 @@ class Player:
         self.joystick = joystick
         self.color = color
         self.x, self.y, self.z = start_pos
-        self.speed = 20
+        self.speed = 15
         self.facing_left = False
         self.health = 100
         self.invulnerable_timer = 0  # prevents instant repeat hits

@@ -164,7 +164,7 @@ def start_game(screen):
 
                 if dist < 1.5 and player.invulnerable_timer <= 0:
                     player.health -= 1
-                    player.invulnerable_timer = 1.0  # 1 second invuln
+                    player.invulnerable_timer = 1.5  # 1 second invuln
                     print(f"⚠️ Player hit! Health = {player.health}")
 
                     # 🌀 Knockback!
