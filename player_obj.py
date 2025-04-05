@@ -79,6 +79,7 @@ class Player:
         
         if self.joystick.get_button(7):  # Start button
             self.request_pause = True
+            print("Pause requested")
         
         if self.joystick.get_button(2):
             self.attacking = True

@@ -118,6 +118,8 @@ def main():
 
         elif current_state == GameState.PLAYING:
             result = start_game(screen, GameState)
+            if result == "pause":
+                current_state = GameState.PAUSED
             if result == "menu":
                 # Revert to 2D menu screen
                 screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
@@ -126,8 +128,10 @@ def main():
                 current_state = GameState.QUIT
                 
         elif current_state == GameState.PAUSED:
+            screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)  # 2D mode
             result = pause_screen_loop(screen)
             if result == "resume":
+                screen = init_display()  # Switch back to OpenGL
                 current_state = GameState.PLAYING
             elif result == "inventory":
                 current_state = GameState.INVENTORY
@@ -193,10 +197,7 @@ def start_game(screen, GameState):
 
         game_map.draw()
         
-        if players.request_pause:
-            
-            players.request_pause = False
-            return GameState.PAUSED
+        
         
         for enemy in enemies:
             target = players[0]  # Just chase Player 0 for now
@@ -229,7 +230,9 @@ def start_game(screen, GameState):
 
         for player in players:
             player.update(dt, game_map)
-        
+            if player.request_pause == True:
+                player.request_pause = False
+                return "pause"
         players_sorted = sorted(players, key=lambda p: distance_from_camera(p, cam_x, cam_y, cam_z), reverse=True)
 
         # 🔥 Now draw back-to-front
