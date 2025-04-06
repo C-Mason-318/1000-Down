@@ -175,7 +175,7 @@ def main():
             elif result == "skill_tree":
                 current_state = GameState.SKILL_TREE
             elif result == "menu":
-                
+                set_ortho(screen.get_width(), screen.get_height())
                 current_state = GameState.MENU
             elif result == "quit":
                 current_state = GameState.QUIT

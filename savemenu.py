@@ -1,5 +1,33 @@
 # savemenu.py
 import pygame
+from OpenGL.GL import *
+
+def clear_screen():
+    glClearColor(0.08, 0.08, 0.08, 1.0)
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+
+def render_text(x, y, surface):
+    surface = pygame.transform.flip(surface, False, True)
+    texture_data = pygame.image.tostring(surface, "RGBA", True)
+    width, height = surface.get_size()
+
+    texture_id = glGenTextures(1)
+    glBindTexture(GL_TEXTURE_2D, int(texture_id))
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
+                 GL_RGBA, GL_UNSIGNED_BYTE, texture_data)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
+
+    glEnable(GL_TEXTURE_2D)
+    glColor4f(1, 1, 1, 1)
+    glBegin(GL_QUADS)
+    glTexCoord2f(0, 0); glVertex2f(x, y)
+    glTexCoord2f(1, 0); glVertex2f(x + width, y)
+    glTexCoord2f(1, 1); glVertex2f(x + width, y + height)
+    glTexCoord2f(0, 1); glVertex2f(x, y + height)
+    glEnd()
+    glDisable(GL_TEXTURE_2D)
+
+    glDeleteTextures(int(texture_id))
 
 def save_menu_loop(screen):
     font = pygame.font.SysFont("arial", 40)
@@ -15,37 +43,33 @@ def save_menu_loop(screen):
     selected_index = 0
     total_items = len(menu_items)
 
-    # Controller buttons
     BUTTON_A = 0
     BUTTON_B = 1
     BUTTON_START = 7
     AXIS_COOLDOWN = 200
-
     last_axis_move = 0
 
-    while True:
-        screen.fill((20, 20, 20))
+    screen_w, screen_h = screen.get_size()
 
-        # Draw menu items
+    while True:
+        clear_screen()
+
         for i, (text, _) in enumerate(menu_items):
             color = (0, 200, 255) if i == selected_index else (200, 200, 200)
-            label = font.render(text, True, color)
-            screen.blit(label, (100, 100 + i * 60))
+            label_surface = font.render(text, True, color)
+            render_text(100, 100 + i * 60, label_surface)
 
         pygame.display.flip()
-
         current_time = pygame.time.get_ticks()
 
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return "quit"
-
             elif event.type == pygame.JOYBUTTONDOWN:
                 if event.button == BUTTON_B:
                     return "back"
                 elif event.button == BUTTON_A or event.button == BUTTON_START:
                     return menu_items[selected_index][1]
-
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     return "back"
