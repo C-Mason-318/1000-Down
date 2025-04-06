@@ -36,6 +36,42 @@ def init_display():
 
     return screen
 
+#for 3D rendering
+def set_perspective(width, height):
+    glViewport(0, 0, width, height)
+    glMatrixMode(GL_PROJECTION)
+    glLoadIdentity()
+    gluPerspective(60, (width / height), 0.1, 500.0)
+    glMatrixMode(GL_MODELVIEW)
+    glLoadIdentity()
+    glEnable(GL_DEPTH_TEST)
+    
+
+#for 2D rendering
+def set_ortho(width, height):
+    glViewport(0, 0, width, height)
+    glMatrixMode(GL_PROJECTION)
+    glLoadIdentity()
+    glOrtho(0, width, height, 0, -1, 1)
+    glMatrixMode(GL_MODELVIEW)
+    glLoadIdentity()
+    glDisable(GL_DEPTH_TEST)
+
+#for 2D rendering in menu    
+def set_menu_render_state(width, height):
+    glViewport(0, 0, width, height)
+    glMatrixMode(GL_PROJECTION)
+    glLoadIdentity()
+    glOrtho(0, width, height, 0, -1, 1)
+    glMatrixMode(GL_MODELVIEW)
+    glLoadIdentity()
+
+    glDisable(GL_DEPTH_TEST)       # ← You don’t want depth testing in 2D
+    glEnable(GL_BLEND)
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+
+    glClearColor(0.05, 0.05, 0.05, 1.0)  # Reset background color if needed
+
     
 def update_camera(players):
     if not players:
@@ -91,10 +127,6 @@ def main():
     pygame.init()
     pygame.joystick.init()
     screen = init_display()
-    
-    # 2D screen for menu
-    screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
-    pygame.display.set_caption("1000 DEEP")
     class GameState(Enum):
         MENU = 1
         PLAYING = 2
@@ -108,6 +140,7 @@ def main():
 
     while current_state != GameState.QUIT:
         if current_state == GameState.MENU:
+            set_menu_render_state(screen.get_width(), screen.get_height())
             result = menu_loop(screen)
             if result == "start":
                 # Now reinitialize screen for OpenGL
@@ -122,17 +155,19 @@ def main():
                 current_state = GameState.PAUSED
             if result == "menu":
                 # Revert to 2D menu screen
-                screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+                set_ortho(screen.get_width(), screen.get_height())
                 current_state = GameState.MENU
             elif result == "quit":
                 current_state = GameState.QUIT
                 
         elif current_state == GameState.PAUSED:
-            screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)  # 2D mode
+            set_menu_render_state(screen.get_width(), screen.get_height())
+
+            print("Paused")
+            set_ortho(screen.get_width(), screen.get_height())
             result = pause_screen_loop(screen)
             if result == "resume":
-                screen = init_display()  # Switch back to OpenGL
-                current_state = GameState.PLAYING
+                current_state = GameState.PLAYING    
             elif result == "inventory":
                 current_state = GameState.INVENTORY
             elif result == "save_menu":
@@ -140,22 +175,25 @@ def main():
             elif result == "skill_tree":
                 current_state = GameState.SKILL_TREE
             elif result == "menu":
-                screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+                
                 current_state = GameState.MENU
             elif result == "quit":
                 current_state = GameState.QUIT
 
         elif current_state == GameState.SAVE_MENU:
+            set_ortho(screen.get_width(), screen.get_height())
             result = save_menu_loop(screen)
             if result == "back":
                 current_state = GameState.PAUSED
 
         elif current_state == GameState.SKILL_TREE:
+            set_ortho(screen.get_width(), screen.get_height())
             result = skill_tree_loop(screen)
             if result == "back":
                 current_state = GameState.PAUSED
 
         elif current_state == GameState.INVENTORY:
+            set_ortho(screen.get_width(), screen.get_height())
             result = inventory_loop(screen)
             if result == "back":
                 current_state = GameState.PAUSED
@@ -181,6 +219,8 @@ def start_game(screen, GameState):
     ]
     
     game_map = Game_Map()
+    
+    set_perspective(screen.get_width(), screen.get_height())
 
     running = True
     while running:

@@ -1,8 +1,50 @@
 import pygame
+from OpenGL.GL import *
+from OpenGL.GLU import *
+
+# --- OpenGL-safe utilities ---
+
+def clear_screen():
+    glClearColor(0.05, 0.05, 0.05, 1.0)
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+
+def render_text(x, y, surface):
+    surface = pygame.transform.flip(surface, False, True)
+    texture_data = pygame.image.tostring(surface, "RGBA", True)
+    width, height = surface.get_size()
+
+    texture_id = glGenTextures(1)
+    glBindTexture(GL_TEXTURE_2D, int(texture_id))
+
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
+                 GL_RGBA, GL_UNSIGNED_BYTE, texture_data)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
+
+    glEnable(GL_TEXTURE_2D)
+    glBegin(GL_QUADS)
+    glTexCoord2f(0, 0); glVertex2f(x, y)
+    glTexCoord2f(1, 0); glVertex2f(x + width, y)
+    glTexCoord2f(1, 1); glVertex2f(x + width, y + height)
+    glTexCoord2f(0, 1); glVertex2f(x, y + height)
+    glEnd()
+    glDisable(GL_TEXTURE_2D)
+
+    glDeleteTextures(int(texture_id))
+
+# --- The pause menu loop ---
+
+def setup_ortho(screen_width, screen_height):
+    glMatrixMode(GL_PROJECTION)
+    glLoadIdentity()
+    glOrtho(0, screen_width, screen_height, 0, -1, 1)
+    glMatrixMode(GL_MODELVIEW)
+    glLoadIdentity()
+    glDisable(GL_DEPTH_TEST)
 
 def pause_screen_loop(screen):
     font = pygame.font.SysFont("arial", 40)
     clock = pygame.time.Clock()
+    setup_ortho(*screen.get_size())
 
     menu_items = [
         ("Resume", "resume"),
@@ -16,17 +58,16 @@ def pause_screen_loop(screen):
     selected_index = 0
     total_items = len(menu_items)
 
-    # Button constants
     BUTTON_A = 0
     BUTTON_B = 1
     BUTTON_START = 7
-    AXIS_COOLDOWN = 200  # ms to prevent repeated scrolling
-    
-    # Wait until all buttons are released before allowing interaction
+    AXIS_COOLDOWN = 200
+
+    # Wait for button release
     pygame.event.clear()
     waiting = True
     while waiting:
-        pygame.event.pump()  # Update internal input state
+        pygame.event.pump()
         joystick_ready = True
 
         for i in range(pygame.joystick.get_count()):
@@ -43,33 +84,29 @@ def pause_screen_loop(screen):
 
         clock.tick(60)
 
+    last_axis_move = 0
+
+    screen_w, screen_h = screen.get_size()
 
     while True:
-        screen.fill((10, 10, 10))
-        print("Drawing pause menu")
+        clear_screen()
 
-        # Draw menu items
         for i, (text, _) in enumerate(menu_items):
             color = (255, 255, 0) if i == selected_index else (180, 180, 180)
             label = font.render(text, True, color)
-            screen.blit(label, (100, 100 + i * 60))
+            render_text(100, 100 + i * 60, label)
 
         pygame.display.flip()
-
         current_time = pygame.time.get_ticks()
 
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return "quit"
-
-            # Controller buttons
             elif event.type == pygame.JOYBUTTONDOWN:
                 if event.button == BUTTON_B:
                     return "resume"
                 elif event.button == BUTTON_A or event.button == BUTTON_START:
                     return menu_items[selected_index][1]
-
-            # Keyboard fallback
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_RETURN:
                     return menu_items[selected_index][1]
@@ -80,7 +117,7 @@ def pause_screen_loop(screen):
                 elif event.key == pygame.K_DOWN:
                     selected_index = (selected_index + 1) % total_items
 
-        # Joystick movement for up/down navigation
+        # Joystick up/down axis movement
         if pygame.joystick.get_count() > 0:
             joystick = pygame.joystick.Joystick(0)
             if current_time - last_axis_move > AXIS_COOLDOWN:
