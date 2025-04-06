@@ -19,7 +19,6 @@ from skilltree import skill_tree_loop
 from inventory import inventory_loop
 
 
-
 def init_display():
     info = pygame.display.Info()
     width, height = info.current_w, info.current_h

@@ -1,8 +1,10 @@
-# room.py
+# base_room.py
 from OpenGL.GL import *
 
 class Room:
     def __init__(self, width, height, center=(0, 0)):
+        self.type = "normal"
+
         self.width = width
         self.height = height
         self.cx, self.cz = center

@@ -1,7 +1,15 @@
 # world.py
 from OpenGL.GL import *
-from room import Room
+from room_types import base_room
+from room_types import MerchantRoom
+from room_types import ShrineRoom
+from room_types import TreasureRoom
+from room_types import Room
 import random
+from room_types.room_factory import RoomFactory
+
+
+
 
 class Game_Map:
     def __init__(self):
@@ -16,7 +24,9 @@ class Game_Map:
         glEndList()
 
     def generate(self):
-        initial_room = Room(40, 20, center=(0, 0))
+        RoomFactory.reset_flags()  # So we allow a shrine and merchant again
+
+        initial_room = RoomFactory.spawn_random(width=40, height=40, center=(0, 0))
         self.rooms.append(initial_room)
         self.room_centers.add((0, 0))
         self.expand_from_room(initial_room, 0.9)
@@ -90,7 +100,8 @@ class Game_Map:
         else:
             return None
 
-        new_room = Room(new_width, new_height, center=(new_cx, new_cz))
+        new_room = RoomFactory.spawn_random(width=new_width, height=new_height, center=(new_cx, new_cz))
+
 
         if self.rooms_overlap(new_room):
             return None
