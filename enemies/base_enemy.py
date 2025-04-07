@@ -11,6 +11,9 @@ class BaseEnemy:
         self.knockback_timer = 0
         self.knockback_velocity = (0, 0)
         self.dead = False
+        self.aggro = False
+        aggro_start_range = 10
+        aggro_end_range = 30
 
         self.size = size
         self.frame_count = frame_count
@@ -40,11 +43,23 @@ class BaseEnemy:
         dz = tz - self.z
         dist = math.sqrt(dx ** 2 + dz ** 2)
 
-        if dist > 0.5:
+        aggro_start_range = 10
+        aggro_end_range = 30
+
+        if not hasattr(self, "aggro"):
+            self.aggro = False  # initialize on first update
+
+        if not self.aggro and dist <= aggro_start_range:
+            self.aggro = True
+        elif self.aggro and dist >= aggro_end_range:
+            self.aggro = False
+
+        if self.aggro and dist > 0.5:
             dx /= dist
             dz /= dist
             self.x += dx * self.speed * dt
             self.z += dz * self.speed * dt
+
             
             
     def take_damage(self, amount, knockback_dir=(0, 0), knockback_strength=5, knockback_duration=0.2):

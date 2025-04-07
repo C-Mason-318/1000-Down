@@ -20,6 +20,7 @@ class Player:
         self.slashes = []  # List to hold slash effects
         self.attack_cooldown = 0.5  # seconds
         self.last_attack_time = 0
+        self.locked_facing_left = None
 
         
         # Animation initialization
@@ -71,10 +72,11 @@ class Player:
 
     def update(self, dt, game_map, enemies):
         move_x = self.joystick.get_axis(0)
-        if move_x < -0.1:
-            self.facing_left = True
-        elif move_x > 0.1:
-            self.facing_left = False
+        if not self.is_attacking:
+            if move_x < -0.1:
+                self.facing_left = True
+            elif move_x > 0.1:
+                self.facing_left = False
         move_z = self.joystick.get_axis(1)
         
         self.is_walking = abs(move_x) > 0.1 or abs(move_z) > 0.1
@@ -97,6 +99,8 @@ class Player:
                 self.attack_frame = 0
                 self.attack_timer = 0
                 self.last_attack_time = current_time
+                
+                self.locked_facing_left = self.facing_left  # ⛓️ Lock facing direction
 
                 dir_x = -1 if self.facing_left else 1
                 dir_z = 0
@@ -117,6 +121,7 @@ class Player:
                 self.attack_frame += 1
                 if self.attack_frame >= self.attack_frame_count:
                     self.is_attacking = False  # Done attacking
+                    self.locked_facing_left = None
 
 
         if not game_map.is_blocked_by_wall(new_x, new_z):
@@ -191,7 +196,8 @@ class Player:
         size = 1.5
 
         glBegin(GL_QUADS)
-        if self.facing_left:
+        facing = self.locked_facing_left if self.locked_facing_left is not None else self.facing_left
+        if facing:
             glTexCoord2f(u1, 0); glVertex3f(-size, 0, 0)
             glTexCoord2f(u0, 0); glVertex3f( size, 0, 0)
             glTexCoord2f(u0, 1); glVertex3f( size, size * 2, 0)
