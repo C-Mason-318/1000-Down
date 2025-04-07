@@ -11,13 +11,13 @@ from enum import Enum
 
 from player_obj import Player
 from world import Game_Map
-from enemy import Enemy
+from room_types import enemy_room
+
 from menu import menu_loop
 from pausescreen import pause_screen_loop
 from savemenu import save_menu_loop
 from skilltree import skill_tree_loop
 from inventory import inventory_loop
-
 
 def init_display():
     info = pygame.display.Info()
@@ -126,6 +126,10 @@ def main():
     pygame.init()
     pygame.joystick.init()
     screen = init_display()
+    
+    players = []
+    game_map = None
+    
     class GameState(Enum):
         MENU = 1
         PLAYING = 2
@@ -134,6 +138,7 @@ def main():
         SKILL_TREE = 5
         INVENTORY = 6
         QUIT = 7
+        SETUP_GAME = 8
         
     current_state = GameState.MENU
 
@@ -144,12 +149,23 @@ def main():
             if result == "start":
                 # Now reinitialize screen for OpenGL
                 screen = init_display()
-                current_state = GameState.PLAYING
+                current_state = GameState.SETUP_GAME
             elif result == "quit":
                 current_state = GameState.QUIT
+                
+        elif current_state == GameState.SETUP_GAME:
+            players.clear()
+            for i in range(pygame.joystick.get_count()):
+                joy = pygame.joystick.Joystick(i)
+                joy.init()
+                color = (i / 3.0, 0.2, 1 - i / 3.0)
+                start_pos = (i * 3, 1, 0)
+                players.append(Player(joystick=joy, color=color, start_pos=start_pos))
+            game_map = Game_Map(level=1)
+            current_state = GameState.PLAYING
 
         elif current_state == GameState.PLAYING:
-            result = start_game(screen, GameState)
+            result = start_game(screen, GameState, players, game_map)
             if result == "pause":
                 current_state = GameState.PAUSED
             if result == "menu":
@@ -196,28 +212,11 @@ def main():
             result = inventory_loop(screen)
             if result == "back":
                 current_state = GameState.PAUSED
-
-
+                
+# MAIN GAME LOOP
+# This function is called when the game is in the PLAYING state
     
-    
-def start_game(screen, GameState):
-    
-    # Set up controllers and players
-    players = []
-    for i in range(pygame.joystick.get_count()):
-        joy = pygame.joystick.Joystick(i)
-        joy.init()
-        color = (i / 3.0, 0.2, 1 - i / 3.0)
-        start_pos = (i * 3, 1, 0)
-        players.append(Player(joystick=joy, color=color, start_pos=start_pos))
-        print(f"Player {i} connected with controller: {joy.get_name()}")
-        
-    enemies = [
-        Enemy(pos=(random.randint(-10, 10), 1, random.randint(-10, 10)))
-        for _ in range(5)
-    ]
-    
-    game_map = Game_Map()
+def start_game(screen, GameState, players, game_map):
     
     set_perspective(screen.get_width(), screen.get_height())
 
@@ -236,39 +235,46 @@ def start_game(screen, GameState):
 
         game_map.draw()
         
-        
-        
-        for enemy in enemies:
-            target = players[0]  # Just chase Player 0 for now
-            enemy.update(dt, (target.x, target.y, target.z))
-            
-        for enemy in enemies:
-            for player in players:
-                dx = enemy.x - player.x
-                dz = enemy.z - player.z
-                dist = math.sqrt(dx**2 + dz**2)
+        visible_enemies = []
+        for room in game_map.rooms:
+            if hasattr(room, 'enemies'):
+                visible_enemies.extend([enemy for enemy in room.enemies if not enemy.dead])
+                for enemy in room.enemies[:]:  # Make a shallow copy to allow safe removal
+                    target = players[0]  # Later: Find nearest player instead
+                    enemy.update(dt, (target.x, target.y, target.z))
+                    enemy.draw()
+                    enemy.draw_shadow_circle()
 
-                if dist < 1.5 and player.invulnerable_timer <= 0:
-                    player.health -= 1
-                    player.invulnerable_timer = 2.5  # 1 second invuln
-                    print(f"⚠️ Player hit! Health = {player.health}")
+                    room.enemies = [enemy for enemy in room.enemies if not enemy.dead]
+                    
+                    for player in players:
 
-                    # 🌀 Knockback!
-                    knockback_strength = 3.0  # Tune this value to your liking
-                    if dist != 0:
-                        nx = dx / dist  # Normalized direction x
-                        nz = dz / dist  # Normalized direction z
-                    else:
-                        nx, nz = 0, 0  # Just in case they're perfectly overlapped
+                    # Collision with player                    for player in players:
+                        dx = enemy.x - player.x
+                        dz = enemy.z - player.z
+                        dist = math.sqrt(dx**2 + dz**2)
 
-                    # Apply knockback in the opposite direction
-                    player.x += nx * -knockback_strength
-                    player.z += nz * -knockback_strength
+                        if dist < 1.5 and player.invulnerable_timer <= 0:
+                            player.health -= 1
+                            player.invulnerable_timer = 2.5
+
+
+                        # Knockback the player
+                            knockback_strength = 0.0
+                            if dist != 0:
+                                nx = dx / dist
+                                nz = dz / dist
+                            else:
+                                nx, nz = 0, 0
+
+                            player.x += nx * -knockback_strength
+                            player.z += nz * -knockback_strength
+
         
         cam_x, cam_y, cam_z = update_camera(players)
 
         for player in players:
-            player.update(dt, game_map)
+            player.update(dt, game_map, visible_enemies)
             if player.request_pause == True:
                 player.request_pause = False
                 return "pause"
@@ -279,9 +285,6 @@ def start_game(screen, GameState):
         for player in players_sorted:
             player.draw()
         glDepthMask(GL_TRUE)
-        
-        for enemy in enemies:
-            enemy.draw()
         
         pygame.display.flip()
 

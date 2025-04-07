@@ -4,8 +4,8 @@ from room_types import Room
 from OpenGL.GL import *
 
 class MerchantRoom(Room):
-    def __init__(self, center):
-        super().__init__(width=10, height=10, center=center)
+    def __init__(self, width, height, center):
+        super().__init__(width, height, center)
         self.type = "merchant"
 
     def build_geometry(self, game_map):

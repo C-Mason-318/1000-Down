@@ -2,17 +2,24 @@ from OpenGL.GL import *
 from PIL import Image
 import os
 import math
+from enemies import enemies_teir1
+from enemies.base_enemy import BaseEnemy
+import time
+from slash_effect import SlashEffect
 
 class Player:
     def __init__(self, joystick, color=(1.0, 0.0, 0.0), start_pos=(0, 1, 0), texture_path=None):
         self.joystick = joystick
         self.color = color
         self.x, self.y, self.z = start_pos
-        self.speed = 15
+        self.speed = 30
         self.facing_left = False
         self.health = 100
         self.invulnerable_timer = 0  # prevents instant repeat hits
         self.request_pause = False
+        self.slashes = []  # List to hold slash effects
+        self.attack_cooldown = 0.5  # seconds
+        self.last_attack_time = 0
 
         
         # Animation initialization
@@ -25,12 +32,13 @@ class Player:
         self.is_walking = False
         self.sprite_offset_y = -1  # pushes sprite down slightly
         
+        # Animation for attack
         self.attack_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_smack.png")
         self.is_attacking = False
         self.attack_frame = 0
         self.attack_frame_count = 7  # or however many frames
         self.attack_timer = 0
-        self.attack_speed = 0.07
+        self.attack_speed = 0.03
 
 
         self.idle_texture = self.load_texture(
@@ -61,7 +69,7 @@ class Player:
         print(f"✅ Loaded texture from: {path}")
         return texture_id
 
-    def update(self, dt, game_map):
+    def update(self, dt, game_map, enemies):
         move_x = self.joystick.get_axis(0)
         if move_x < -0.1:
             self.facing_left = True
@@ -81,13 +89,25 @@ class Player:
             self.request_pause = True
             print("Pause requested")
         
-        if self.joystick.get_button(2):
-            self.attacking = True
-            
+        current_time = time.time()
+        
         if self.joystick.get_button(2) and not self.is_attacking:
-            self.is_attacking = True
-            self.attack_frame = 0
-            self.attack_timer = 0
+            if current_time - self.last_attack_time >= self.attack_cooldown:
+                self.is_attacking = True
+                self.attack_frame = 0
+                self.attack_timer = 0
+                self.last_attack_time = current_time
+
+                dir_x = -1 if self.facing_left else 1
+                dir_z = 0
+                angle = math.atan2(dir_z, dir_x)
+
+                self.slashes.append(SlashEffect(self.x, self.z, angle))
+
+            
+        self.slashes = [s for s in self.slashes if s.update(dt, enemies)]
+        for slash in self.slashes:
+            slash.update(dt, enemies)
 
         # Handle attack animation progress
         if self.is_attacking:
@@ -140,6 +160,11 @@ class Player:
             return
 
         self.draw_circle()
+        
+        glDepthMask(GL_FALSE)  # Optional for transparency layering
+        for slash in self.slashes:
+            slash.draw()
+        glDepthMask(GL_TRUE)
 
         glPushMatrix()
         glTranslatef(self.x, self.y + self.sprite_offset_y, self.z)

@@ -3,8 +3,8 @@ from room_types import Room
 from OpenGL.GL import *
 
 class TreasureRoom(Room):
-    def __init__(self, center):
-        super().__init__(width=8, height=8, center=center)
+    def __init__(self, width, height, center):
+        super().__init__(width, height, center)
         self.type = "treasure"
         self.treasure_opened = False  # Logic flag for later
 
