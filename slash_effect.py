@@ -19,8 +19,6 @@ class SlashEffect:
         if now - self.start_time > self.lifetime:
             return False  # Remove this effect
         
-        print(f"[Slash] Checking {len(enemies)} enemies")
-        
         inner_radius = self.range * 0.6
         outer_radius = self.range
         angle_span = math.radians(60)  # Total angle of the arc

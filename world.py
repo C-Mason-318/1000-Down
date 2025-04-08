@@ -7,6 +7,8 @@ from room_types import TreasureRoom
 from room_types import Room
 import random
 from room_types.room_factory import RoomFactory
+from portal import Portal
+from level_tracker import current_level
 
 
 
@@ -17,12 +19,19 @@ class Game_Map:
         self.rooms = []
         self.wall_segments = []
         self.room_centers = set()  # To help with overlap checks
+        self.initial_room = None
+        self.final_room = None
         self.generate()
 
         self.display_list = glGenLists(1)
         glNewList(self.display_list, GL_COMPILE)
         self.build_geometry()
         glEndList()
+        
+    def get_spawn_point(self):
+        if self.initial_room:
+            return (self.initial_room.cx, self.initial_room.cz)
+        return (0, 0)  # fallback just in case
 
     def generate(self):
         RoomFactory.reset_flags()  # So we allow a shrine and merchant again
@@ -31,6 +40,9 @@ class Game_Map:
         self.rooms.append(initial_room)
         self.room_centers.add((0, 0))
         self.expand_from_room(initial_room, 0.9)
+        if self.rooms:
+            self.rooms[-1].has_portal = True
+            print("🌀 Portal added to final room!")
         
     def is_position_walkable(self, x, z):
         for room in self.rooms:

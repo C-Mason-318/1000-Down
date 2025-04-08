@@ -19,5 +19,4 @@ def load_sprite_sheet(path):
     glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
     glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
 
-    print(f"✅ Loaded texture from: {path}")
     return tex_id, width, height

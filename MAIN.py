@@ -10,14 +10,23 @@ from enum import Enum
 
 
 from player_obj import Player
-from world import Game_Map
-from room_types import enemy_room
 
+# Importing the game map and room types
+from world import Game_Map
+from level_tracker import get_current_level
+from room_types import enemy_room
+from room_types import TreasureRoom
+
+
+# Importing the menus
 from menu import menu_loop
 from pausescreen import pause_screen_loop
 from savemenu import save_menu_loop
 from skilltree import skill_tree_loop
 from inventory import inventory_loop
+
+pygame.font.init()
+font = pygame.font.SysFont('Arial', 20)
 
 def init_display():
     info = pygame.display.Info()
@@ -64,7 +73,7 @@ def set_menu_render_state(width, height):
     glOrtho(0, width, height, 0, -1, 1)
     glMatrixMode(GL_MODELVIEW)
     glLoadIdentity()
-
+    
     glDisable(GL_DEPTH_TEST)       # ← You don’t want depth testing in 2D
     glEnable(GL_BLEND)
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
@@ -122,6 +131,86 @@ def distance_from_camera(player, cam_x, cam_y, cam_z):
     dz = player.z - cam_z
     return sqrt(dx*dx + dy*dy + dz*dz)
 
+def draw_health_hud(players, screen, font):
+    screen_width, screen_height = screen.get_width(), screen.get_height()
+
+    glMatrixMode(GL_PROJECTION)
+    glPushMatrix()
+    glLoadIdentity()
+    glOrtho(0, screen_width, screen_height, 0, -1, 1)
+    glMatrixMode(GL_MODELVIEW)
+    glPushMatrix()
+    glLoadIdentity()
+
+    glDisable(GL_DEPTH_TEST)
+    glDisable(GL_TEXTURE_2D)
+
+    bar_width = screen_width // 6
+    bar_height = screen_height // 30
+    padding = 10
+    name_height = 20
+
+    for i, player in enumerate(players):
+        name = f"Player {i+1}"
+        current = int(player.health)
+        maximum = int(getattr(player, 'max_health', 15))
+        ratio = max(0, min(current / maximum, 1.0))
+
+        # Positioning by player index
+        if i == 0:
+            x = padding
+            y = padding
+        elif i == 1:
+            x = screen_width - bar_width - padding
+            y = padding
+        elif i == 2:
+            x = padding
+            y = screen_height - bar_height - name_height - padding
+        elif i == 3:
+            x = screen_width - bar_width - padding
+            y = screen_height - bar_height - name_height - padding
+        else:
+            continue
+
+        # Background bar
+        glColor3f(0.2, 0.2, 0.2)
+        glBegin(GL_QUADS)
+        glVertex2f(x, y)
+        glVertex2f(x + bar_width, y)
+        glVertex2f(x + bar_width, y + bar_height)
+        glVertex2f(x, y + bar_height)
+        glEnd()
+
+        # Health bar
+        glColor3f(0.8, 0.2, 0.2)
+        glBegin(GL_QUADS)
+        glVertex2f(x, y)
+        glVertex2f(x + bar_width * ratio, y)
+        glVertex2f(x + bar_width * ratio, y + bar_height)
+        glVertex2f(x, y + bar_height)
+        glEnd()
+
+        # Text overlays via Pygame
+        name_surf = font.render(name, True, (255, 255, 255))
+        hp_surf = font.render(f"{current} / {maximum}", True, (255, 255, 255))
+
+        # Convert to textures with alpha (pygame -> OpenGL safe)
+        name_tex = pygame.image.tostring(name_surf, "RGBA", True)
+        hp_tex = pygame.image.tostring(hp_surf, "RGBA", True)
+
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        glRasterPos2f(x, y - 5)
+        glDrawPixels(name_surf.get_width(), name_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, name_tex)
+        glRasterPos2f(x + 4, y + bar_height + 2)
+        glDrawPixels(hp_surf.get_width(), hp_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, hp_tex)
+
+    glEnable(GL_DEPTH_TEST)
+    glPopMatrix()
+    glMatrixMode(GL_PROJECTION)
+    glPopMatrix()
+    glMatrixMode(GL_MODELVIEW)
+
 def main():
     pygame.init()
     pygame.joystick.init()
@@ -155,19 +244,36 @@ def main():
                 
         elif current_state == GameState.SETUP_GAME:
             players.clear()
+
+            game_map = Game_Map(level=get_current_level())  # create the map first!
+
+            spawn_x, spawn_z = game_map.get_spawn_point()
+
             for i in range(pygame.joystick.get_count()):
                 joy = pygame.joystick.Joystick(i)
                 joy.init()
                 color = (i / 3.0, 0.2, 1 - i / 3.0)
-                start_pos = (i * 3, 1, 0)
+
+                # Offset each player in a circle around the spawn point
+                angle = (i / max(1, pygame.joystick.get_count())) * 2 * math.pi
+                offset_x = math.cos(angle) * 2
+                offset_z = math.sin(angle) * 2
+                start_pos = (spawn_x + offset_x, 1, spawn_z + offset_z)
+
                 players.append(Player(joystick=joy, color=color, start_pos=start_pos))
-            game_map = Game_Map(level=1)
+
             current_state = GameState.PLAYING
 
         elif current_state == GameState.PLAYING:
             result = start_game(screen, GameState, players, game_map)
             if result == "pause":
                 current_state = GameState.PAUSED
+            elif result == "next_level":
+            # Recreate a fresh map with the new level
+                current_level = get_current_level()
+                print(f"🌀 Generating Level {current_level}")
+                game_map = Game_Map(level=current_level)
+                current_state = GameState.PLAYING
             if result == "menu":
                 # Revert to 2D menu screen
                 set_ortho(screen.get_width(), screen.get_height())
@@ -278,6 +384,18 @@ def start_game(screen, GameState, players, game_map):
             if player.request_pause == True:
                 player.request_pause = False
                 return "pause"
+            for room in game_map.rooms:
+                if room.has_portal:
+                    dx = player.x - room.cx
+                    dz = player.z - room.cz
+                    dist = math.sqrt(dx**2 + dz**2)
+
+                    if dist < 2.0 and player.joystick.get_button(0):
+                        from level_tracker import advance_level
+                        advance_level()
+                        print("✨ Portal activated! Advancing to next level...")
+                        return "next_level"
+                    
         players_sorted = sorted(players, key=lambda p: distance_from_camera(p, cam_x, cam_y, cam_z), reverse=True)
 
         # 🔥 Now draw back-to-front
@@ -285,6 +403,17 @@ def start_game(screen, GameState, players, game_map):
         for player in players_sorted:
             player.draw()
         glDepthMask(GL_TRUE)
+        
+        draw_health_hud(players, screen, font)
+        
+        for room in game_map.rooms:
+            if hasattr(room, 'draw_merchant'):
+                room.draw_merchant(dt)
+            elif hasattr(room, 'draw_treasure'):
+                room.draw_treasure(dt)
+             
+        if room.has_portal:
+            room.draw_portal()   
         
         pygame.display.flip()
 

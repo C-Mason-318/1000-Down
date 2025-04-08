@@ -1,17 +1,65 @@
 # room_types.py
-
 from room_types import Room
 from OpenGL.GL import *
+import time
+from PIL import Image
 
 class MerchantRoom(Room):
     def __init__(self, width, height, center):
         super().__init__(width, height, center)
         self.type = "merchant"
+        self.load_merchant_sprite()
+        self.frame_count = 16
+        self.current_frame = 0
+        self.frame_timer = 0.0
+        self.frame_duration = 0.1
 
     def build_geometry(self, game_map):
         super().build_geometry(game_map)  # same as base for now
         # Add merchant logic: chest, stall, NPC placement, etc.
 
     def draw(self):
-        super().draw()
-        # Optionally draw merchant counter, item glow, etc.
+        super().draw()  # Call the draw method for the merchant sprite
+        self.draw_merchant(self.dt)  # Draw the merchant sprite
+        
+        
+    def load_merchant_sprite(self):
+        img = Image.open(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Merchant.png")
+        img_data = img.convert("RGBA").tobytes()
+        width, height = img.size
+
+        self.merchant_texture = glGenTextures(1)
+        glBindTexture(GL_TEXTURE_2D, self.merchant_texture)
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, img_data)
+        glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
+        glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
+
+        self.sprite_sheet_width = width
+        self.sprite_sheet_height = height
+        
+    def draw_merchant(self, dt):
+        self.frame_timer += dt
+        if self.frame_timer >= self.frame_duration:
+            self.frame_timer = 0
+            self.current_frame = (self.current_frame + 1) % self.frame_count
+
+        glEnable(GL_TEXTURE_2D)
+        glBindTexture(GL_TEXTURE_2D, self.merchant_texture)
+
+        u_per_frame = 1.0 / self.frame_count
+        u0 = self.current_frame * u_per_frame
+        u1 = u0 + u_per_frame
+        v0, v1 = 0.0, 1.0
+
+        x, y, z = self.cx, -0.8, self.cz
+
+        size = 2.0
+        glColor4f(1, 1, 1, 1)
+        glBegin(GL_QUADS)
+        glTexCoord2f(u0, v1); glVertex3f(x - size, y, z)
+        glTexCoord2f(u1, v1); glVertex3f(x + size, y, z)
+        glTexCoord2f(u1, v0); glVertex3f(x + size, y + size * 2, z)
+        glTexCoord2f(u0, v0); glVertex3f(x - size, y + size * 2, z)
+        glEnd()
+
+        glDisable(GL_TEXTURE_2D)

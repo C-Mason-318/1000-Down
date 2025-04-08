@@ -12,15 +12,24 @@ class Player:
         self.joystick = joystick
         self.color = color
         self.x, self.y, self.z = start_pos
-        self.speed = 30
+        self.speed = 20
         self.facing_left = False
-        self.health = 100
+        self.health = 15
         self.invulnerable_timer = 0  # prevents instant repeat hits
         self.request_pause = False
         self.slashes = []  # List to hold slash effects
         self.attack_cooldown = 0.5  # seconds
         self.last_attack_time = 0
         self.locked_facing_left = None
+        
+        ## Rolling attributes
+        self.is_rolling = False
+        self.roll_speed = 45
+        self.roll_duration = 0.3  # seconds
+        self.roll_timer = 0
+        self.roll_cooldown = 1.0
+        self.last_roll_time = -999
+        self.roll_direction = [0, 0]
 
         
         # Animation initialization
@@ -71,6 +80,8 @@ class Player:
         return texture_id
 
     def update(self, dt, game_map, enemies):
+        
+        current_time = time.time()
         move_x = self.joystick.get_axis(0)
         if not self.is_attacking:
             if move_x < -0.1:
@@ -78,14 +89,36 @@ class Player:
             elif move_x > 0.1:
                 self.facing_left = False
         move_z = self.joystick.get_axis(1)
+        if self.joystick.get_button(0):
+            if not self.is_rolling and current_time - self.last_roll_time >= self.roll_cooldown:
+                if abs(move_x) > 0.1 or abs(move_z) > 0.1:
+                    self.is_rolling = True
+                    self.roll_timer = 0
+                    self.last_roll_time = current_time
+                    self.roll_direction = [move_x, move_z]
+        
         
         self.is_walking = abs(move_x) > 0.1 or abs(move_z) > 0.1
+        
+        #fallback values
+        dx, dz = 0, 0
+        ## Handle rolling state
+        if self.is_rolling:
+            dx = self.roll_direction[0] * self.roll_speed * dt
+            dz = self.roll_direction[1] * self.roll_speed * dt
+            new_x = self.x + dx
+            new_z = self.z + dz
+            self.roll_timer += dt
 
-        dx = move_x * self.speed * dt
-        dz = move_z * self.speed * dt
-
-        new_x = self.x + dx
-        new_z = self.z + dz
+            if self.roll_timer >= self.roll_duration:
+                self.is_rolling = False
+            
+        #handle the running state
+        else:   
+            dx = move_x * self.speed * dt
+            dz = move_z * self.speed * dt
+            new_x = self.x + dx
+            new_z = self.z + dz
         
         if self.joystick.get_button(7):  # Start button
             self.request_pause = True

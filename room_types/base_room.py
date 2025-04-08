@@ -1,5 +1,6 @@
 # base_room.py
 from OpenGL.GL import *
+import math
 
 class Room:
     def __init__(self, width, height, center=(0, 0)):
@@ -9,6 +10,8 @@ class Room:
         self.height = height
         self.cx, self.cz = center
         self.doors = []  # list of (x, z) tuples
+        
+        self.has_portal = False
         
     def build_geometry(self, game_map):
 
@@ -75,8 +78,26 @@ class Room:
             self.cz - self.height / 2 <= z <= self.cz + self.height / 2
         )
     
-    
+    def draw_portal(self):
+        if not self.has_portal:
+            return  # No portal in this room
 
+        glPushAttrib(GL_ALL_ATTRIB_BITS)
+        glPushMatrix()
+
+        glColor3f(0.5, 0.8, 1.0)  # Light blue color
+        glBegin(GL_TRIANGLE_FAN)
+        glVertex3f(self.cx, 0.05, self.cz)
+        radius = 1.5
+        for i in range(32):
+            angle = 2 * math.pi * i / 32
+            x = self.cx + math.cos(angle) * radius
+            z = self.cz + math.sin(angle) * radius
+            glVertex3f(x, 0.05, z)
+        glEnd()
+
+        glPopMatrix()
+        glPopAttrib()
 
     def draw(self):
         # Draw floor
