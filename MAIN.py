@@ -28,6 +28,7 @@ from inventory import inventory_loop
 pygame.font.init()
 font = pygame.font.SysFont('Arial', 20)
 
+
 def init_display():
     info = pygame.display.Info()
     width, height = info.current_w, info.current_h
@@ -144,6 +145,9 @@ def draw_health_hud(players, screen, font):
 
     glDisable(GL_DEPTH_TEST)
     glDisable(GL_TEXTURE_2D)
+    
+    coin_image = pygame.image.load(r"C:\Users\dream\OneDrive\Desktop\1000 Down\money.png").convert_alpha()
+    coin_image = pygame.transform.scale(coin_image, (24, 24))
 
     bar_width = screen_width // 6
     bar_height = screen_height // 30
@@ -204,6 +208,25 @@ def draw_health_hud(players, screen, font):
         glDrawPixels(name_surf.get_width(), name_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, name_tex)
         glRasterPos2f(x + 4, y + bar_height + 2)
         glDrawPixels(hp_surf.get_width(), hp_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, hp_tex)
+        
+        # Wallet amount (bigger font, centered right of the bar)
+        wallet_font = pygame.font.SysFont(None, 26)  # slightly bigger than regular font
+        wallet_surf = wallet_font.render(f"{player.wallet}", True, (255, 255, 0))  # yellow text
+        wallet_tex = pygame.image.tostring(wallet_surf, "RGBA", True)
+
+        # Position for coin + wallet
+        wallet_x = x + bar_width + 30
+        wallet_y = y + bar_height // 2 - 10
+
+        # Draw coin icon
+        coin_tex = pygame.image.tostring(coin_image, "RGBA", True)
+        glRasterPos2f(wallet_x - 28, wallet_y)
+        glDrawPixels(24, 24, GL_RGBA, GL_UNSIGNED_BYTE, coin_tex)
+
+        # Draw wallet amount
+        glRasterPos2f(wallet_x, wallet_y + 4)
+        glDrawPixels(wallet_surf.get_width(), wallet_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, wallet_tex)
+
 
     glEnable(GL_DEPTH_TEST)
     glPopMatrix()
@@ -215,6 +238,7 @@ def main():
     pygame.init()
     pygame.joystick.init()
     screen = init_display()
+    
     
     players = []
     game_map = None
@@ -327,6 +351,7 @@ def start_game(screen, GameState, players, game_map):
     set_perspective(screen.get_width(), screen.get_height())
 
     running = True
+    coin_drops = []
     while running:
         clock = pygame.time.Clock()
         dt = clock.tick(60) / 1000  # delta time in seconds
@@ -350,6 +375,9 @@ def start_game(screen, GameState, players, game_map):
                     enemy.update(dt, (target.x, target.y, target.z))
                     enemy.draw()
                     enemy.draw_shadow_circle()
+                    if enemy.pending_coin:
+                        coin_drops.append(enemy.pending_coin)
+                        enemy.pending_coin = None
 
                     room.enemies = [enemy for enemy in room.enemies if not enemy.dead]
                     
@@ -413,7 +441,15 @@ def start_game(screen, GameState, players, game_map):
                 room.draw_treasure(dt)
              
         if room.has_portal:
-            room.draw_portal()   
+            room.draw_portal()
+        # 🎯 Check if player picks up any coins
+        for coin in coin_drops:
+            coin.check_pickup(player)
+            print(f"Coin position: ({coin.x}, {coin.z})")
+        
+            coin.draw()
+        # 🧹 Remove collected coins
+        coin_drops[:] = [coin for coin in coin_drops if not coin.collected]       
         
         pygame.display.flip()
 

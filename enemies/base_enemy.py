@@ -1,6 +1,7 @@
 from OpenGL.GL import *
 import math
 from enemies.enemyutils import load_sprite_sheet
+from coin_drop import CoinDrop
 
 class BaseEnemy:
     def __init__(self, pos=(0, 1, 0), color=(1.0, 0.2, 0.2), speed=6, health=3, texture_path=None, frame_count=6, frame_duration=0.2, size=1.5):
@@ -14,6 +15,7 @@ class BaseEnemy:
         self.aggro = False
         aggro_start_range = 10
         aggro_end_range = 30
+        self.pending_coin = None
 
         self.size = size
         self.frame_count = frame_count
@@ -62,20 +64,19 @@ class BaseEnemy:
 
             
             
-    def take_damage(self, amount, knockback_dir=(0, 0), knockback_strength=5, knockback_duration=0.2):
-        """Apply damage and knockback to this enemy."""
+    def take_damage(self, amount, knockback_dir=(0, 0), knockback_strength=5, knockback_duration=0.2, coin_drops=None):
+        """Apply damage and knockback to this enemy, drop coins if dead."""
         self.health -= amount
         if self.health <= 0:
             self.dead = True
             print("☠️ Enemy defeated")
-            return
+            self.pending_coin = CoinDrop(self.x, self.z, value=1)
 
         # Apply knockback
         dx, dz = knockback_dir
         self.knockback_velocity = (dx * knockback_strength, dz * knockback_strength)
         self.knockback_timer = knockback_duration
-        print(f"💢 Enemy took {amount} damage, knockback {self.knockback_velocity}")
-
+        
 
     def knockback(self, dx, dz, strength=5, duration=0.2):
         self.knockback_velocity = (dx * strength, dz * strength)

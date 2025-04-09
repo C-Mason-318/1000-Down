@@ -21,6 +21,7 @@ class Player:
         self.attack_cooldown = 0.5  # seconds
         self.last_attack_time = 0
         self.locked_facing_left = None
+        self.wallet = 0
         
         ## Rolling attributes
         self.is_rolling = False
@@ -181,6 +182,9 @@ class Player:
             self.anim_timer = 0
             self.frame = (self.frame + 1) % self.frame_count
 
+    def add_money(self, amount):
+        self.wallet += amount
+        print(f"💰 You now have {self.wallet} coins.")
 
     def draw_circle(self, radius=1.5, segments=32):
         glPushMatrix()
