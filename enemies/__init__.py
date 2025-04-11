@@ -1,1 +1,1 @@
-from .enemies_teir1 import Slime, Bug, Goblin
+from .enemies_teir1 import Slime, Bat, Goblin

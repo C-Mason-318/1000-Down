@@ -35,7 +35,6 @@ class RoomFactory:
             return ShrineRoom(width, height, center)
         if not RoomFactory.treasure_spawned and random.random() < 0.9:
             RoomFactory.treasure_spawned = True
-            print("Treasure room spawned")
             return TreasureRoom(width, height, center)
         if random.random() < 0.6:
             return EnemyRoom(width, height, center, level)

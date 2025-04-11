@@ -12,7 +12,7 @@ class EnemyRoom(Room):
         self.spawn_enemies()
 
     def spawn_enemies(self):
-        for _ in range(3):  # You can randomize this number later
+        for _ in range(random.randint(1,7)):  # You can randomize this number later
             spawn_x = self.cx + (4 - 8 * random.random())  # Random offset around center
             spawn_z = self.cz + (4 - 8 * random.random())
             enemy = EnemyFactory.get_enemy_for_level(self.level, pos=(spawn_x, 1, spawn_z))

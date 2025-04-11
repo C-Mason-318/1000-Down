@@ -6,6 +6,8 @@ from coin_drop import CoinDrop
 class BaseEnemy:
     def __init__(self, pos=(0, 1, 0), color=(1.0, 0.2, 0.2), speed=6, health=3, texture_path=None, frame_count=6, frame_duration=0.2, size=1.5):
         self.x, self.y, self.z = pos
+        self.vx = 0
+        self.vz = 0
         self.color = color
         self.speed = speed
         self.health = health
@@ -87,16 +89,25 @@ class BaseEnemy:
     def is_dead(self):
         return self.health <= 0
 
-    def draw_shadow_circle(self, radius=1.2, segments=24, height_offset=-0.95):
-        glColor4f(1, 0.0, 0.0, 0.3)
-        glBegin(GL_TRIANGLE_FAN)
-        glVertex3f(self.x, height_offset, self.z)
+    def draw_shadow_circle(self, outer_radius=1.8, inner_radius=1.3, segments=48):
+        glPushMatrix()
+        glTranslatef(self.x, 0.01, self.z)  # Slightly above ground
+
+        glDisable(GL_TEXTURE_2D)
+        glColor3f(0.3, 0.0, 0.0)  # Solid dark red
+
+        glBegin(GL_TRIANGLE_STRIP)
         for i in range(segments + 1):
             angle = 2 * math.pi * i / segments
-            x = self.x + radius * math.cos(angle)
-            z = self.z + radius * math.sin(angle)
-            glVertex3f(x, height_offset, z)
+            cos_angle = math.cos(angle)
+            sin_angle = math.sin(angle)
+
+            glVertex3f(cos_angle * outer_radius, 0, sin_angle * outer_radius)
+            glVertex3f(cos_angle * inner_radius, 0, sin_angle * inner_radius)
         glEnd()
+
+        glPopMatrix()
+        
 
     def draw(self):
         if not self.sprite_texture:

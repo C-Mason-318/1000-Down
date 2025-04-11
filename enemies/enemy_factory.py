@@ -1,6 +1,6 @@
 # === Import enemy classes ===
 from enemies.enemies_teir1.slime import Slime
-from enemies.enemies_teir1.bug import Bug
+from enemies.enemies_teir1.bat import Bat
 from enemies.enemies_teir1.goblin import Goblin
 import random
 
@@ -11,7 +11,7 @@ import random
 
 class EnemyFactory:
     tier_map = {
-        range(1, 11): [Slime, Bug, Goblin],
+        range(1, 11): [Slime, Bat, Goblin],
         # range(11, 21): [EnemyA, EnemyB, EnemyC],
         # Add more tiers as needed
     }

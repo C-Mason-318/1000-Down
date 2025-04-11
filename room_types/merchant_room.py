@@ -8,6 +8,7 @@ class MerchantRoom(Room):
     def __init__(self, width, height, center):
         super().__init__(width, height, center)
         self.type = "merchant"
+        self.has_merchant = True
         self.load_merchant_sprite()
         self.frame_count = 16
         self.current_frame = 0

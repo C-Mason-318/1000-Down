@@ -17,6 +17,9 @@ from level_tracker import get_current_level
 from room_types import enemy_room
 from room_types import TreasureRoom
 
+# Enemy imports
+from enemies.enemies_teir1.goblin import Goblin
+
 
 # Importing the menus
 from menu import menu_loop
@@ -24,6 +27,10 @@ from pausescreen import pause_screen_loop
 from savemenu import save_menu_loop
 from skilltree import skill_tree_loop
 from inventory import inventory_loop
+from character_selection import character_selection_loop
+
+# Collision checks
+from collision import check_player_enemy_collision, check_goblin_attack_arc 
 
 pygame.font.init()
 font = pygame.font.SysFont('Arial', 20)
@@ -131,6 +138,12 @@ def distance_from_camera(player, cam_x, cam_y, cam_z):
     dy = player.y - cam_y
     dz = player.z - cam_z
     return sqrt(dx*dx + dy*dy + dz*dz)
+
+def enemy_distance_from_camera(enemy, cam_x, cam_y, cam_z):
+    dx = enemy.x - cam_x
+    dy = enemy.y - cam_y
+    dz = enemy.z - cam_z
+    return math.sqrt(dx * dx + dy * dy + dz * dz)
 
 def draw_health_hud(players, screen, font):
     screen_width, screen_height = screen.get_width(), screen.get_height()
@@ -252,6 +265,7 @@ def main():
         INVENTORY = 6
         QUIT = 7
         SETUP_GAME = 8
+        CHARACTER_SELECT = 9
         
     current_state = GameState.MENU
 
@@ -262,9 +276,18 @@ def main():
             if result == "start":
                 # Now reinitialize screen for OpenGL
                 screen = init_display()
-                current_state = GameState.SETUP_GAME
+                current_state = GameState.CHARACTER_SELECT
             elif result == "quit":
                 current_state = GameState.QUIT
+                
+        elif current_state == GameState.CHARACTER_SELECT:
+            set_menu_render_state(screen.get_width(), screen.get_height())
+            result, chosen_character = character_selection_loop(screen)
+            if result == "character_selected":
+                # TODO: Create player based on chosen_character
+                current_state = GameState.SETUP_GAME
+            elif result == "menu":
+                current_state = GameState.MENU
                 
         elif current_state == GameState.SETUP_GAME:
             players.clear()
@@ -292,6 +315,12 @@ def main():
             result = start_game(screen, GameState, players, game_map)
             if result == "pause":
                 current_state = GameState.PAUSED
+            elif result == "merchant_menu":
+                # Show merchant menu
+                set_ortho(screen.get_width(), screen.get_height())
+                result = show_merchant_menu(screen, players[0], font)
+                if result == "playing":
+                    current_state = GameState.PLAYING
             elif result == "next_level":
             # Recreate a fresh map with the new level
                 current_level = get_current_level()
@@ -343,6 +372,115 @@ def main():
             if result == "back":
                 current_state = GameState.PAUSED
                 
+def show_merchant_menu(screen, player, font):
+    running = True
+    selected_index = 0
+    options = [("Refill Health - 5 coins", "health", 5), 
+               ("Increase Max Health - 10 coins", "max_health", 10),
+               ("Leave", "exit", 0)]
+
+    while running:
+        screen_width, screen_height = screen.get_width(), screen.get_height()
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+
+        # Setup 2D overlay
+        glMatrixMode(GL_PROJECTION)
+        glPushMatrix()
+        glLoadIdentity()
+        glOrtho(0, screen_width, screen_height, 0, -1, 1)
+        glMatrixMode(GL_MODELVIEW)
+        glPushMatrix()
+        glLoadIdentity()
+
+        glDisable(GL_DEPTH_TEST)
+        glDisable(GL_TEXTURE_2D)
+
+        # Draw semi-transparent background
+        glColor4f(0.0, 0.0, 0.0, 0.7)
+        glBegin(GL_QUADS)
+        glVertex2f(100, 100)
+        glVertex2f(screen_width - 100, 100)
+        glVertex2f(screen_width - 100, screen_height - 100)
+        glVertex2f(100, screen_height - 100)
+        glEnd()
+
+        # Draw options
+        for i, (text, action, cost) in enumerate(options):
+            color = (255, 255, 255) if i != selected_index else (255, 215, 0)
+            text_surf = font.render(text, True, color)
+            text_tex = pygame.image.tostring(text_surf, "RGBA", True)
+            glRasterPos2f(140, 160 + i * 40)
+            glDrawPixels(text_surf.get_width(), text_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, text_tex)
+        glEnable(GL_DEPTH_TEST)  # Restore depth state
+        glPopMatrix()            # Pop MODELVIEW
+        glMatrixMode(GL_PROJECTION)
+        glPopMatrix()            # Pop PROJECTION
+        glMatrixMode(GL_MODELVIEW)
+        pygame.display.flip()
+
+        # Input handling
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+                return "quit"
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_DOWN:
+                    selected_index = (selected_index + 1) % len(options)
+                elif event.key == pygame.K_UP:
+                    selected_index = (selected_index - 1) % len(options)
+                elif event.key == pygame.K_RETURN:
+                    text, action, cost = options[selected_index]
+                    if action == "exit":
+                        glEnable(GL_DEPTH_TEST)  # Restore depth state
+                        glPopMatrix()            # Pop MODELVIEW
+                        glMatrixMode(GL_PROJECTION)
+                        glPopMatrix()            # Pop PROJECTION
+                        glMatrixMode(GL_MODELVIEW)
+                        return "playing"
+                    elif player.wallet >= cost:
+                        player.wallet -= cost
+                        if action == "health":
+                            player.health = min(player.health + 5, getattr(player, 'max_health', 15))
+                        elif action == "max_health":
+                            player.max_health = getattr(player, 'max_health', 15) + 5
+                            player.health = player.max_health
+                    else:
+                        print("Not enough coins!")
+            # Input handling
+            elif event.type == pygame.JOYHATMOTION and event.joy == player.joystick.get_id():
+                if event.value == (0, 1):  # D-Pad Up
+                    selected_index = (selected_index - 1) % len(options)
+                elif event.value == (0, -1):  # D-Pad Down
+                    selected_index = (selected_index + 1) % len(options)
+
+            # Controller buttons
+            elif event.type == pygame.JOYBUTTONDOWN and event.joy == player.joystick.get_id():
+                if event.button == 0:  # A button
+                    text, action, cost = options[selected_index]
+                if action == "exit":
+                    glEnable(GL_DEPTH_TEST)  # Restore depth state
+                    glPopMatrix()            # Pop MODELVIEW
+                    glMatrixMode(GL_PROJECTION)
+                    glPopMatrix()            # Pop PROJECTION
+                    glMatrixMode(GL_MODELVIEW)
+                    return "playing"
+            elif player.wallet >= cost:
+                player.wallet -= cost
+                if action == "health":
+                    player.health = min(player.health + 5, getattr(player, 'max_health', 15))
+                elif action == "max_health":
+                    player.max_health = getattr(player, 'max_health', 15) + 5
+                    player.health = player.max_health
+            else:
+                print("Not enough coins!")
+
+    glEnable(GL_DEPTH_TEST)  # Restore depth state
+    glPopMatrix()            # Pop MODELVIEW
+    glMatrixMode(GL_PROJECTION)
+    glPopMatrix()            # Pop PROJECTION
+    glMatrixMode(GL_MODELVIEW)
+    return "playing"
+                
 # MAIN GAME LOOP
 # This function is called when the game is in the PLAYING state
     
@@ -361,7 +499,7 @@ def start_game(screen, GameState, players, game_map):
                     running = False
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
-        
+        cam_x, cam_y, cam_z = update_camera(players)
         update_camera(players)
 
         game_map.draw()
@@ -373,8 +511,8 @@ def start_game(screen, GameState, players, game_map):
                 for enemy in room.enemies[:]:  # Make a shallow copy to allow safe removal
                     target = players[0]  # Later: Find nearest player instead
                     enemy.update(dt, (target.x, target.y, target.z))
-                    enemy.draw()
-                    enemy.draw_shadow_circle()
+                
+                    
                     if enemy.pending_coin:
                         coin_drops.append(enemy.pending_coin)
                         enemy.pending_coin = None
@@ -383,29 +521,11 @@ def start_game(screen, GameState, players, game_map):
                     
                     for player in players:
 
-                    # Collision with player                    for player in players:
-                        dx = enemy.x - player.x
-                        dz = enemy.z - player.z
-                        dist = math.sqrt(dx**2 + dz**2)
+                        # Collision and attacks with players
+                        check_player_enemy_collision(player, enemy)
 
-                        if dist < 1.5 and player.invulnerable_timer <= 0:
-                            player.health -= 1
-                            player.invulnerable_timer = 2.5
-
-
-                        # Knockback the player
-                            knockback_strength = 0.0
-                            if dist != 0:
-                                nx = dx / dist
-                                nz = dz / dist
-                            else:
-                                nx, nz = 0, 0
-
-                            player.x += nx * -knockback_strength
-                            player.z += nz * -knockback_strength
-
-        
-        cam_x, cam_y, cam_z = update_camera(players)
+                        if isinstance(enemy, Goblin):
+                            check_goblin_attack_arc(player, enemy)
 
         for player in players:
             player.update(dt, game_map, visible_enemies)
@@ -421,8 +541,17 @@ def start_game(screen, GameState, players, game_map):
                     if dist < 2.0 and player.joystick.get_button(0):
                         from level_tracker import advance_level
                         advance_level()
-                        print("✨ Portal activated! Advancing to next level...")
+                        player.x = 0
+                        player.z = 0
                         return "next_level"
+                
+                if hasattr(room, 'has_merchant') and room.has_merchant:
+                    dx = player.x - room.cx
+                    dz = player.z - room.cz
+                    dist = math.sqrt(dx**2 + dz**2)
+
+                    if dist < 2.0 and player.joystick.get_button(0):
+                        return "merchant_menu"
                     
         players_sorted = sorted(players, key=lambda p: distance_from_camera(p, cam_x, cam_y, cam_z), reverse=True)
 
@@ -432,11 +561,24 @@ def start_game(screen, GameState, players, game_map):
             player.draw()
         glDepthMask(GL_TRUE)
         
+        # Draw all enemy shadows first
+        for enemy in visible_enemies:
+            enemy.draw_shadow_circle()
+            
+        # Sort enemies by distance to camera
+        enemies_sorted = sorted(visible_enemies, key=lambda e: enemy_distance_from_camera(e, cam_x, cam_y, cam_z), reverse=True)
+
+        # Draw enemies back to front with transparency layering
+        glDepthMask(GL_FALSE)
+        for enemy in enemies_sorted:
+                enemy.draw()
+        glDepthMask(GL_TRUE)
         draw_health_hud(players, screen, font)
         
         for room in game_map.rooms:
             if hasattr(room, 'draw_merchant'):
                 room.draw_merchant(dt)
+                
             elif hasattr(room, 'draw_treasure'):
                 room.draw_treasure(dt)
              
@@ -445,7 +587,6 @@ def start_game(screen, GameState, players, game_map):
         # 🎯 Check if player picks up any coins
         for coin in coin_drops:
             coin.check_pickup(player)
-            print(f"Coin position: ({coin.x}, {coin.z})")
         
             coin.draw()
         # 🧹 Remove collected coins

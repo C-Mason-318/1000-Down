@@ -31,12 +31,53 @@ class Room:
         half_w = self.width / 2
         half_h = self.height / 2
 
-        def wall_segment(x1, z1, x2, z2):
+        def draw_wall_block(x1, z1, x2, z2, wall_height=3, thickness=1.0):
+            dx = z2 - z1
+            dz = x1 - x2
+            length = (dx**2 + dz**2)**0.5
+            if length == 0: return  # Skip degenerate walls
+
+            dx *= thickness / length
+            dz *= thickness / length
+
             glBegin(GL_QUADS)
-            glVertex3f(x1, -1, z1)
-            glVertex3f(x2, -1, z2)
-            glVertex3f(x2, height - 1, z2)
-            glVertex3f(x1, height - 1, z1)
+    
+            # Front
+            glVertex3f(x1 - dx, -1, z1 - dz)
+            glVertex3f(x2 - dx, -1, z2 - dz)
+            glVertex3f(x2 - dx, wall_height - 1, z2 - dz)
+            glVertex3f(x1 - dx, wall_height - 1, z1 - dz)
+
+            # Back
+            glVertex3f(x1 + dx, -1, z1 + dz)
+            glVertex3f(x2 + dx, -1, z2 + dz)
+            glVertex3f(x2 + dx, wall_height - 1, z2 + dz)
+            glVertex3f(x1 + dx, wall_height - 1, z1 + dz)
+
+            # Left end cap
+            glVertex3f(x1 - dx, -1, z1 - dz)
+            glVertex3f(x1 + dx, -1, z1 + dz)
+            glVertex3f(x1 + dx, wall_height - 1, z1 + dz)
+            glVertex3f(x1 - dx, wall_height - 1, z1 - dz)
+
+            # Right end cap
+            glVertex3f(x2 - dx, -1, z2 - dz)
+            glVertex3f(x2 + dx, -1, z2 + dz)
+            glVertex3f(x2 + dx, wall_height - 1, z2 + dz)
+            glVertex3f(x2 - dx, wall_height - 1, z2 - dz)
+
+            # Top
+            glVertex3f(x1 - dx, wall_height - 1, z1 - dz)
+            glVertex3f(x2 - dx, wall_height - 1, z2 - dz)
+            glVertex3f(x2 + dx, wall_height - 1, z2 + dz)
+            glVertex3f(x1 + dx, wall_height - 1, z1 + dz)
+
+            # Bottom
+            glVertex3f(x1 - dx, -1, z1 - dz)
+            glVertex3f(x2 - dx, -1, z2 - dz)
+            glVertex3f(x2 + dx, -1, z2 + dz)
+            glVertex3f(x1 + dx, -1, z1 + dz)
+
             glEnd()
 
         # Top wall
@@ -44,7 +85,7 @@ class Room:
         for x in range(int(self.cx - half_w), int(self.cx + half_w), segment_size):
             mx = (x + x + segment_size) / 2
             if not any(abs(mx - dx) < segment_size and abs(z - dz) < 1 for dx, dz in self.doors):
-                wall_segment(x, z, x + segment_size, z)
+                draw_wall_block(x, z, x + segment_size, z)
                 game_map.wall_segments.append((x, z, x + segment_size, z))
                 
 
@@ -53,7 +94,7 @@ class Room:
         for x in range(int(self.cx - half_w), int(self.cx + half_w), segment_size):
             mx = (x + x + segment_size) / 2
             if not any(abs(mx - dx) < segment_size and abs(z - dz) < 1 for dx, dz in self.doors):
-                wall_segment(x, z, x + segment_size, z)
+                draw_wall_block(x, z, x + segment_size, z)
                 game_map.wall_segments.append((x, z, x + segment_size, z))
 
         # Left wall
@@ -61,7 +102,7 @@ class Room:
         for z in range(int(self.cz - half_h), int(self.cz + half_h), segment_size):
             mz = (z + z + segment_size) / 2
             if not any(abs(x - dx) < 1 and abs(mz - dz) < segment_size for dx, dz in self.doors):
-                wall_segment(x, z, x, z + segment_size)
+                draw_wall_block(x, z, x, z + segment_size)
                 game_map.wall_segments.append((x, z, x, z + segment_size))
 
         # Right wall
@@ -69,7 +110,7 @@ class Room:
         for z in range(int(self.cz - half_h), int(self.cz + half_h), segment_size):
             mz = (z + z + segment_size) / 2
             if not any(abs(x - dx) < 1 and abs(mz - dz) < segment_size for dx, dz in self.doors):
-                wall_segment(x, z, x, z + segment_size)
+                draw_wall_block(x, z, x, z + segment_size)
                 game_map.wall_segments.append((x, z, x, z + segment_size))
                 
     def contains(self, x, z):

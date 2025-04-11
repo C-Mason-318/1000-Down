@@ -40,6 +40,7 @@ class Game_Map:
         self.rooms.append(initial_room)
         self.room_centers.add((0, 0))
         self.expand_from_room(initial_room, 0.9)
+        #self.connect_nearby_rooms()  //  This needs some work to function as intended
         if self.rooms:
             self.rooms[-1].has_portal = True
             print("🌀 Portal added to final room!")
@@ -51,7 +52,7 @@ class Game_Map:
         return False
     
     def is_blocked_by_wall(self, x, z):
-        margin = 0.4  # Player "radius" for buffer
+        margin = 1.0  # Player "radius" for buffer
         for x1, z1, x2, z2 in self.wall_segments:
             # Simple bounding box check for wall segment
             min_x = min(x1, x2) - margin
@@ -61,6 +62,50 @@ class Game_Map:
             if min_x <= x <= max_x and min_z <= z <= max_z:
                 return True
         return False
+    
+    def connect_nearby_rooms(self, min_gap=5, max_gap=50):
+        threshold = 1.0  # how close they must be to be "aligned" in Z or X
+        for i, room_a in enumerate(self.rooms):
+            for room_b in self.rooms[i+1:]:
+                if room_a == room_b:
+                    continue
+
+                dx = abs(room_a.cx - room_b.cx)
+                dz = abs(room_a.cz - room_b.cz)
+
+                # Horizontal alignment: same Z, X distance is close
+                if abs(room_a.cz - room_b.cz) < threshold and min_gap < dx < max_gap:
+                    shared_z = (room_a.cz + room_b.cz) / 2
+                    door_x = (room_a.cx + room_b.cx) / 2
+                    print(f"🚪 HALLWAY HORIZONTAL at x={door_x}, z={shared_z}")
+                    self.create_hallway(door_x, shared_z)
+
+                # Vertical alignment: same X, Z distance is close
+                elif abs(room_a.cx - room_b.cx) < threshold and min_gap < dz < max_gap:
+                    shared_x = (room_a.cx + room_b.cx) / 2
+                    door_z = (room_a.cz + room_b.cz) / 2
+                    print(f"🚪 HALLWAY VERTICAL at x={shared_x}, z={door_z}")
+                    self.create_hallway(shared_x, door_z)
+                    
+    def create_hallway(self, x, z):
+        hallway_width = 3
+        hallway_height = 3
+
+        from room_types.base_room import Room  # Avoid circular import at top
+
+        # Create the hallway room at the given center
+        hallway = Room(width=hallway_width, height=hallway_height, center=(x, z))
+        hallway.type = "hallway"  # Optional for special styling if desired
+
+        # Add a small marker so it's not treated as a "main" room
+        hallway.doors.append((x, z))
+
+        # Check for overlap just in case
+        
+        self.rooms.append(hallway)
+        self.room_centers.add((round(x), round(z)))
+        print(f"🧩 Created hallway between rooms at ({x:.1f}, {z:.1f})")
+        
 
 
     def expand_from_room(self, room, base_chance):

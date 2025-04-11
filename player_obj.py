@@ -77,7 +77,6 @@ class Player:
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
 
-        print(f"✅ Loaded texture from: {path}")
         return texture_id
 
     def update(self, dt, game_map, enemies):
@@ -123,7 +122,6 @@ class Player:
         
         if self.joystick.get_button(7):  # Start button
             self.request_pause = True
-            print("Pause requested")
         
         current_time = time.time()
         
@@ -136,9 +134,16 @@ class Player:
                 
                 self.locked_facing_left = self.facing_left  # ⛓️ Lock facing direction
 
-                dir_x = -1 if self.facing_left else 1
-                dir_z = 0
-                angle = math.atan2(dir_z, dir_x)
+                axis_x = self.joystick.get_axis(0)
+                axis_y = self.joystick.get_axis(1)
+
+                magnitude = math.sqrt(axis_x**2 + axis_y**2)
+                if magnitude > 0.2:  # Deadzone
+                    angle = math.atan2(axis_y, axis_x)  # -axis_y if up is negative
+                else:
+                    dir_x = -1 if self.facing_left else 1
+                    dir_z = 0
+                    angle = math.atan2(dir_z, dir_x)
 
                 self.slashes.append(SlashEffect(self.x, self.z, angle))
 

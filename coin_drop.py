@@ -10,7 +10,6 @@ class CoinDrop:
         if dist < 1.5:  # within range to collect
             player.add_money(self.value)
             self.collected = True
-            print(f"🪙 Collected {self.value} coin(s)!")
             return True
         return False
 
