@@ -2,6 +2,7 @@
 
 import pygame
 from OpenGL.GL import *
+from utils import draw_texture_quad
 
 def clear_screen():
     glClearColor(0.16, 0.12, 0.08, 1.0)  # warm brownish background
@@ -30,7 +31,9 @@ def render_text(x, y, surface):
 
     glDeleteTextures(int(texture_id))
 
-def draw_player_inventory(player, section_x, section_y, section_width, section_height, font):
+
+
+def draw_player_inventory(player, screen, section_x, section_y, section_width, section_height, font):
     slots_per_row = 5
     rows = 4
     slot_size = 40
@@ -44,7 +47,12 @@ def draw_player_inventory(player, section_x, section_y, section_width, section_h
         slot_x = start_x + col * (slot_size + slot_margin)
         slot_y = start_y + row * (slot_size + slot_margin)
 
-        glColor3f(0.4, 0.4, 0.4)
+        # Draw slot background
+        if i == player.selected_slot:
+            glColor3f(1.0, 1.0, 0.3)
+        else:
+            glColor3f(0.4, 0.4, 0.4)
+
         glBegin(GL_QUADS)
         glVertex2f(slot_x, slot_y)
         glVertex2f(slot_x + slot_size, slot_y)
@@ -52,11 +60,10 @@ def draw_player_inventory(player, section_x, section_y, section_width, section_h
         glVertex2f(slot_x, slot_y + slot_size)
         glEnd()
 
-        # Optional: draw text overlay with item name
+        # ✅ Draw the item icon
         item = player.inventory[i]
-        if item:
-            label = font.render(item.name, True, (255, 255, 255))
-            render_text(slot_x + 2, slot_y + 2, label)
+        if item and item.icon:
+            draw_texture_quad(item.icon, slot_x + 4, slot_y + 4, 32, 32)
 
 def inventory_loop(players, screen):
     font = pygame.font.SysFont("arial", 20)
@@ -94,7 +101,7 @@ def inventory_loop(players, screen):
             row = i // 2
             section_x = col * section_width
             section_y = row * section_height
-            draw_player_inventory(player, section_x, section_y, section_width, section_height, font)
+            draw_player_inventory(player, screen, section_x, section_y, section_width, section_height, font)
 
         pygame.display.flip()
 
