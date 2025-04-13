@@ -9,7 +9,7 @@ from slash_effect import SlashEffect
 
 class Player:
     def __init__(self, joystick, color=(1.0, 0.0, 0.0), start_pos=(0, 1, 0), texture_path=None):
-        self.joystick = joystick
+        self.joystick = joystick  # Controller index
         self.color = color
         self.x, self.y, self.z = start_pos
         self.speed = 20
@@ -22,6 +22,8 @@ class Player:
         self.last_attack_time = 0
         self.locked_facing_left = None
         self.wallet = 0
+        self.inventory = [None] * 20  # or however many slots you want
+        self.selected_slot = 0
         
         ## Rolling attributes
         self.is_rolling = False

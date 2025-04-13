@@ -45,3 +45,16 @@ def check_goblin_attack_arc(player, goblin, radius=6.0, angle_range=math.pi / 2)
         player.invulnerable_timer = 2.0
         goblin.attack_hit_applied = True
         goblin.attack_timer = 0.0
+        
+def check_bat_projectiles(player, bat):
+    for proj in bat.projectiles:
+        if not proj.active:
+            continue
+        dx = proj.x - player.x
+        dz = proj.z - player.z
+        dist = math.sqrt(dx ** 2 + dz ** 2)
+        if dist < 1.0 and player.invulnerable_timer <= 0:
+            player.health -= 1
+            print("💥 Player hit by bat projectile!")
+            player.invulnerable_timer = 2.0
+            proj.active = False

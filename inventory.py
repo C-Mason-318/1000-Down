@@ -1,4 +1,5 @@
 # inventory.py
+
 import pygame
 from OpenGL.GL import *
 
@@ -12,7 +13,7 @@ def render_text(x, y, surface):
     width, height = surface.get_size()
 
     texture_id = glGenTextures(1)
-    glBindTexture(GL_TEXTURE_2D, int(texture_id))
+    glBindTexture(GL_TEXTURE_2D, texture_id)
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
                  GL_RGBA, GL_UNSIGNED_BYTE, texture_data)
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
@@ -29,8 +30,36 @@ def render_text(x, y, surface):
 
     glDeleteTextures(int(texture_id))
 
-def inventory_loop(screen):
-    font = pygame.font.SysFont("arial", 40)
+def draw_player_inventory(player, section_x, section_y, section_width, section_height, font):
+    slots_per_row = 5
+    rows = 4
+    slot_size = 40
+    slot_margin = 8
+    start_x = section_x + (section_width - (slots_per_row * (slot_size + slot_margin))) // 2
+    start_y = section_y + (section_height - (rows * (slot_size + slot_margin))) // 2
+
+    for i in range(len(player.inventory)):
+        row = i // slots_per_row
+        col = i % slots_per_row
+        slot_x = start_x + col * (slot_size + slot_margin)
+        slot_y = start_y + row * (slot_size + slot_margin)
+
+        glColor3f(0.4, 0.4, 0.4)
+        glBegin(GL_QUADS)
+        glVertex2f(slot_x, slot_y)
+        glVertex2f(slot_x + slot_size, slot_y)
+        glVertex2f(slot_x + slot_size, slot_y + slot_size)
+        glVertex2f(slot_x, slot_y + slot_size)
+        glEnd()
+
+        # Optional: draw text overlay with item name
+        item = player.inventory[i]
+        if item:
+            label = font.render(item.name, True, (255, 255, 255))
+            render_text(slot_x + 2, slot_y + 2, label)
+
+def inventory_loop(players, screen):
+    font = pygame.font.SysFont("arial", 20)
     clock = pygame.time.Clock()
 
     message = "Inventory (press B or ESC to return)"
@@ -40,10 +69,33 @@ def inventory_loop(screen):
     BUTTON_START = 7
 
     screen_w, screen_h = screen.get_size()
+    
+    def handle_inventory_nav(player, dx, dy):
+        cols = 5
+        rows = 4
+        slot = player.selected_slot
+        row = slot // cols
+        col = slot % cols
+
+        col = (col + dx) % cols
+        row = (row - dy) % rows  # remember: down = -1 in pygame hat
+
+        player.selected_slot = row * cols + col
 
     while True:
         clear_screen()
-        render_text(100, 100, text_surface)
+        render_text(20, 20, text_surface)
+
+        section_width = screen_w // 2
+        section_height = screen_h // 2
+
+        for i, player in enumerate(players):
+            col = i % 2
+            row = i // 2
+            section_x = col * section_width
+            section_y = row * section_height
+            draw_player_inventory(player, section_x, section_y, section_width, section_height, font)
+
         pygame.display.flip()
 
         for event in pygame.event.get():
@@ -52,8 +104,13 @@ def inventory_loop(screen):
             elif event.type == pygame.JOYBUTTONDOWN:
                 if event.button == BUTTON_B or event.button == BUTTON_START:
                     return "back"
+            elif event.type == pygame.JOYHATMOTION:
+                for player in players:
+                    if event.joy == player.joystick.get_id():
+                        dx, dy = event.value
+                        handle_inventory_nav(player, dx, dy)
             elif event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE or event.key == pygame.K_RETURN:
+                if event.key in (pygame.K_ESCAPE, pygame.K_RETURN):
                     return "back"
 
         clock.tick(60)
