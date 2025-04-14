@@ -9,11 +9,28 @@ from weapons.weapon_factory import generate_weapon
 import pygame
 from OpenGL.GL import *
 
+import time
+
+class ConfirmationSystem:
+    def __init__(self):
+        self.messages = {}  # {player_obj: (message, expiry_time)}
+
+    def add_message(self, player, text, duration=5):
+        self.messages[player] = (text, time.time() + duration)
+
+    def get_message(self, player):
+        if player in self.messages:
+            msg, expiry = self.messages[player]
+            if time.time() < expiry:
+                return msg
+        return None
+
 def show_merchant_menu(screen, players, font):
     selected_indices = {p: 0 for p in players}
     running = True
     last_input_time = 0
     input_cooldown = 0.2
+    confirmations = ConfirmationSystem()
 
     items_for_sale = [
         generate_weapon("sword", 1),
@@ -55,6 +72,8 @@ def show_merchant_menu(screen, players, font):
             desc_label = font.render(entry["description"], True, (255, 255, 255))
             tex_data = pygame.image.tostring(label, "RGBA", True)
             desc_data = pygame.image.tostring(desc_label, "RGBA", True)
+           
+
 
             glRasterPos2f(text_x, text_y)
             glDrawPixels(label.get_width(), label.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, tex_data)
@@ -67,12 +86,19 @@ def show_merchant_menu(screen, players, font):
                 draw_texture_quad(entry["icon"], 100, text_y, 48, 48)
 
             # 🧍 Show which players are pointing at this item
-            for p in players:
+            for player_offset, p in enumerate (players):
                 if selected_indices[p] == i:
+                    x_offset = player_offset * 200
                     pointer_label = font.render(f"[Player: {p.name}]", True, (0, 255, 0))
                     pointer_data = pygame.image.tostring(pointer_label, "RGBA", True)
-                    glRasterPos2f(text_x + 200, text_y)
+                    glRasterPos2f(text_x + 200 + player_offset, text_y)
                     glDrawPixels(pointer_label.get_width(), pointer_label.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, pointer_data)
+                    confirmation = confirmations.get_message(p)
+                    if confirmation:
+                        confirm_surf = font.render(confirmation, True, (255, 255, 255))
+                        confirm_data = pygame.image.tostring(confirm_surf, "RGBA", True)
+                        glRasterPos2f(text_x + 200 + player_offset, text_y + 20)
+                        glDrawPixels(confirm_surf.get_width(), confirm_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, confirm_data)
 
         glEnable(GL_DEPTH_TEST)
         glPopMatrix()
@@ -106,12 +132,12 @@ def show_merchant_menu(screen, players, font):
                                             p.inventory[i] = entry
                                             entry["owner"] = p
                                             p.wallet -= entry["cost"]
-                                            print(f"🛒 {p.name} purchased {entry['name']}!")
+                                            confirmations.add_message(p, f"{p.name} bought {entry['name']}!")
                                             break
                                     else:
-                                        print(f"❌ {p.name}'s inventory is full!")
+                                        confirmations.add_message(p, f"{p.name}'s inventory is full!")
                                 else:
-                                    print(f"❌ {p.name} can't afford {entry['name']}")
+                                    confirmations.add_message(p, f"{p.name} doesn't have enough gold!")
 
                             elif event.button == 1:  # B = Exit
                                 return "playing"
