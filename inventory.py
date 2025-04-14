@@ -50,11 +50,24 @@ def draw_player_inventory(player, screen, section_x, section_y, section_width, s
         slot_y = start_y + row * (slot_size + slot_margin)
 
         # Draw slot background
-        if i == player.selected_slot:
+        item = player.inventory[i]
+        is_selected = (i == player.selected_slot)
+        is_equipped = item and item.get("equipped")
+
+        # Equipped and selected: gold
+        if is_equipped and is_selected:
+            glColor3f(1.0, 0.8, 0.2)
+        # Equipped but not selected: green
+        elif is_equipped:
+            glColor3f(0.2, 1.0, 0.2)
+        # Selected but not equipped: yellow
+        elif is_selected:
             glColor3f(1.0, 1.0, 0.3)
+        # Neither: gray
         else:
             glColor3f(0.4, 0.4, 0.4)
 
+        # Draw border rectangle
         glBegin(GL_QUADS)
         glVertex2f(slot_x, slot_y)
         glVertex2f(slot_x + slot_size, slot_y)
@@ -134,18 +147,19 @@ def inventory_loop(players, screen):
                             if selected_item:
                                 if selected_item.get("equipped"):
                                     selected_item["equipped"] = False
-                                    remove_buff(player, selected_item["buff"])
+                                    remove_buff(player, selected_item["buff"]["stat"], selected_item["buff"]["value"])
                                     print(f"{player.name} unequipped {selected_item['name']}")
                                 else:
                                 # Unequip any currently equipped item
                                     for item in player.inventory:
                                         if item and item.get("equipped"):
                                             item["equipped"] = False
-                                            remove_buff(player, item["buff"])
+                                            remove_buff(player, item["buff"]["stat"], item["buff"]["value"])
+                                            print(f"{player.name} unequipped {item['name']}")
 
                                     # Equip new item
                                     selected_item["equipped"] = True
-                                    apply_buff(player, selected_item["buff"])
+                                    apply_buff(player, selected_item["buff"]["stat"], selected_item["buff"]["value"])
                                     print(f"{player.name} equipped {selected_item['name']}")
                 
             elif event.type == pygame.JOYHATMOTION:
@@ -153,9 +167,5 @@ def inventory_loop(players, screen):
                     if event.joy == player.joystick.get_id():
                         dx, dy = event.value
                         handle_inventory_nav(player, dx, dy)
-            
-                
-                if event.key in (pygame.K_ESCAPE, pygame.K_RETURN):
-                    return "back"
 
         clock.tick(60)

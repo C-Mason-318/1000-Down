@@ -3,8 +3,9 @@ from OpenGL.GL import *
 import math
 import time
 
+
 class SlashEffect:
-    def __init__(self, x, z, direction, lifetime=0.1, range=6, width=3):
+    def __init__(self, x, z, direction, source, lifetime=0.1, range=6, width=3):
         self.x = x
         self.z = z
         self.direction = direction  # in radians
@@ -13,6 +14,7 @@ class SlashEffect:
         self.range = range
         self.width = width
         self.hit_enemies = set()
+        self.source = source  # Reference to the player or source of the effect
 
     def update(self, dt, enemies):
         now = time.time()
@@ -41,8 +43,9 @@ class SlashEffect:
 
             if abs(angle_diff) <= half_span:
                 # ✅ Within arc AND within distance
-                enemy.take_damage(1, knockback_dir=(dx, dz), knockback_strength=5, knockback_duration=0.2)
-                self.hit_enemies.add(enemy)  # Mark this enemy as hit   
+                enemy.take_damage(1 + int(self.source.attack), knockback_dir=(dx, dz), knockback_strength=5, knockback_duration=0.2)
+                self.hit_enemies.add(enemy)  # Mark this enemy as hit
+                
 
         return True  # Still active
 

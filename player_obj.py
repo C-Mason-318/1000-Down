@@ -18,6 +18,8 @@ class Player:
         self.facing_left = False
         self.health = 15
         self.max_hp = 15
+        self.regen_rate = 1  # Health per 10 seconds
+        self.last_regen_time = time.time()
         self.invulnerable_timer = 0  # prevents instant repeat hits
         self.request_pause = False
         self.slashes = []  # List to hold slash effects
@@ -27,7 +29,7 @@ class Player:
         self.wallet = 0
         self.inventory = [None] * 20  # or however many slots you want
         self.selected_slot = 0
-        self.attack = 1
+        self.attack = 0
         
         ## Rolling attributes
         self.is_rolling = False
@@ -84,10 +86,19 @@ class Player:
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
 
         return texture_id
+    
+    def handle_health_regeneration(self):
+        current_time = time.time()
+        if self.regen_rate > 0 and current_time - self.last_regen_time >= 10:
+            healed = int(self.regen_rate)
+            self.health = min(self.health + healed, self.max_hp)
+            self.last_regen_time = current_time
+            print(f"{self.name} regenerates {healed} HP (now at {self.health}/{self.max_hp})")
 
     def update(self, dt, game_map, enemies):
         
         current_time = time.time()
+        self.handle_health_regeneration()
         move_x = self.joystick.get_axis(0)
         if not self.is_attacking:
             if move_x < -0.1:
@@ -151,7 +162,7 @@ class Player:
                     dir_z = 0
                     angle = math.atan2(dir_z, dir_x)
 
-                self.slashes.append(SlashEffect(self.x, self.z, angle))
+                self.slashes.append(SlashEffect(self.x, self.z, angle, self))
 
             
         self.slashes = [s for s in self.slashes if s.update(dt, enemies)]

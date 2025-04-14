@@ -183,7 +183,7 @@ def draw_health_hud(players, screen, font):
     for i, player in enumerate(players):
         name = player.name
         current = int(player.health)
-        maximum = int(getattr(player, 'max_health', 15))
+        maximum = int(getattr(player, "max_hp", 0))
         ratio = max(0, min(current / maximum, 1.0))
 
         # Positioning by player index

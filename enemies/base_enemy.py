@@ -71,7 +71,6 @@ class BaseEnemy:
         self.health -= amount
         if self.health <= 0:
             self.dead = True
-            print("☠️ Enemy defeated")
             self.pending_coin = CoinDrop(self.x, self.z, value=1)
 
         # Apply knockback
