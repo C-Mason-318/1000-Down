@@ -10,10 +10,8 @@ from utils import load_texture_from_image
 
 buff_pool = {
     1: [  # Rank 1 buffs
-        {"name": "+1 Attack", "stat": "attack", "value": 1},
-        {"name": "+1 Speed", "stat": "speed", "value": 1},
-        {"name": "+1 Health Regen", "stat": "regen", "value": 1},
-        {"name": "+1 Range", "stat": "range", "value": 1},
+        {"name": "+1 Attack", "stat": "attack", "value": 3},
+        {"name": "+1 Speed", "stat": "speed", "value": 5},
         {"name": "+5 Max HP", "stat": "max_hp", "value": 5},
     ],
     2: [  # Rank 2 buffs (stronger versions or new ones)
@@ -26,6 +24,16 @@ buff_pool = {
     # Add more ranks as needed...
 }
 
+def apply_buff(player, stat, value):
+    if stat == "attack":
+        player.attack += value
+    elif stat == "speed":
+        player.speed += value
+    elif stat == "max_hp":
+        player.max_hp += value
+    # Add more buffs as needed...
+def remove_buff(player, stat, value):
+    apply_buff(player, stat, -value)
 
 def generate_weapon(weapon_type, rank, icon_path = None):
     buff = random.choice(buff_pool[rank])
@@ -40,5 +48,6 @@ def generate_weapon(weapon_type, rank, icon_path = None):
         "buff": buff,
         "description": f"[Rank {rank} {weapon_type.capitalize()}: {buff['name']}]",
         "cost": 1 * rank,  # Or however you scale cost
+        "equipped": False,
         "icon": texture_id,
     }

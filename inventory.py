@@ -3,6 +3,8 @@
 import pygame
 from OpenGL.GL import *
 from utils import draw_texture_quad
+from weapons.weapon_factory import remove_buff, apply_buff
+
 
 def clear_screen():
     glClearColor(0.16, 0.12, 0.08, 1.0)  # warm brownish background
@@ -65,6 +67,9 @@ def draw_player_inventory(player, screen, section_x, section_y, section_width, s
         if item and "icon" in item and item["icon"]:
 
             draw_texture_quad(item["icon"], slot_x + 4, slot_y + 4, 32, 32)
+            if item.get("equipped"):
+                equip_text = font.render("Equipped", True, (0, 255, 0))
+    # draw equip_text next to or below the icon
             
         # ✅ Show selected item description
         selected_item = player.inventory[player.selected_slot]
@@ -122,12 +127,34 @@ def inventory_loop(players, screen):
             elif event.type == pygame.JOYBUTTONDOWN:
                 if event.button == BUTTON_B or event.button == BUTTON_START:
                     return "back"
+                elif event.button == 0:  # A button
+                    for player in players:
+                        if event.joy == player.joystick.get_id():
+                            selected_item = player.inventory[player.selected_slot]
+                            if selected_item:
+                                if selected_item.get("equipped"):
+                                    selected_item["equipped"] = False
+                                    remove_buff(player, selected_item["buff"])
+                                    print(f"{player.name} unequipped {selected_item['name']}")
+                                else:
+                                # Unequip any currently equipped item
+                                    for item in player.inventory:
+                                        if item and item.get("equipped"):
+                                            item["equipped"] = False
+                                            remove_buff(player, item["buff"])
+
+                                    # Equip new item
+                                    selected_item["equipped"] = True
+                                    apply_buff(player, selected_item["buff"])
+                                    print(f"{player.name} equipped {selected_item['name']}")
+                
             elif event.type == pygame.JOYHATMOTION:
                 for player in players:
                     if event.joy == player.joystick.get_id():
                         dx, dy = event.value
                         handle_inventory_nav(player, dx, dy)
-            elif event.type == pygame.KEYDOWN:
+            
+                
                 if event.key in (pygame.K_ESCAPE, pygame.K_RETURN):
                     return "back"
 

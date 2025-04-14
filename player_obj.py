@@ -14,9 +14,10 @@ class Player:
         self.name_input = ""  # building string
         self.color = color
         self.x, self.y, self.z = start_pos
-        self.speed = 20
+        self.speed = 15
         self.facing_left = False
         self.health = 15
+        self.max_hp = 15
         self.invulnerable_timer = 0  # prevents instant repeat hits
         self.request_pause = False
         self.slashes = []  # List to hold slash effects
@@ -26,6 +27,7 @@ class Player:
         self.wallet = 0
         self.inventory = [None] * 20  # or however many slots you want
         self.selected_slot = 0
+        self.attack = 1
         
         ## Rolling attributes
         self.is_rolling = False

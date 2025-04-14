@@ -9,6 +9,7 @@ class BaseWeapon:
         self.owner = None  # Will be set to a Player later
         self.icon = None
         self.icon_path = icon_path
+        self.equipped = False
         
         if icon_path:
             try:
