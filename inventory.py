@@ -62,8 +62,19 @@ def draw_player_inventory(player, screen, section_x, section_y, section_width, s
 
         # ✅ Draw the item icon
         item = player.inventory[i]
-        if item and item.icon:
-            draw_texture_quad(item.icon, slot_x + 4, slot_y + 4, 32, 32)
+        if item and "icon" in item and item["icon"]:
+
+            draw_texture_quad(item["icon"], slot_x + 4, slot_y + 4, 32, 32)
+            
+        # ✅ Show selected item description
+        selected_item = player.inventory[player.selected_slot]
+        if selected_item and "description" in selected_item:
+            desc_text = selected_item["description"]
+            desc_surface = font.render(desc_text, True, (255, 255, 255))
+            # You can place this anywhere — here we’ll center it near the section bottom:
+            desc_x = section_x + 10
+            desc_y = section_y + section_height - 30
+            render_text(desc_x, desc_y, desc_surface)
 
 def inventory_loop(players, screen):
     font = pygame.font.SysFont("arial", 20)

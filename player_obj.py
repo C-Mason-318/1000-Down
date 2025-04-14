@@ -8,8 +8,10 @@ import time
 from slash_effect import SlashEffect
 
 class Player:
-    def __init__(self, joystick, color=(1.0, 0.0, 0.0), start_pos=(0, 1, 0), texture_path=None):
+    def __init__(self, joystick, name, color=(1.0, 0.0, 0.0), start_pos=(0, 1, 0), texture_path=None):
         self.joystick = joystick  # Controller index
+        self.name = name
+        self.name_input = ""  # building string
         self.color = color
         self.x, self.y, self.z = start_pos
         self.speed = 20

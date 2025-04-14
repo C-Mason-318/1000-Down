@@ -4,35 +4,29 @@ from weapons.axe import Axe
 from weapons.bow import Bow
 from weapons.staff import Staff
 from weapons.dagger import Daggers
+from weapons.weapon_factory import generate_weapon
 
 import pygame
 from OpenGL.GL import *
 
-def show_merchant_menu(screen, player, font):
+def show_merchant_menu(screen, players, font):
+    selected_indices = {p: 0 for p in players}
     running = True
-    selected_index = 0
     last_input_time = 0
     input_cooldown = 0.2
 
-    # 🧱 Define what’s for sale — just the sword for now
-    sword = Sword()
-    axe = Axe()
-    bow = Bow()
-    staff = Staff()
-    daggers = Daggers()
     items_for_sale = [
-        {"name": "Sword - 2 coins", "item": sword, "cost": 2},
-        {"name": "Axe - 2 coins", "item": axe, "cost": 2},
-        {"name": "Bow - 2 coins", "item": bow, "cost": 2},
-        {"name": "Staff - 2 coins", "item": staff, "cost": 2},
-        {"name": "Daggers - 2 coins", "item": daggers, "cost": 2}
-        ]
+        generate_weapon("sword", 1),
+        generate_weapon("daggers", 1),
+        generate_weapon("axe", 1),
+        generate_weapon("bow", 1),
+        generate_weapon("staff", 1),
+    ]
 
     while running:
         screen_width, screen_height = screen.get_width(), screen.get_height()
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
 
-        # Setup 2D overlay
         glMatrixMode(GL_PROJECTION)
         glPushMatrix()
         glLoadIdentity()
@@ -44,7 +38,7 @@ def show_merchant_menu(screen, player, font):
         glDisable(GL_DEPTH_TEST)
         glDisable(GL_TEXTURE_2D)
 
-        # Background box
+        # Background
         glColor4f(0.0, 0.0, 0.0, 0.7)
         glBegin(GL_QUADS)
         glVertex2f(100, 100)
@@ -53,26 +47,33 @@ def show_merchant_menu(screen, player, font):
         glVertex2f(100, screen_height - 100)
         glEnd()
 
+        # Render all shop items
         for i, entry in enumerate(items_for_sale):
-            color = (255, 215, 0) if i == selected_index else (255, 255, 255)
-            label = font.render(entry["name"], True, color)
-            tex_data = pygame.image.tostring(label, "RGBA", True)
-
             text_x = 140
             text_y = 160 + i * 60
+            label = font.render(entry["name"], True, (255, 255, 255))
+            desc_label = font.render(entry["description"], True, (255, 255, 255))
+            tex_data = pygame.image.tostring(label, "RGBA", True)
+            desc_data = pygame.image.tostring(desc_label, "RGBA", True)
+
             glRasterPos2f(text_x, text_y)
             glDrawPixels(label.get_width(), label.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, tex_data)
 
-            # 🔧 Icon drawing
-            item = entry["item"]
-            icon_x = 100  # Adjust this to position the icon nicely
-            icon_y = text_y
+            glRasterPos2f(text_x, text_y + 25)
+            glDrawPixels(desc_label.get_width(), desc_label.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, desc_data)
 
-            if item.icon:
+            if entry["icon"]:
                 from utils import draw_texture_quad
-                draw_texture_quad(item.icon, icon_x, icon_y, 48, 48)
+                draw_texture_quad(entry["icon"], 100, text_y, 48, 48)
 
-        # Reset OpenGL
+            # 🧍 Show which players are pointing at this item
+            for p in players:
+                if selected_indices[p] == i:
+                    pointer_label = font.render(f"[Player: {p.name}]", True, (0, 255, 0))
+                    pointer_data = pygame.image.tostring(pointer_label, "RGBA", True)
+                    glRasterPos2f(text_x + 200, text_y)
+                    glDrawPixels(pointer_label.get_width(), pointer_label.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, pointer_data)
+
         glEnable(GL_DEPTH_TEST)
         glPopMatrix()
         glMatrixMode(GL_PROJECTION)
@@ -81,33 +82,39 @@ def show_merchant_menu(screen, player, font):
         pygame.display.flip()
 
         current_time = time.time()
-
         for event in pygame.event.get():
             if current_time - last_input_time >= input_cooldown:
-                if event.type == pygame.JOYHATMOTION and event.joy == player.joystick.get_id():
-                    if event.value == (0, 1):  # Up
-                        selected_index = (selected_index - 1) % len(items_for_sale)
-                    elif event.value == (0, -1):  # Down
-                        selected_index = (selected_index + 1) % len(items_for_sale)
-                    last_input_time = current_time
+                if event.type == pygame.JOYHATMOTION:
+                    for p in players:
+                        if event.joy == p.joystick.get_id():
+                            dx, dy = event.value
+                            if dy == 1:
+                                selected_indices[p] = (selected_indices[p] - 1) % len(items_for_sale)
+                            elif dy == -1:
+                                selected_indices[p] = (selected_indices[p] + 1) % len(items_for_sale)
+                            last_input_time = current_time
 
-                elif event.type == pygame.JOYBUTTONDOWN and event.joy == player.joystick.get_id():
-                    if event.button == 0:  # A button = Buy
-                        entry = items_for_sale[selected_index]
-                        if player.wallet >= entry["cost"]:
-                            # Place into first empty slot
-                            for i in range(len(player.inventory)):
-                                if player.inventory[i] is None:
-                                    player.inventory[i] = entry["item"]
-                                    entry["item"].assign_owner(player)
-                                    player.wallet -= entry["cost"]
-                                    print(f"🛒 {player} purchased {entry['item'].name}!")
-                                    break
-                            else:
-                                print("❌ Inventory full!")
-                        else:
-                            print("❌ Not enough coins!")
-                        last_input_time = current_time
+                elif event.type == pygame.JOYBUTTONDOWN:
+                    for p in players:
+                        if event.joy == p.joystick.get_id():
+                            if event.button == 0:  # A button = Buy
+                                idx = selected_indices[p]
+                                entry = items_for_sale[idx]
+                                if p.wallet >= entry["cost"]:
+                                    for i in range(len(p.inventory)):
+                                        if p.inventory[i] is None:
+                                            p.inventory[i] = entry
+                                            entry["owner"] = p
+                                            p.wallet -= entry["cost"]
+                                            print(f"🛒 {p.name} purchased {entry['name']}!")
+                                            break
+                                    else:
+                                        print(f"❌ {p.name}'s inventory is full!")
+                                else:
+                                    print(f"❌ {p.name} can't afford {entry['name']}")
 
-                    elif event.button == 1:  # B button = Exit
-                        return "playing"
+                            elif event.button == 1:  # B = Exit
+                                return "playing"
+
+                            last_input_time = current_time
+                            

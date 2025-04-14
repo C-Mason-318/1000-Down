@@ -57,7 +57,7 @@ def init_display():
 
     glViewport(0, 0, width, height)  # <-- Also useful to ensure OpenGL uses the full area
     glMatrixMode(GL_PROJECTION)
-    gluPerspective(60, (width / height), 0.1, 500.0)
+    gluPerspective(50, (width / height), 0.1, 500.0)
     glMatrixMode(GL_MODELVIEW)
     glEnable(GL_DEPTH_TEST)
     glEnable(GL_BLEND)
@@ -181,7 +181,7 @@ def draw_health_hud(players, screen, font):
     name_height = 20
 
     for i, player in enumerate(players):
-        name = f"Player {i+1}"
+        name = player.name
         current = int(player.health)
         maximum = int(getattr(player, 'max_health', 15))
         ratio = max(0, min(current / maximum, 1.0))
@@ -286,6 +286,7 @@ def main():
 
     while current_state != GameState.QUIT:
         if current_state == GameState.MENU:
+            players = []  # Reset players for new game
             set_menu_render_state(screen.get_width(), screen.get_height())
             result = menu_loop(screen)
             if result == "start":
@@ -298,32 +299,27 @@ def main():
         elif current_state == GameState.CHARACTER_SELECT:
             play_music(r"C:\Users\dream\OneDrive\Desktop\1000 Down\music\Tuesday Is Bluesday mp3.ogg")
             set_menu_render_state(screen.get_width(), screen.get_height())
-            result, chosen_character = character_selection_loop(screen)
+            result, players = character_selection_loop(screen)
+            print (f"Players: {players}")
             if result == "character_selected":
-                # TODO: Create player based on chosen_character
                 current_state = GameState.SETUP_GAME
             elif result == "menu":
                 current_state = GameState.MENU
                 
         elif current_state == GameState.SETUP_GAME:
-            players.clear()
 
             game_map = Game_Map(level=get_current_level())  # create the map first!
 
             spawn_x, spawn_z = game_map.get_spawn_point()
 
-            for i in range(pygame.joystick.get_count()):
-                joy = pygame.joystick.Joystick(i)
-                joy.init()
-                color = (i / 3.0, 0.2, 1 - i / 3.0)
-
-                # Offset each player in a circle around the spawn point
-                angle = (i / max(1, pygame.joystick.get_count())) * 2 * math.pi
+            for i, player in enumerate(players):
+            # Offset each player in a circle around the spawn point
+                angle = (i / max(1, len(players))) * 2 * math.pi
                 offset_x = math.cos(angle) * 2
                 offset_z = math.sin(angle) * 2
-                start_pos = (spawn_x + offset_x, 1, spawn_z + offset_z)
-
-                players.append(Player(joystick=joy, color=color, start_pos=start_pos))
+                player.x = spawn_x + offset_x
+                player.y = 1
+                player.z = spawn_z + offset_z
 
             current_state = GameState.PLAYING
 
@@ -335,7 +331,7 @@ def main():
             elif result == "merchant_menu":
                 # Show merchant menu
                 set_ortho(screen.get_width(), screen.get_height())
-                result = show_merchant_menu(screen, players[0], font)
+                result = show_merchant_menu(screen, players, font)
                 
                 if result == "playing":
                     current_state = GameState.PLAYING
