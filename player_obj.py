@@ -6,6 +6,7 @@ from enemies import enemies_teir1
 from enemies.base_enemy import BaseEnemy
 import time
 from slash_effect import SlashEffect
+from utils import load_texture_from_image
 
 class Player:
     def __init__(self, joystick, name, color=(1.0, 0.0, 0.0), start_pos=(0, 1, 0), texture_path=None):
@@ -30,6 +31,7 @@ class Player:
         self.inventory = [None] * 20  # or however many slots you want
         self.selected_slot = 0
         self.attack = 0
+        self.dead = False
         
         ## Rolling attributes
         self.is_rolling = False
@@ -51,15 +53,29 @@ class Player:
         self.is_walking = False
         self.sprite_offset_y = -1  # pushes sprite down slightly
         
+        self.sword_attack_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\sword_attack.png")
+        self.axe_attack_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\axe_attack.png")
+        self.daggers_attack_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\Daggers_attack.png")
+        self.bow_attack_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\bow_attack.png")
+        self.staff_attack_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\staff_attack.png")
         # Animation for attack
-        self.attack_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_smack.png")
+        self.weapon_attack_animations = {
+            "sword": self.sword_attack_texture,
+            "axe": self.axe_attack_texture,
+            "daggers": self.daggers_attack_texture,
+            "bow": self.bow_attack_texture,
+            "staff": self.staff_attack_texture
+        }
+        
         self.is_attacking = False
         self.attack_frame = 0
-        self.attack_frame_count = 7  # or however many frames
+        self.attack_frame_count = 10  # or however many frames
         self.attack_timer = 0
         self.attack_speed = 0.03
-
-
+        self.exploding = False
+        self.explode_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_burn.png")
+        self.explode_frame = 0
+        self.explode_frame_count = 10
         self.idle_texture = self.load_texture(
             r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_walk.png"
 )
@@ -69,6 +85,7 @@ class Player:
             texture_path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_run.png"
 
         self.texture = self.load_texture(texture_path)
+        
 
     def load_texture(self, path):
         if not os.path.exists(path):
@@ -88,6 +105,8 @@ class Player:
         return texture_id
     
     def handle_health_regeneration(self):
+        if self.dead:
+            return
         current_time = time.time()
         if self.regen_rate > 0 and current_time - self.last_regen_time >= 10:
             healed = int(self.regen_rate)
@@ -96,7 +115,15 @@ class Player:
             print(f"{self.name} regenerates {healed} HP (now at {self.health}/{self.max_hp})")
 
     def update(self, dt, game_map, enemies):
-        
+        if self.health <= 0:
+            self.health = 0
+            self.dead = True
+            self.exploding = True
+            self.explode_frame = 0
+        if self.exploding:
+            self.explode_frame += dt * 10  # Adjust speed as needed
+            if self.explode_frame >= 10:
+                self.exploding = False
         current_time = time.time()
         self.handle_health_regeneration()
         move_x = self.joystick.get_axis(0)
@@ -150,6 +177,14 @@ class Player:
                 self.last_attack_time = current_time
                 
                 self.locked_facing_left = self.facing_left  # ⛓️ Lock facing direction
+                
+                 # ⬇️ Choose texture based on equipped weapon
+                equipped = next((item for item in self.inventory if item and item.get("equipped")), None)
+                if equipped:
+                    weapon_type = equipped.get("type")
+                    self.attack_texture = self.weapon_attack_animations.get(weapon_type, self.sword_attack_texture)
+                else:
+                    self.attack_texture = self.sword_attack_texture  # fallback
 
                 axis_x = self.joystick.get_axis(0)
                 axis_y = self.joystick.get_axis(1)
@@ -203,6 +238,17 @@ class Player:
         if self.anim_timer >= self.anim_speed:
             self.anim_timer = 0
             self.frame = (self.frame + 1) % self.frame_count
+            
+    def take_damage(self, damage):
+        if self.dead:
+            return
+        if self.invulnerable_timer > 0:
+            return
+        self.health -= damage
+        self.invulnerable_timer = 1.0
+        if self.health <= 0:
+            self.health = 0
+            self.dead = True
 
     def add_money(self, amount):
         self.wallet += amount
@@ -222,7 +268,31 @@ class Player:
     def draw(self):
         if not hasattr(self, "texture") or self.texture == 0:
             return
+        if self.dead and not self.exploding:
+            return  # Skip drawing completely
+        if self.exploding:
+            glEnable(GL_TEXTURE_2D)
+            glBindTexture(GL_TEXTURE_2D, self.explode_texture)
 
+            u_per_frame = 1.0 / self.explode_frame_count
+            frame_index = int(self.explode_frame)
+            u0 = frame_index * u_per_frame
+            u1 = u0 + u_per_frame
+
+            size = 1.5  # Or whatever size your sprite draws in world units
+            glColor3f(1, 1, 1)
+            glBegin(GL_QUADS)
+            glTexCoord2f(u0, 0); glVertex3f(self.x - size, self.y, self.z - size)
+            glTexCoord2f(u1, 0); glVertex3f(self.x + size, self.y, self.z - size)
+            glTexCoord2f(u1, 1); glVertex3f(self.x + size, self.y, self.z + size)
+            glTexCoord2f(u0, 1); glVertex3f(self.x - size, self.y, self.z + size)
+            glEnd()
+
+            self.explode_frame += 0.3  # Adjust speed
+            if self.explode_frame >= self.explode_frame_count:
+                self.exploding = False
+                self.explode_frame = 0
+            return  # Skip rest of draw if exploding
         self.draw_circle()
         
         glDepthMask(GL_FALSE)  # Optional for transparency layering

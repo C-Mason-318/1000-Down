@@ -449,8 +449,10 @@ def start_game(screen, GameState, players, game_map):
                     if dist < 2.0 and player.joystick.get_button(0):
                         from level_tracker import advance_level
                         advance_level()
-                        player.x = 0
-                        player.z = 0
+                        for p in players:
+                            p.x = 0
+                            p.z = 0
+                        
                         return "next_level"
                 
                 if hasattr(room, 'has_merchant') and room.has_merchant:
