@@ -5,8 +5,14 @@ import math
 from enemies import enemies_teir1
 from enemies.base_enemy import BaseEnemy
 import time
-from slash_effect import SlashEffect
 from utils import load_texture_from_image
+from attack_effects import (
+    SwordSlashEffect,
+    AxeSlashEffect,
+    DaggersSlashEffect,
+    BowShotEffect,
+    StaffBlastEffect
+)
 
 class Player:
     def __init__(self, joystick, name, color=(1.0, 0.0, 0.0), start_pos=(0, 1, 0), texture_path=None):
@@ -32,6 +38,15 @@ class Player:
         self.selected_slot = 0
         self.attack = 0
         self.dead = False
+        
+        # Map current weapon to attack type
+        self.weapon_effect_classes = {
+        "sword": SwordSlashEffect,
+        "axe": AxeSlashEffect,
+        "daggers": DaggersSlashEffect,
+        "bow": BowShotEffect,
+        "staff": StaffBlastEffect
+        }
         
         ## Rolling attributes
         self.is_rolling = False
@@ -180,6 +195,7 @@ class Player:
                 
                  # ⬇️ Choose texture based on equipped weapon
                 equipped = next((item for item in self.inventory if item and item.get("equipped")), None)
+                weapon_type = equipped.get("type") if equipped else "sword"
                 if equipped:
                     weapon_type = equipped.get("type")
                     self.attack_texture = self.weapon_attack_animations.get(weapon_type, self.sword_attack_texture)
@@ -197,7 +213,8 @@ class Player:
                     dir_z = 0
                     angle = math.atan2(dir_z, dir_x)
 
-                self.slashes.append(SlashEffect(self.x, self.z, angle, self))
+                effect_class = self.weapon_effect_classes.get(weapon_type, SwordSlashEffect)
+                self.slashes.append(effect_class(self.x, self.z, angle, self))
 
             
         self.slashes = [s for s in self.slashes if s.update(dt, enemies)]

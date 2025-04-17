@@ -1,0 +1,86 @@
+import math
+import time
+from OpenGL.GL import *
+
+class BowShotEffect:
+    def __init__(self, x, z, angle, source, speed=20.0, lifetime=2.0):
+        self.x = x
+        self.z = z
+        self.y = 1.0  # Fixed vertical height for the arrow
+        self.angle = angle  # direction in radians
+        self.speed = speed
+        self.lifetime = lifetime
+        self.start_time = time.time()
+        self.active = True
+        self.source = source
+        self.hit_enemies = set()
+
+    def update(self, dt, enemies, walls=None):
+        if not self.active:
+            return False
+
+        now = time.time()
+        if now - self.start_time > self.lifetime:
+            return False
+
+        # Move forward
+        dx = math.cos(self.angle) * self.speed * dt
+        dz = math.sin(self.angle) * self.speed * dt
+        self.x += dx
+        self.z += dz
+
+        # Optional: wall collision
+        if walls:
+            for wall in walls:
+                if wall.collides_with_point(self.x, self.z):
+                    self.active = False
+                    return False
+
+        # Check collision with enemies
+        for enemy in enemies:
+            if enemy in self.hit_enemies:
+                continue
+
+            dist = math.sqrt((enemy.x - self.x)**2 + (enemy.z - self.z)**2)
+            if dist < 1.0:  # Hitbox radius
+                enemy.take_damage(1 + int(self.source.attack),
+                                  knockback_dir=(dx, dz),
+                                  knockback_strength=4,
+                                  knockback_duration=0.15)
+                self.hit_enemies.add(enemy)
+                self.active = False
+                return False
+
+        return True
+
+    def draw(self):
+        if not self.active:
+            return
+
+        glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT)
+        glPushMatrix()
+
+        glDisable(GL_TEXTURE_2D)
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+
+        glColor4f(1.0, 1.0, 0.3, 0.9)  # yellowish arrow glow
+
+        length = 1.5
+        width = 0.1
+
+        dir_x = math.cos(self.angle)
+        dir_z = math.sin(self.angle)
+
+        perp_x = -dir_z
+        perp_z = dir_x
+
+        glBegin(GL_QUADS)
+        glVertex3f(self.x - perp_x * width, self.y, self.z - perp_z * width)
+        glVertex3f(self.x + perp_x * width, self.y, self.z + perp_z * width)
+        glVertex3f(self.x + perp_x * width + dir_x * length, self.y, self.z + perp_z * width + dir_z * length)
+        glVertex3f(self.x - perp_x * width + dir_x * length, self.y, self.z - perp_z * width + dir_z * length)
+        glEnd()
+
+        glPopMatrix()
+        glPopAttrib()

@@ -274,13 +274,13 @@ def main():
         PLAYING = 2
         PAUSED = 3
         SAVE_MENU = 4
-        
         SKILL_TREE = 5
         INVENTORY = 6
         QUIT = 7
         SETUP_GAME = 8
         CHARACTER_SELECT = 9
         MERCHANT_MENU = 10
+        TOWN = 11
         
     current_state = GameState.MENU
 
@@ -300,8 +300,15 @@ def main():
             play_music(r"C:\Users\dream\OneDrive\Desktop\1000 Down\music\Tuesday Is Bluesday mp3.ogg")
             set_menu_render_state(screen.get_width(), screen.get_height())
             result, players = character_selection_loop(screen)
-            print (f"Players: {players}")
             if result == "character_selected":
+                current_state = GameState.SETUP_GAME
+            elif result == "menu":
+                current_state = GameState.MENU
+                
+        elif current_state == GameState.TOWN:
+            from town import town_loop
+            result = town_loop(screen, players)
+            if result == "enter_dungeon":
                 current_state = GameState.SETUP_GAME
             elif result == "menu":
                 current_state = GameState.MENU
@@ -414,8 +421,14 @@ def start_game(screen, GameState, players, game_map):
             if hasattr(room, 'enemies'):
                 visible_enemies.extend([enemy for enemy in room.enemies if not enemy.dead])
                 for enemy in room.enemies[:]:  # Make a shallow copy to allow safe removal
-                    target = players[0]  # Later: Find nearest player instead
-                    enemy.update(dt, (target.x, target.y, target.z))
+                    closest_player = min(
+                    (p for p in players if not p.dead),
+                    key=lambda p: math.sqrt((enemy.x - p.x)**2 + (enemy.z - p.z)**2),
+                    default=None
+                    )
+
+                    if closest_player:
+                        enemy.update(dt, (closest_player.x, closest_player.y, closest_player.z))
                 
                     
                     if enemy.pending_coin:
