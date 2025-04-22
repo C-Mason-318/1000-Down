@@ -1,0 +1,10 @@
+{
+    "name": "MonkeyBoy",
+    "level": 2,
+    "wallet": 25,
+    "position": [0.0, 1.0, 0.0],
+    "inventory": ["staff"],
+    "color": [45,255,255],
+    "health": 15,
+    "max_hp": 15
+  }

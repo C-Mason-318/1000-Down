@@ -35,3 +35,43 @@ def load_texture_from_image(path):
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
 
     return texture_id  # ✅ This is what you'll store as entry["icon"]
+
+
+def swap_color(image_path, original_color, new_color):
+    print("this is being called")
+    # Open the image from file path
+    img = Image.open(image_path).convert("RGBA")
+    pixels = img.load()
+
+    # Convert float RGB (0.0-1.0) to int RGB (0-255)
+    orig = tuple(int(round(c)) for c in original_color)
+    new = tuple(int(round(c)) for c in new_color)
+
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = pixels[x, y]
+            if (r, g, b) == orig:
+                pixels[x, y] = (*new, a)
+
+    # Save to temporary file
+    output_path = image_path.replace(".png", "_swapped.png")
+    img.save(output_path)
+
+    return output_path
+
+def print_unique_colors(image_path, sample_limit=50):
+    img = Image.open(image_path).convert("RGB")
+    pixels = img.getdata()
+
+    color_count = {}
+    for pixel in pixels:
+        if pixel in color_count:
+            color_count[pixel] += 1
+        else:
+            color_count[pixel] = 1
+
+    # Sort colors by frequency, print top N
+    sorted_colors = sorted(color_count.items(), key=lambda item: item[1], reverse=True)
+    for i, (color, count) in enumerate(sorted_colors[:sample_limit]):
+        r, g, b = color
+        print(f"{i+1}: RGB({r}, {g}, {b}) - {count} pixels — float tuple: ({r/255:.2f}, {g/255:.2f}, {b/255:.2f})")

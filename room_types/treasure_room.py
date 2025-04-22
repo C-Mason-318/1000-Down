@@ -30,6 +30,10 @@ class TreasureRoom(Room):
 
     def build_geometry(self, game_map):
         super().build_geometry(game_map)
+        
+    def open_treasure(self):
+        self.treasure_opened = True
+        print("treasure opened!")
 
     def draw_treasure(self, dt):
         if not self.sprite_texture:

@@ -2,6 +2,7 @@ from OpenGL.GL import *
 import math
 from enemies.enemyutils import load_sprite_sheet
 from coin_drop import CoinDrop
+import random
 
 class BaseEnemy:
     def __init__(self, pos=(0, 1, 0), color=(1.0, 0.2, 0.2), speed=6, health=3, texture_path=None, frame_count=6, frame_duration=0.2, size=1.5):
@@ -47,8 +48,8 @@ class BaseEnemy:
         dz = tz - self.z
         dist = math.sqrt(dx ** 2 + dz ** 2)
 
-        aggro_start_range = 10
-        aggro_end_range = 30
+        aggro_start_range = random.randint(10,15)
+        aggro_end_range = random.randint(30,40)
 
         if not hasattr(self, "aggro"):
             self.aggro = False  # initialize on first update
@@ -78,12 +79,12 @@ class BaseEnemy:
         self.knockback_velocity = (dx * knockback_strength, dz * knockback_strength)
         self.knockback_timer = knockback_duration
         
+        
 
     def knockback(self, dx, dz, strength=5, duration=0.2):
+        print("knockback applied!")
         self.knockback_velocity = (dx * strength, dz * strength)
         self.knockback_timer = duration
-        self.x += dx + strength
-        self.z += dz + strength
 
     def is_dead(self):
         return self.health <= 0

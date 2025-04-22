@@ -27,13 +27,13 @@ class RoomFactory:
         height = random.randint(20, 40) if height is None else int(height)  
         
         
-        if not RoomFactory.merchant_spawned and random.random() < 0.9:
+        if not RoomFactory.merchant_spawned and random.random() < 0.7:
             RoomFactory.merchant_spawned = True
             return MerchantRoom(width, height, center)
-        if not RoomFactory.shrine_spawned and random.random() < 0.9:
+        if not RoomFactory.shrine_spawned and random.random() < 0.7:
             RoomFactory.shrine_spawned = True
             return ShrineRoom(width, height, center)
-        if not RoomFactory.treasure_spawned and random.random() < 0.9:
+        if not RoomFactory.treasure_spawned and random.random() < 0.4:
             RoomFactory.treasure_spawned = True
             return TreasureRoom(width, height, center)
         if random.random() < 0.6:

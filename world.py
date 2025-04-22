@@ -22,11 +22,6 @@ class Game_Map:
         self.initial_room = None
         self.final_room = None
         self.generate()
-
-        self.display_list = glGenLists(1)
-        glNewList(self.display_list, GL_COMPILE)
-        self.build_geometry()
-        glEndList()
         
     def get_spawn_point(self):
         if self.initial_room:
@@ -186,7 +181,14 @@ class Game_Map:
     
     def build_geometry(self):
         for room in self.rooms:
+            room.display_list = glGenLists(1)
+            glNewList(room.display_list, GL_COMPILE)
             room.build_geometry(self)
+            glEndList()
 
-    def draw(self):
-        glCallList(self.display_list)
+    def draw(self, players):
+        for room in self.rooms:
+            if any(room.contains(p.x, p.z) for p in players):
+                room.discovered = True
+            if any(room.contains(p.x, p.z) for p in players) or room.discovered:
+                glCallList(room.display_list)

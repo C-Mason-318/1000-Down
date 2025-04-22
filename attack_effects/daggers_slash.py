@@ -36,8 +36,8 @@ class DaggersSlashEffect:
             if 0 <= forward_dist <= self.range and abs(side_dist) <= self.width / 2:
                 enemy.take_damage(1 + int(self.source.attack),
                                   knockback_dir=(dx, dz),
-                                  knockback_strength=2,
-                                  knockback_duration=0.1)
+                                  knockback_strength=6,
+                                  knockback_duration=0.25)
                 self.hit_enemies.add(enemy)
 
         return True

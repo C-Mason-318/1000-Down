@@ -15,7 +15,7 @@ def check_goblin_attack_arc(player, goblin, radius=6.0, angle_range=math.pi / 2)
     if not goblin.is_attacking or goblin.attack_hit_applied:
         return
     
-    if goblin.attack_timer < 0.6 or goblin.attack_timer > 0.8: #damage point
+    if goblin.attack_timer < 0.6: #damage point
         return
     dx = player.x - goblin.x
     dz = player.z - goblin.z
@@ -29,7 +29,7 @@ def check_goblin_attack_arc(player, goblin, radius=6.0, angle_range=math.pi / 2)
                                  math.cos(angle_to_player - facing_angle)))
 
     if delta_angle <= angle_range / 2 and player.invulnerable_timer <= 0:
-        player.take_damage(1)
+        player.take_damage(3)
         goblin.attack_hit_applied = True
         goblin.attack_timer = 0.0
         

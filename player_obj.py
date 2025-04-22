@@ -6,6 +6,8 @@ from enemies import enemies_teir1
 from enemies.base_enemy import BaseEnemy
 import time
 from utils import load_texture_from_image
+from utils import swap_color
+from utils import print_unique_colors
 from attack_effects import (
     SwordSlashEffect,
     AxeSlashEffect,
@@ -68,11 +70,27 @@ class Player:
         self.is_walking = False
         self.sprite_offset_y = -1  # pushes sprite down slightly
         
-        self.sword_attack_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\sword_attack.png")
-        self.axe_attack_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\axe_attack.png")
-        self.daggers_attack_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\Daggers_attack.png")
-        self.bow_attack_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\bow_attack.png")
-        self.staff_attack_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\staff_attack.png")
+        default_sword_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\sword_attack.png"
+        swapped_sword =  swap_color(default_sword_image, original_color=(210, 117, 218), new_color=color)
+        self.sword_attack_texture = self.load_texture(swapped_sword)
+        
+        default_axe_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\axe_attack.png"
+        swapped_axe = swap_color(default_axe_image, original_color=(210, 117, 218), new_color=color)
+        self.axe_attack_texture = self.load_texture(swapped_axe)
+        
+        default_daggers_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\Daggers_attack.png"
+        swapped_daggers = swap_color(default_daggers_image, original_color=(210, 117, 218), new_color=color)
+        self.daggers_attack_texture = self.load_texture(swapped_daggers)
+        
+        default_bow_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\bow_attack.png"
+        swapped_bow = swap_color(default_bow_image, original_color=(210, 117, 218), new_color=color)
+        self.bow_attack_texture = self.load_texture(swapped_bow)
+        
+        default_staff_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\staff_attack.png"
+        swapped_staff = swap_color(default_staff_image, original_color=(210, 117, 218), new_color=color)
+        self.staff_attack_texture = self.load_texture(swapped_staff)
+        
+        
         # Animation for attack
         self.weapon_attack_animations = {
             "sword": self.sword_attack_texture,
@@ -91,21 +109,18 @@ class Player:
         self.explode_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_burn.png")
         self.explode_frame = 0
         self.explode_frame_count = 10
-        self.idle_texture = self.load_texture(
-            r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_walk.png"
-)
+        
+        default_idle_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_walk.png"
+        swapped_idle = swap_color(default_idle_image, original_color=(210, 117, 218), new_color=color)
+        self.idle_texture = self.load_texture(swapped_idle)
 
         # ✅ Default texture path if none provided
         if texture_path is None:
             texture_path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_run.png"
-
-        self.texture = self.load_texture(texture_path)
-        
+        swapped_default_texture = swap_color(texture_path, original_color=(210, 117, 218), new_color=color)
+        self.texture = self.load_texture(swapped_default_texture)
 
     def load_texture(self, path):
-        if not os.path.exists(path):
-            print(f"⚠️ Texture file not found: {path}")
-            return 0
 
         texture_surface = Image.open(path).transpose(Image.FLIP_TOP_BOTTOM)
         img_data = texture_surface.convert("RGBA").tobytes()
@@ -127,7 +142,6 @@ class Player:
             healed = int(self.regen_rate)
             self.health = min(self.health + healed, self.max_hp)
             self.last_regen_time = current_time
-            print(f"{self.name} regenerates {healed} HP (now at {self.health}/{self.max_hp})")
 
     def update(self, dt, game_map, enemies):
         if self.health <= 0:
@@ -269,7 +283,6 @@ class Player:
 
     def add_money(self, amount):
         self.wallet += amount
-        print(f"💰 You now have {self.wallet} coins.")
 
     def draw_circle(self, radius=1.5, segments=32):
         glPushMatrix()

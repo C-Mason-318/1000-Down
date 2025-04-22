@@ -7,8 +7,7 @@ import math
 
 class Goblin(BaseEnemy):
     def __init__(self, pos):
-        super().__init__(pos, color=(0.2, 0.8, 1.0))  # Light blue square
-
+        super().__init__(pos, color=(0.2, 0.8, 1.0),speed = 6, health = 7)  # Light blue square
         self.size = 3.0
         self.anim_timer = 0
         self.anim_speed = 0.1  # seconds per frame

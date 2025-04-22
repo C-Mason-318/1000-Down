@@ -49,7 +49,7 @@ def generate_weapon(weapon_type, rank, icon_path = None):
         "type": weapon_type,
         "rank": rank,
         "buff": buff,
-        "description": f"[Rank {rank} {weapon_type.capitalize()}: {buff['name']}]",
+        "description": f"[{buff['name']}]",
         "cost": 1 * rank,  # Or however you scale cost
         "equipped": False,
         "icon": texture_id,

@@ -12,7 +12,7 @@ class Bat(BaseEnemy):
         super().__init__(pos, color=(1.0, 0.1, 0.1))  # Red tint if needed
         
         # attack attributes
-        self.attack_cooldown = 3.0  # seconds
+        self.attack_cooldown = 1.5  # seconds
         self.last_attack_time = 0.0
         self.attack_distance = 6.0  # fixed travel before firing
         self.attack_speed = 15.0
@@ -98,22 +98,24 @@ class Bat(BaseEnemy):
         elif self.aggro and dist >= 30:
             self.aggro = False
 
+        current_time = time.time()
         # 🚶 If not traveling, move toward player or start attack
         if self.aggro and not self.traveling:
-            if dist > 6.0:
-                # Walk toward the player
-                speed = 6.0  # units per second
-                dir_x = dx / dist
-                dir_z = dz / dist
-                self.x += dir_x * speed * dt
-                self.z += dir_z * speed * dt
-            else:
-                # Within attack range → begin attack
-                angle = random.uniform(0, 2 * math.pi)
-                self.travel_dir = [math.cos(angle), math.sin(angle)]
-                self.travel_remaining = self.attack_distance
-                self.traveling = True
-                self.last_attack_time = time.time()
+            if current_time - self.last_attack_time >= self.attack_cooldown:
+                if dist > 6.0:
+                    # Walk toward the player
+                    speed = 6.0  # units per second
+                    dir_x = dx / dist
+                    dir_z = dz / dist
+                    self.x += dir_x * speed * dt
+                    self.z += dir_z * speed * dt
+                else:
+                    # Within attack range → begin attack
+                    angle = random.uniform(0, 2 * math.pi)
+                    self.travel_dir = [math.cos(angle), math.sin(angle)]
+                    self.travel_remaining = self.attack_distance
+                    self.traveling = True
+                    self.last_attack_time = time.time()
 
         # 🛩️ Traveling phase
         if self.traveling:

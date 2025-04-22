@@ -34,7 +34,7 @@ class SwordSlashEffect(BaseAttackEffect):
 
             if abs(angle_diff) <= half_span:
                 enemy.take_damage(1 + int(self.source.attack), knockback_dir=(dx, dz),
-                                  knockback_strength=5, knockback_duration=0.2)
+                                  knockback_strength=6, knockback_duration=0.25)
                 self.hit_enemies.add(enemy)
 
         return True

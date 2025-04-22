@@ -28,8 +28,9 @@ class AxeSlashEffect:
             if dist <= self.radius:
                 enemy.take_damage(2 + int(self.source.attack),  # Stronger hit
                                   knockback_dir=(dx, dz),
-                                  knockback_strength=6,
+                                  knockback_strength=12,
                                   knockback_duration=0.25)
+                print("knockback!")
                 self.hit_enemies.add(enemy)
 
         return True

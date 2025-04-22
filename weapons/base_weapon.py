@@ -2,7 +2,6 @@ import pygame
 
 class BaseWeapon:
     def __init__(self, name, damage, subtype="generic", icon_path=None):
-        print(f"📦 BaseWeapon init | name: {name}, icon_path: {icon_path}")
         self.name = name
         self.damage = damage
         self.subtype = subtype

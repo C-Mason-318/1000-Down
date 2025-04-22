@@ -45,8 +45,8 @@ class BowShotEffect:
             if dist < 1.0:  # Hitbox radius
                 enemy.take_damage(1 + int(self.source.attack),
                                   knockback_dir=(dx, dz),
-                                  knockback_strength=4,
-                                  knockback_duration=0.15)
+                                  knockback_strength=8,
+                                  knockback_duration=0.25)
                 self.hit_enemies.add(enemy)
                 self.active = False
                 return False

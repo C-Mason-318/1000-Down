@@ -31,6 +31,8 @@ from skilltree import skill_tree_loop
 from inventory import inventory_loop
 from character_selection import character_selection_loop
 from merchant_menu import show_merchant_menu
+from town import town_loop
+#from town import town_loop
 
 # Collision checks
 from collision import check_player_enemy_collision, check_goblin_attack_arc
@@ -191,13 +193,13 @@ def draw_health_hud(players, screen, font):
             x = padding
             y = padding
         elif i == 1:
-            x = screen_width - bar_width - padding
+            x = screen_width - bar_width - padding - 30
             y = padding
         elif i == 2:
             x = padding
             y = screen_height - bar_height - name_height - padding
         elif i == 3:
-            x = screen_width - bar_width - padding
+            x = screen_width - bar_width - padding - 30
             y = screen_height - bar_height - name_height - padding
         else:
             continue
@@ -265,7 +267,6 @@ def main():
     pygame.joystick.init()
     screen = init_display()
     
-    
     players = []
     game_map = None
     
@@ -301,12 +302,12 @@ def main():
             set_menu_render_state(screen.get_width(), screen.get_height())
             result, players = character_selection_loop(screen)
             if result == "character_selected":
-                current_state = GameState.SETUP_GAME
+                current_state = GameState.TOWN
             elif result == "menu":
                 current_state = GameState.MENU
                 
         elif current_state == GameState.TOWN:
-            from town import town_loop
+            set_perspective(screen.get_width(), screen.get_height())
             result = town_loop(screen, players)
             if result == "enter_dungeon":
                 current_state = GameState.SETUP_GAME
@@ -314,11 +315,9 @@ def main():
                 current_state = GameState.MENU
                 
         elif current_state == GameState.SETUP_GAME:
-
             game_map = Game_Map(level=get_current_level())  # create the map first!
-
+            game_map.build_geometry()  # Build the geometry for the map
             spawn_x, spawn_z = game_map.get_spawn_point()
-
             for i, player in enumerate(players):
             # Offset each player in a circle around the spawn point
                 angle = (i / max(1, len(players))) * 2 * math.pi
@@ -327,7 +326,6 @@ def main():
                 player.x = spawn_x + offset_x
                 player.y = 1
                 player.z = spawn_z + offset_z
-
             current_state = GameState.PLAYING
 
         elif current_state == GameState.PLAYING:
@@ -347,6 +345,7 @@ def main():
                 current_level = get_current_level()
                 print(f"🌀 Generating Level {current_level}")
                 game_map = Game_Map(level=current_level)
+                game_map.build_geometry()
                 current_state = GameState.PLAYING
             if result == "menu":
                 # Revert to 2D menu screen
@@ -358,7 +357,6 @@ def main():
         elif current_state == GameState.PAUSED:
             set_menu_render_state(screen.get_width(), screen.get_height())
 
-            print("Paused")
             set_ortho(screen.get_width(), screen.get_height())
             result = pause_screen_loop(screen)
             if result == "resume":
@@ -413,11 +411,13 @@ def start_game(screen, GameState, players, game_map):
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
         cam_x, cam_y, cam_z = update_camera(players)
         update_camera(players)
-
-        game_map.draw()
+        
+        game_map.draw(players)
         
         visible_enemies = []
         for room in game_map.rooms:
+            if not getattr(room, 'discovered', False):
+                continue  # 🚫 Skip rooms not yet discovered
             if hasattr(room, 'enemies'):
                 visible_enemies.extend([enemy for enemy in room.enemies if not enemy.dead])
                 for enemy in room.enemies[:]:  # Make a shallow copy to allow safe removal
@@ -476,6 +476,14 @@ def start_game(screen, GameState, players, game_map):
                     if dist < 2.0 and player.joystick.get_button(0):
                         return "merchant_menu"
                     
+                if hasattr(room, 'treasure_opened') and room.treasure_opened == False:
+                    dx = player.x - room.cx
+                    dz = player.z - room.cz
+                    dist = math.sqrt(dx**2 + dz**2)
+
+                    if dist < 2.0 and player.joystick.get_button(0):
+                        room.open_treasure()
+                    
         players_sorted = sorted(players, key=lambda p: distance_from_camera(p, cam_x, cam_y, cam_z), reverse=True)
 
         # 🔥 Now draw back-to-front
@@ -499,14 +507,23 @@ def start_game(screen, GameState, players, game_map):
         draw_health_hud(players, screen, font)
         
         for room in game_map.rooms:
+            if not getattr(room, 'discovered', False):
+                continue  # 🚫 Skip rooms not yet discovered
             if hasattr(room, 'draw_merchant'):
                 room.draw_merchant(dt)
                 
             elif hasattr(room, 'draw_treasure'):
-                room.draw_treasure(dt)
+                if not getattr(room, 'discovered', False):
+                    continue  # 🚫 Skip rooms not yet discovered
+                if room.treasure_opened == False:
+                    room.draw_treasure(dt)
+                elif room.treasure_opened == True:
+                    room.draw_treasure(dt)
              
-        if room.has_portal:
-            room.draw_portal()
+            elif room.has_portal:
+                if not getattr(room, 'discovered', False):
+                    continue
+                room.draw_portal()
         # 🎯 Check if player picks up any coins
         for coin in coin_drops:
             for player in players:

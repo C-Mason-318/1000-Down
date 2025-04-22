@@ -10,8 +10,13 @@ class Room:
         self.height = height
         self.cx, self.cz = center
         self.doors = []  # list of (x, z) tuples
-        
+        self.display_list = None  # Add this to store individual display list
         self.has_portal = False
+        self.discovered = False
+        
+    def contains_player(self, player):
+        return self.x1 <= player.x <= self.x2 and self.z1 <= player.z <= self.z2
+
         
     def build_geometry(self, game_map):
 

@@ -42,8 +42,8 @@ class StaffBlastEffect:
             if dist <= self.radius:
                 enemy.take_damage(1 + int(self.source.attack),
                                   knockback_dir=(dx, dz),
-                                  knockback_strength=3,
-                                  knockback_duration=0.1)
+                                  knockback_strength=10,
+                                  knockback_duration=0.25)
                 self.hit_enemies.add(enemy)
                 self.active = False
                 return False

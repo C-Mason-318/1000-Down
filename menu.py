@@ -25,6 +25,8 @@ def menu_loop(screen):
                 return "quit"
             if event.type == pygame.JOYBUTTONDOWN and event.button == 7:
                 return "start"
+            if event.type == pygame.JOYBUTTONDOWN and event.button == 0:
+                return "start"
 
         clock.tick(60)
 

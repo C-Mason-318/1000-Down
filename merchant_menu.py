@@ -5,11 +5,10 @@ from weapons.bow import Bow
 from weapons.staff import Staff
 from weapons.dagger import Daggers
 from weapons.weapon_factory import generate_weapon
-
+from utils import draw_texture_quad
 import pygame
 from OpenGL.GL import *
-
-import time
+import random
 
 class ConfirmationSystem:
     def __init__(self):
@@ -28,17 +27,13 @@ class ConfirmationSystem:
 def show_merchant_menu(screen, players, font):
     selected_indices = {p: 0 for p in players}
     running = True
-    last_input_time = 0
+    last_input_times = {p: 0 for p in players}
     input_cooldown = 0.2
     confirmations = ConfirmationSystem()
-
-    items_for_sale = [
-        generate_weapon("sword", 1),
-        generate_weapon("daggers", 1),
-        generate_weapon("axe", 1),
-        generate_weapon("bow", 1),
-        generate_weapon("staff", 1),
-    ]
+    
+    available_types = ["sword", "daggers", "axe", "bow", "staff"]
+    random.shuffle(available_types)
+    items_for_sale = [generate_weapon(wtype, rank=1) for wtype in available_types[:3]]
 
     while running:
         screen_width, screen_height = screen.get_width(), screen.get_height()
@@ -63,42 +58,57 @@ def show_merchant_menu(screen, players, font):
         glVertex2f(screen_width - 100, screen_height - 100)
         glVertex2f(100, screen_height - 100)
         glEnd()
+        
+        columns = 4
+        rows = 3
+        slot_width = 150
+        slot_height = 100
+        spacing_x = 40
+        spacing_y = 40
 
-        # Render all shop items
+        grid_start_x = (screen_width - (columns * slot_width + (columns - 1) * spacing_x)) // 2
+        grid_start_y = 140  # Y-offset from top of screen
+
         for i, entry in enumerate(items_for_sale):
-            text_x = 140
-            text_y = 160 + i * 60
-            label = font.render(entry["name"], True, (255, 255, 255))
-            desc_label = font.render(entry["description"], True, (255, 255, 255))
-            tex_data = pygame.image.tostring(label, "RGBA", True)
-            desc_data = pygame.image.tostring(desc_label, "RGBA", True)
-           
+            col = i % columns
+            row = i // columns
 
+            slot_x = grid_start_x + col * (slot_width + spacing_x)
+            slot_y = grid_start_y + row * (slot_height + spacing_y)
 
-            glRasterPos2f(text_x, text_y)
-            glDrawPixels(label.get_width(), label.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, tex_data)
-
-            glRasterPos2f(text_x, text_y + 25)
-            glDrawPixels(desc_label.get_width(), desc_label.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, desc_data)
 
             if entry["icon"]:
-                from utils import draw_texture_quad
-                draw_texture_quad(entry["icon"], 100, text_y, 48, 48)
+                draw_texture_quad(entry["icon"], slot_x + 30, slot_y, 64, 64)
+                
+            # Draw name
+            label = font.render(entry["name"], True, (255, 255, 255))
+            tex_data = pygame.image.tostring(label, "RGBA", True)
+            glRasterPos2f(slot_x, slot_y + 68)
+            glDrawPixels(label.get_width(), label.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, tex_data)
+            
+            # Draw description or cost
+            desc_label = font.render(entry["description"], True, (255, 255, 255))
+            desc_data = pygame.image.tostring(desc_label, "RGBA", True)
+            glRasterPos2f(slot_x, slot_y + 88)
+            glDrawPixels(desc_label.get_width(), desc_label.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, desc_data)
 
-            # 🧍 Show which players are pointing at this item
-            for player_offset, p in enumerate (players):
+
+            # Show player indicators & confirmations
+            for player_offset, p in enumerate(players):
                 if selected_indices[p] == i:
-                    x_offset = player_offset * 200
-                    pointer_label = font.render(f"[Player: {p.name}]", True, (0, 255, 0))
+                    pointer_text = f"[{p.name} | Money: {p.wallet}]"
+                    pointer_label = font.render(pointer_text, True, (0, 255, 0))
                     pointer_data = pygame.image.tostring(pointer_label, "RGBA", True)
-                    glRasterPos2f(text_x + 200 + player_offset, text_y)
+                    glRasterPos2f(slot_x, slot_y - 20 - player_offset * 18)
                     glDrawPixels(pointer_label.get_width(), pointer_label.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, pointer_data)
+
                     confirmation = confirmations.get_message(p)
                     if confirmation:
                         confirm_surf = font.render(confirmation, True, (255, 255, 255))
                         confirm_data = pygame.image.tostring(confirm_surf, "RGBA", True)
-                        glRasterPos2f(text_x + 200 + player_offset, text_y + 20)
+                        glRasterPos2f(slot_x, slot_y + slot_height + 10 + player_offset * 18)
                         glDrawPixels(confirm_surf.get_width(), confirm_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, confirm_data)
+
 
         glEnable(GL_DEPTH_TEST)
         glPopMatrix()
@@ -109,38 +119,100 @@ def show_merchant_menu(screen, players, font):
 
         current_time = time.time()
         for event in pygame.event.get():
-            if current_time - last_input_time >= input_cooldown:
                 if event.type == pygame.JOYHATMOTION:
                     for p in players:
                         if event.joy == p.joystick.get_id():
-                            dx, dy = event.value
-                            if dy == 1:
-                                selected_indices[p] = (selected_indices[p] - 1) % len(items_for_sale)
-                            elif dy == -1:
-                                selected_indices[p] = (selected_indices[p] + 1) % len(items_for_sale)
-                            last_input_time = current_time
+                            if current_time - last_input_times[p] >= input_cooldown:
 
+                                # D-Pad support
+                                if event.type == pygame.JOYHATMOTION:
+                                    dx, dy = event.value
+                                    rows = 3
+                                    cols = 4
+                                    total_items = len(items_for_sale)
+
+                                    current_index = selected_indices[p]
+                                    row = current_index // cols
+                                    col = current_index % cols
+
+                                    if dy == 1:  # Up
+                                        row = (row - 1) % rows
+                                    elif dy == -1:  # Down
+                                        row = (row + 1) % rows
+                                    elif dx == -1:  # Left
+                                        col = (col - 1) % cols
+                                    elif dx == 1:  # Right
+                                        col = (col + 1) % cols
+
+                                    new_index = row * cols + col
+                                    if new_index < total_items:
+                                        selected_indices[p] = new_index
+
+                elif event.type == pygame.JOYAXISMOTION:
+                    for p in players:
+                        if event.joy == p.joystick.get_id():
+                            if current_time - last_input_times[p] >= input_cooldown:
+                                cols = 4
+                                rows = 3
+                                total_items = len(items_for_sale)
+
+                                index = selected_indices[p]
+                                row = index // cols
+                                col = index % cols
+
+                                threshold = 0.5  # Analog sticks need a higher deadzone
+
+                                if event.axis == 0:  # Left stick horizontal
+                                    if event.value < -threshold:
+                                        col = (col - 1) % cols
+                                    elif event.value > threshold:
+                                        col = (col + 1) % cols
+
+                                elif event.axis == 1:  # Left stick vertical
+                                    if event.value < -threshold:
+                                        row = (row - 1) % rows
+                                    elif event.value > threshold:
+                                        row = (row + 1) % rows
+
+                                new_index = row * cols + col
+                                if new_index < total_items:
+                                    selected_indices[p] = new_index
+                                    last_input_times[p] = current_time
+                                    
                 elif event.type == pygame.JOYBUTTONDOWN:
                     for p in players:
                         if event.joy == p.joystick.get_id():
-                            if event.button == 0:  # A button = Buy
-                                idx = selected_indices[p]
-                                entry = items_for_sale[idx]
-                                if p.wallet >= entry["cost"]:
-                                    for i in range(len(p.inventory)):
-                                        if p.inventory[i] is None:
-                                            p.inventory[i] = entry
-                                            entry["owner"] = p
-                                            p.wallet -= entry["cost"]
-                                            confirmations.add_message(p, f"{p.name} bought {entry['name']}!")
-                                            break
+                            if current_time - last_input_times[p] >= input_cooldown:
+                                if event.button == 0:  # A button = Buy
+                                    idx = selected_indices[p]
+                                    if not items_for_sale:
+                                        confirmations.add_message(p, "🛒 The shop is empty!")
+                                        continue  # Skip the rest of the button logic
                                     else:
-                                        confirmations.add_message(p, f"{p.name}'s inventory is full!")
-                                else:
-                                    confirmations.add_message(p, f"{p.name} doesn't have enough gold!")
+                                        entry = items_for_sale[idx]
+                                        if p.wallet >= entry["cost"]:
+                                            for i in range(len(p.inventory)):
+                                                if p.inventory[i] is None:
+                                                    p.inventory[i] = entry
+                                                    entry["owner"] = p
+                                                    p.wallet -= entry["cost"]
+                                                    confirmations.add_message(p, f"{p.name} bought {entry['name']}!")
+                                                    success = True
+                                                    break
+                                            if success == True:
+                                                del items_for_sale[idx]
+                                                # Clamp the selected index to stay within the new length
+                                                if len(items_for_sale) == 0:
+                                                    selected_indices[p] = 0
+                                                else:
+                                                    selected_indices[p] = max(0, min(selected_indices[p], len(items_for_sale) - 1))
+                                            else:
+                                                confirmations.add_message(p, f"{p.name}'s inventory is full!")
+                                        else:
+                                            confirmations.add_message(p, f"{p.name} doesn't have enough gold!")
 
-                            elif event.button == 1:  # B = Exit
-                                return "playing"
+                                elif event.button == 1:  # B = Exit
+                                    return "playing"
 
-                            last_input_time = current_time
+                                last_input_times[p] = current_time
                             
