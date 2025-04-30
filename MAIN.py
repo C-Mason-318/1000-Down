@@ -375,7 +375,7 @@ def main():
 
         elif current_state == GameState.SAVE_MENU:
             set_ortho(screen.get_width(), screen.get_height())
-            result = save_menu_loop(screen)
+            result = save_menu_loop(screen, players)
             if result == "back":
                 current_state = GameState.PAUSED
 

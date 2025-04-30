@@ -8,7 +8,7 @@ def check_player_enemy_collision(player, enemy):
     dist = math.sqrt(dx**2 + dz**2)
 
     if dist < 1.5 and player.invulnerable_timer <= 0:
-        player.take_damage(1)
+        player.take_damage(1, source_pos=(enemy.x, enemy.y, enemy.z))
 
 
 def check_goblin_attack_arc(player, goblin, radius=6.0, angle_range=math.pi / 2):
@@ -29,7 +29,7 @@ def check_goblin_attack_arc(player, goblin, radius=6.0, angle_range=math.pi / 2)
                                  math.cos(angle_to_player - facing_angle)))
 
     if delta_angle <= angle_range / 2 and player.invulnerable_timer <= 0:
-        player.take_damage(3)
+        player.take_damage(3, source_pos=(goblin.x, goblin.y, goblin.z))
         goblin.attack_hit_applied = True
         goblin.attack_timer = 0.0
         
@@ -41,5 +41,5 @@ def check_bat_projectiles(player, bat):
         dz = proj.z - player.z
         dist = math.sqrt(dx ** 2 + dz ** 2)
         if dist < 1.0 and player.invulnerable_timer <= 0:
-            player.take_damage(1)
+            player.take_damage(1, source_pos=(bat.x, bat.y, bat.z))
             proj.active = False

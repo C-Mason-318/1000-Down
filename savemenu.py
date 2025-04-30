@@ -29,16 +29,11 @@ def render_text(x, y, surface):
 
     glDeleteTextures(int(texture_id))
 
-def save_menu_loop(screen):
+def save_menu_loop(screen, players):
     font = pygame.font.SysFont("arial", 40)
     clock = pygame.time.Clock()
 
-    menu_items = [
-        ("Save Slot 1", "save1"),
-        ("Save Slot 2", "save2"),
-        ("Save Slot 3", "save3"),
-        ("Back", "back")
-    ]
+    menu_items = [("Save All Players", "save"), ("Back", "back")]
 
     selected_index = 0
     total_items = len(menu_items)
@@ -69,7 +64,25 @@ def save_menu_loop(screen):
                 if event.button == BUTTON_B:
                     return "back"
                 elif event.button == BUTTON_A or event.button == BUTTON_START:
-                    return menu_items[selected_index][1]
+                    if menu_items[selected_index][1] == "save":
+                        confirmations = []
+                        from save_manager import save_game
+                        for p in players:
+                            try:
+                                path = save_game(p)
+                                confirmations.append(f"✔ {p.name} saved!")
+                            except Exception as e:
+                                confirmations.append(f"⚠ Failed to save {p.name}: {e}")
+        
+                        # Display confirmation for a moment
+                        for i, msg in enumerate(confirmations):
+                            msg_surface = font.render(msg, True, (0, 255, 0))
+                            render_text(100, 300 + i * 50, msg_surface)
+                        pygame.display.flip()
+                        pygame.time.wait(1500)
+                        return "back"
+                    else:
+                        return menu_items[selected_index][1]
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     return "back"

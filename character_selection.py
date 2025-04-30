@@ -30,6 +30,24 @@ KEYBOARD_ROWS = [
     list("STUVWX"),
     ['Y', 'Z', '_', '<', 'OK']]
 
+def list_save_files(directory="saves"):
+    if not os.path.exists(directory):
+        return []
+
+    save_entries = []
+    for filename in os.listdir(directory):
+        if filename.endswith(".json"):
+            filepath = os.path.join(directory, filename)
+            try:
+                with open(filepath, "r") as f:
+                    data = json.load(f)
+                    player_name = data.get("name", "Unknown")
+                    save_entries.append((player_name, filename))
+            except Exception as e:
+                print(f"⚠ Failed to read {filename}: {e}")
+                save_entries.append(("Corrupted", filename))
+    return save_entries
+    
 class PlayerSelectSlot:
     def __init__(self, joystick=None):
         self.active = False
@@ -46,6 +64,9 @@ class PlayerSelectSlot:
         self.color_col = 0
         self.selected_color = (1.0, 1.0, 1.0)
         self.loaded_player = None
+        self.save_files = list_save_files()
+        self.selected_save_index = 0
+        self.load_confirmation = None
 
     def update(self, dt):
         if not self.joystick:
@@ -62,6 +83,18 @@ class PlayerSelectSlot:
                 self.button_cooldown = 300  # Cooldown for button press
 
         elif self.state == "new_or_load" and self.button_cooldown == 0:
+            
+            self.axis_timer += dt
+
+    # ✅ Always allow left/right movement to scroll save files
+            axis_x = self.joystick.get_axis(0)
+            if self.axis_timer >= 200:
+                if axis_x > 0.5:
+                    self.selected_save_index = (self.selected_save_index + 1) % len(self.save_files or [1])
+                    self.axis_timer = 0
+                elif axis_x < -0.5:
+                    self.selected_save_index = (self.selected_save_index - 1) % len(self.save_files or [1])
+                    self.axis_timer = 0
             if self.joystick.get_button(0): # A = select new character
                 self.state = "selecting"
                 self.axis_timer = 0
@@ -71,15 +104,19 @@ class PlayerSelectSlot:
                 self.state = "waiting"
                 self.button_cooldown = 300
             elif self.joystick.get_button(3):  # Y = Load Game
-                try:
-                    self.loaded_player = load_game(Player, self.joystick)
-                    self.selected_color = self.loaded_player.color
-                    self.state = "locked"
-                    self.locked_in = True
-                    print(f"🧠 {self.loaded_player.name} loaded and locked in")
-                except FileNotFoundError as e:
-                    print(e)
-                self.button_cooldown = 300
+                if self.save_files:
+                    selected_file = os.path.join("saves", self.save_files[self.selected_save_index][1])
+                    try:
+                        self.loaded_player = load_game(Player, self.joystick, filename=selected_file)
+                        self.selected_color = self.loaded_player.color
+                        self.locked_in = True
+                        self.state = "locked"
+                        self.load_confirmation = f"✔ Loaded {self.loaded_player.name}"
+                    except Exception as e:
+                        self.load_confirmation = f"⚠ {e}"
+                else:
+                    self.load_confirmation = "⚠ No save files found"
+                    self.button_cooldown = 300
 
         elif self.state == "selecting":
             self.axis_timer += dt
@@ -167,6 +204,8 @@ class PlayerSelectSlot:
         joystick=self.joystick,
         color=self.selected_color
         )
+        
+    
 
 def character_selection_loop(screen):
     pygame.joystick.init()
@@ -221,7 +260,21 @@ def character_selection_loop(screen):
             if slot.state == "waiting":
                 msg = "Press A to Join"
             elif slot.state == "new_or_load":
-                msg = "A: New Game  |  B: Back"
+                msg = "A: New Game  |  Y: Load Game  |  B: Back"
+                if slot.save_files:
+                    for idx, (char_name, filename) in enumerate(slot.save_files):
+                        is_selected = (idx == slot.selected_save_index)
+                        prefix = "→ " if is_selected else "   "
+                        color = (255, 255, 0) if is_selected else (200, 200, 200)
+
+                        display_name = f"{prefix}{char_name}"
+
+                        name_surface = font.render(display_name, True, color)
+                        name_tex = pygame.image.tostring(name_surface, "RGBA", True)
+                        name_x = box_x + 40
+                        name_y = box_y + 80 + idx * 30
+                        glRasterPos2f(name_x, name_y)
+                        glDrawPixels(name_surface.get_width(), name_surface.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, name_tex)
             
             elif slot.state == "selecting":
                 box_cx = box_x + box_w // 2

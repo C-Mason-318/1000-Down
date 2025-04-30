@@ -40,6 +40,11 @@ class Player:
         self.selected_slot = 0
         self.attack = 0
         self.dead = False
+        self.knockback_timer = 0
+        self.knockback_duration = 0.3  # seconds
+        self.knockback_velocity = [0.0, 0.0]  # [vx, vz]
+        self.knockback_decay = 0.90  # friction factor per frame
+        self.knockback_speed = 15.0  # constant knockback speed
         
         # Map current weapon to attack type
         self.weapon_effect_classes = {
@@ -144,6 +149,27 @@ class Player:
             self.last_regen_time = current_time
 
     def update(self, dt, game_map, enemies):
+        if self.knockback_timer > 0:
+            self.knockback_timer -= dt
+
+            # Apply knockback movement
+            new_x = self.x + self.knockback_velocity[0] * dt
+            new_z = self.z + self.knockback_velocity[1] * dt
+
+            # Collision check
+            if not game_map.is_blocked_by_wall(new_x, new_z):
+                self.x = new_x
+                self.z = new_z
+            else:
+                self.knockback_velocity = [0.0, 0.0]
+                self.knockback_timer = 0
+
+            # Apply decay
+            self.knockback_velocity[0] *= self.knockback_decay
+            self.knockback_velocity[1] *= self.knockback_decay
+
+            return  # skip player control during knockback
+        
         if self.health <= 0:
             self.health = 0
             self.dead = True
@@ -153,6 +179,8 @@ class Player:
             self.explode_frame += dt * 10  # Adjust speed as needed
             if self.explode_frame >= 10:
                 self.exploding = False
+                self.dead = True
+                self.explode_frame = 0
         current_time = time.time()
         self.handle_health_regeneration()
         move_x = self.joystick.get_axis(0)
@@ -270,7 +298,9 @@ class Player:
             self.anim_timer = 0
             self.frame = (self.frame + 1) % self.frame_count
             
-    def take_damage(self, damage):
+    def take_damage(self, damage, source_pos=None):
+        if self.is_rolling:
+            return
         if self.dead:
             return
         if self.invulnerable_timer > 0:
@@ -279,7 +309,22 @@ class Player:
         self.invulnerable_timer = 1.0
         if self.health <= 0:
             self.health = 0
-            self.dead = True
+            self.exploding = True  # ✅ start explosion animation
+            self.explode_frame = 0
+            
+        if source_pos:
+            dx = self.x - source_pos[0]
+            dz = self.z - source_pos[2]
+            dist = math.sqrt(dx**2 + dz**2)
+
+            if dist > 0:
+                dx /= dist
+                dz /= dist
+            else:
+                dx, dz = 0, 0  # fallback if overlapped
+
+            self.knockback_velocity = [dx * self.knockback_speed, dz * self.knockback_speed]
+            self.knockback_timer = self.knockback_duration
 
     def add_money(self, amount):
         self.wallet += amount
@@ -298,9 +343,11 @@ class Player:
     def draw(self):
         if not hasattr(self, "texture") or self.texture == 0:
             return
-        if self.dead and not self.exploding:
+        if self.dead:
             return  # Skip drawing completely
         if self.exploding:
+            glPushMatrix()
+            glTranslatef(self.x, self.y, self.z)  # ⬅️ Add this
             glEnable(GL_TEXTURE_2D)
             glBindTexture(GL_TEXTURE_2D, self.explode_texture)
 
@@ -309,20 +356,25 @@ class Player:
             u0 = frame_index * u_per_frame
             u1 = u0 + u_per_frame
 
-            size = 1.5  # Or whatever size your sprite draws in world units
+            size = 1.5
             glColor3f(1, 1, 1)
+
             glBegin(GL_QUADS)
-            glTexCoord2f(u0, 0); glVertex3f(self.x - size, self.y, self.z - size)
-            glTexCoord2f(u1, 0); glVertex3f(self.x + size, self.y, self.z - size)
-            glTexCoord2f(u1, 1); glVertex3f(self.x + size, self.y, self.z + size)
-            glTexCoord2f(u0, 1); glVertex3f(self.x - size, self.y, self.z + size)
+            glTexCoord2f(u0, 0); glVertex3f(-size, 0, -size)
+            glTexCoord2f(u1, 0); glVertex3f( size, 0, -size)
+            glTexCoord2f(u1, 1); glVertex3f( size, 0,  size)
+            glTexCoord2f(u0, 1); glVertex3f(-size, 0,  size)
             glEnd()
 
-            self.explode_frame += 0.3  # Adjust speed
+            glPopMatrix()  # ⬅️ Return to previous matrix state
+
+            self.explode_frame += 0.3
             if self.explode_frame >= self.explode_frame_count:
                 self.exploding = False
+                self.dead = True
                 self.explode_frame = 0
-            return  # Skip rest of draw if exploding
+            return
+
         self.draw_circle()
         
         glDepthMask(GL_FALSE)  # Optional for transparency layering

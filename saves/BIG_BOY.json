@@ -1,0 +1,47 @@
+{
+    "name": "BIG_BOY",
+    "wallet": 1,
+    "health": 15,
+    "max_hp": 15,
+    "color": [
+        25,
+        204,
+        25
+    ],
+    "position": [
+        -33.03077514648445,
+        1,
+        4.89503997802734
+    ],
+    "inventory": [
+        {
+            "type": "daggers",
+            "rank": 1,
+            "buff": {
+                "name": "+1 Attack",
+                "stat": "attack",
+                "value": 1
+            },
+            "equipped": false
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+    ]
+}

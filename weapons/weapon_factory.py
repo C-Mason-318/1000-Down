@@ -38,11 +38,12 @@ def apply_buff(player, stat, value):
 def remove_buff(player, stat, value):
     apply_buff(player, stat, -value)
 
-def generate_weapon(weapon_type, rank, icon_path = None):
-    buff = random.choice(buff_pool[rank])
+def generate_weapon(weapon_type, rank, icon_path=None, buff=None, equipped=False):
+    if not buff:
+        buff = random.choice(buff_pool[rank])
+    
     icon_path = f"icons_for_items/{weapon_type.lower()}_icon.png"
     texture_id = load_texture_from_image(icon_path)
-    
 
     return {
         "name": f"Rank {rank} {weapon_type.capitalize()}",
@@ -50,7 +51,7 @@ def generate_weapon(weapon_type, rank, icon_path = None):
         "rank": rank,
         "buff": buff,
         "description": f"[{buff['name']}]",
-        "cost": 1 * rank,  # Or however you scale cost
-        "equipped": False,
+        "cost": 1 * rank,
+        "equipped": equipped,
         "icon": texture_id,
     }

@@ -38,7 +38,6 @@ def load_texture_from_image(path):
 
 
 def swap_color(image_path, original_color, new_color):
-    print("this is being called")
     # Open the image from file path
     img = Image.open(image_path).convert("RGBA")
     pixels = img.load()

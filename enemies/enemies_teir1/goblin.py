@@ -143,6 +143,7 @@ class Goblin(BaseEnemy):
         # 🗡️ 4. Start attack if close
         if self.aggro and dist < 5.0:
             self.is_attacking = True
+            self.attack_hit_applied = False
             self.frame = 0
             self.anim_timer = 0
             self.update_animation(dt)
