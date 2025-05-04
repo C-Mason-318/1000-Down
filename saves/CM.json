@@ -1,0 +1,47 @@
+{
+    "name": "CM",
+    "wallet": 7,
+    "health": 20,
+    "max_hp": 20,
+    "color": [
+        102,
+        178,
+        178
+    ],
+    "position": [
+        4.462910919189454,
+        1,
+        1.17830795288086
+    ],
+    "inventory": [
+        {
+            "type": "staff",
+            "rank": 1,
+            "buff": {
+                "name": "+5 Max HP",
+                "stat": "max_hp",
+                "value": 5
+            },
+            "equipped": true
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+    ]
+}

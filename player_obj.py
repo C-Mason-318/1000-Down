@@ -45,6 +45,26 @@ class Player:
         self.knockback_velocity = [0.0, 0.0]  # [vx, vz]
         self.knockback_decay = 0.90  # friction factor per frame
         self.knockback_speed = 15.0  # constant knockback speed
+        self.roll_frame = 0
+        self.roll_frame_count = 10
+        self.roll_anim_timer = 0
+        self.roll_anim_speed = 0.04  # seconds per frame
+        
+        # textures for headwear
+        self.headwear_idle_texture = {}
+        self.headwear_attack_texture = {}
+        self.headwear_roll_texture = {}
+        self.headwear_walking_texture = {}
+        
+        #textures for chestwear
+        self.chestwear_idle_texture = {}
+        self.chestwear_attack_texture = {}
+        self.chestwear_roll_texture = {}
+        self.chestwear_walking_texture = {}
+        
+        
+        self.current_weapon_item = None
+        
         
         # Map current weapon to attack type
         self.weapon_effect_classes = {
@@ -57,8 +77,8 @@ class Player:
         
         ## Rolling attributes
         self.is_rolling = False
-        self.roll_speed = 45
-        self.roll_duration = 0.3  # seconds
+        self.roll_speed = 45     # units per second
+        self.roll_duration = 0.4  # seconds
         self.roll_timer = 0
         self.roll_cooldown = 1.0
         self.last_roll_time = -999
@@ -74,6 +94,10 @@ class Player:
         self.anim_speed = 0.05  # seconds per frame
         self.is_walking = False
         self.sprite_offset_y = -1  # pushes sprite down slightly
+        
+        #clothing compositstion
+        self.equipped_headwear_texture = None
+        self.equipped_chest_texture = None
         
         default_sword_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\sword_attack.png"
         swapped_sword =  swap_color(default_sword_image, original_color=(210, 117, 218), new_color=color)
@@ -95,6 +119,12 @@ class Player:
         swapped_staff = swap_color(default_staff_image, original_color=(210, 117, 218), new_color=color)
         self.staff_attack_texture = self.load_texture(swapped_staff)
         
+        default_roll_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\Monkey_roll.png"
+        swapped_roll = swap_color(default_roll_image, original_color=(210, 117, 218), new_color=color)
+        self.roll_texture = self.load_texture(swapped_roll)
+        
+        
+        
         
         # Animation for attack
         self.weapon_attack_animations = {
@@ -104,6 +134,8 @@ class Player:
             "bow": self.bow_attack_texture,
             "staff": self.staff_attack_texture
         }
+        
+        
         
         self.is_attacking = False
         self.attack_frame = 0
@@ -124,7 +156,26 @@ class Player:
             texture_path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_run.png"
         swapped_default_texture = swap_color(texture_path, original_color=(210, 117, 218), new_color=color)
         self.texture = self.load_texture(swapped_default_texture)
-
+        
+        # Load the default headwear texture
+    def equip_headwear(player, item_dict):
+        print(f"Equipping headwear: {item_dict['name']}")
+        textures = item_dict["textures"]
+        player.headwear_idle_texture = textures["idle"]
+        player.headwear_roll_texture = textures["roll"]
+        player.headwear_walking_texture = textures["walk"]
+        player.headwear_attack_texture = textures["attack"]
+        
+        ## Load the default chestwear texture
+    def equip_chestwear(self, item_dict):
+        print(f"Equipping chestwear: {item_dict['name']}")
+        textures = item_dict["textures"]
+        self.chestwear_idle_texture = textures["idle"]
+        self.chestwear_roll_texture = textures["roll"]
+        self.chestwear_walking_texture = textures["walk"]
+        self.chestwear_attack_texture = textures["attack"]
+                
+                
     def load_texture(self, path):
 
         texture_surface = Image.open(path).transpose(Image.FLIP_TOP_BOTTOM)
@@ -205,14 +256,19 @@ class Player:
         dx, dz = 0, 0
         ## Handle rolling state
         if self.is_rolling:
+            self.roll_timer += dt
+            progress = self.roll_timer / self.roll_duration
+            self.roll_frame = min(int(progress * self.roll_frame_count), self.roll_frame_count - 1)
+
             dx = self.roll_direction[0] * self.roll_speed * dt
             dz = self.roll_direction[1] * self.roll_speed * dt
             new_x = self.x + dx
             new_z = self.z + dz
-            self.roll_timer += dt
 
             if self.roll_timer >= self.roll_duration:
                 self.is_rolling = False
+                self.roll_timer = 0
+                self.roll_frame = 0
             
         #handle the running state
         else:   
@@ -226,7 +282,7 @@ class Player:
         
         current_time = time.time()
         
-        if self.joystick.get_button(2) and not self.is_attacking:
+        if self.joystick.get_button(2) and not self.is_attacking and not self.dead:
             if current_time - self.last_attack_time >= self.attack_cooldown:
                 self.is_attacking = True
                 self.attack_frame = 0
@@ -236,13 +292,19 @@ class Player:
                 self.locked_facing_left = self.facing_left  # ⛓️ Lock facing direction
                 
                  # ⬇️ Choose texture based on equipped weapon
-                equipped = next((item for item in self.inventory if item and item.get("equipped")), None)
+                equipped = next(
+                        (item for item in self.inventory
+                        if item and item.get("equipped") and item.get("type") in {"sword", "axe", "daggers", "bow", "staff"}),
+                            None
+                )
                 weapon_type = equipped.get("type") if equipped else "sword"
                 if equipped:
                     weapon_type = equipped.get("type")
                     self.attack_texture = self.weapon_attack_animations.get(weapon_type, self.sword_attack_texture)
+                    print(f"Equipped weapon for attack: {weapon_type}")
                 else:
                     self.attack_texture = self.sword_attack_texture  # fallback
+                    print("No weapon equipped, using default sword attack texture.")
 
                 axis_x = self.joystick.get_axis(0)
                 axis_y = self.joystick.get_axis(1)
@@ -385,24 +447,77 @@ class Player:
         glPushMatrix()
         glTranslatef(self.x, self.y + self.sprite_offset_y, self.z)
         glEnable(GL_TEXTURE_2D)
-
+        equipped = self.current_weapon_item
+        weapon_type = equipped.get("type") if equipped else "sword" 
         # Determine which texture and frame to use
-        if self.is_attacking:
-            glBindTexture(GL_TEXTURE_2D, self.attack_texture)
+        if self.is_rolling:
+            glBindTexture(GL_TEXTURE_2D, self.roll_texture)
+            u_per_frame = 1.0 / self.roll_frame_count
+            frame_index = self.roll_frame
+            u0 = frame_index * u_per_frame
+            u1 = u0 + u_per_frame
+            
+            headwear_texture = self.headwear_roll_texture
+            headwear_u0 = u0
+            headwear_u1 = u1
+            
+            chestwear_texture = self.chestwear_roll_texture
+            chestwear_u0 = u0
+            chestwear_u1 = u1
+            
+            
+           
+        elif self.is_attacking:
+            # 🔥 FIRST: figure out equipped weapon
+            equipped = next((item for item in self.inventory if item and item.get("equipped") and item.get("type") in {"sword", "axe", "daggers", "bow", "staff"}), None)
+            weapon_type = equipped.get("type") if equipped else "sword"
+
+            # ✅ Now safe to lookup attack texture
+            attack_tex = self.weapon_attack_animations.get(weapon_type, self.sword_attack_texture)
+            glBindTexture(GL_TEXTURE_2D, attack_tex)
+
             u_per_frame = 1.0 / self.attack_frame_count
             frame_index = self.attack_frame
             u0 = frame_index * u_per_frame
             u1 = u0 + u_per_frame
+
+            # ✅ Now safe to lookup headwear
+            headwear_texture = self.headwear_attack_texture.get(weapon_type, None)
+            headwear_u0 = u0
+            headwear_u1 = u1
+            
+            chestwear_texture = self.chestwear_attack_texture.get(weapon_type, None)
+            chestwear_u0 = u0
+            chestwear_u1 = u1
+
+            
         elif self.is_walking:
             glBindTexture(GL_TEXTURE_2D, self.texture)
             u_per_frame = 1.0 / self.frame_count
             frame_index = self.frame
             u0 = frame_index * u_per_frame
             u1 = u0 + u_per_frame
+            
+            headwear_texture = self.headwear_walking_texture  # <== THIS is how you pick correct overlay texture
+            headwear_u0 = u0
+            headwear_u1 = u1
+            
+            chestwear_texture = self.chestwear_walking_texture  # <== THIS is how you pick correct overlay texture
+            chestwear_u0 = u0
+            chestwear_u1 = u1
+            
         else:
             glBindTexture(GL_TEXTURE_2D, self.idle_texture)
             u0, u1 = 0.0, 1.0  # full image for idle
-
+            
+            headwear_texture = self.headwear_idle_texture  # <== THIS is how you pick correct overlay texture
+            headwear_u0 = u0
+            headwear_u1 = u1
+            
+            chestwear_texture = self.chestwear_idle_texture  # <== THIS is how you pick correct overlay texture
+            chestwear_u0 = u0
+            chestwear_u1 = u1
+            
         glColor3f(1, 1, 1)
         size = 1.5
 
@@ -419,7 +534,53 @@ class Player:
             glTexCoord2f(u1, 1); glVertex3f( size, size * 2, 0)
             glTexCoord2f(u0, 1); glVertex3f(-size, size * 2, 0)
         glEnd()
+        
+        # ✅ --- DRAW CHESTWEAR OVERLAY ---
+        if chestwear_texture:
+            glEnable(GL_TEXTURE_2D)
+            glEnable(GL_BLEND)
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+            glDisable(GL_DEPTH_TEST)
+            glBindTexture(GL_TEXTURE_2D, chestwear_texture)
+
+            glColor3f(1, 1, 1)
+            size = 1.5
+            glBegin(GL_QUADS)
+            if facing:
+                glTexCoord2f(chestwear_u1, 1); glVertex3f(-size, 0, 0.02)
+                glTexCoord2f(chestwear_u0, 1); glVertex3f( size, 0, 0.02)
+                glTexCoord2f(chestwear_u0, 0); glVertex3f( size, size * 2, 0.02)
+                glTexCoord2f(chestwear_u1, 0); glVertex3f(-size, size * 2, 0.02)
+            else:
+                glTexCoord2f(chestwear_u0, 1); glVertex3f(-size, 0, 0.02)
+                glTexCoord2f(chestwear_u1, 1); glVertex3f( size, 0, 0.02)
+                glTexCoord2f(chestwear_u1, 0); glVertex3f( size, size * 2, 0.02)
+                glTexCoord2f(chestwear_u0, 0); glVertex3f(-size, size * 2, 0.02)
+            glEnd()
+        
+        # ✅ --- DRAW HEADWEAR OVERLAY ---
+        if headwear_texture:
+            glEnable(GL_TEXTURE_2D)
+            glEnable(GL_BLEND)
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+            glDisable(GL_DEPTH_TEST)
+            glBindTexture(GL_TEXTURE_2D, headwear_texture)
+
+            glColor3f(1, 1, 1)
+            size = 1.5
+            glBegin(GL_QUADS)
+            if facing:
+                glTexCoord2f(headwear_u1, 1); glVertex3f(-size, 0, 0.01)
+                glTexCoord2f(headwear_u0, 1); glVertex3f( size, 0, 0.01)
+                glTexCoord2f(headwear_u0, 0); glVertex3f( size, size * 2, 0.01)
+                glTexCoord2f(headwear_u1, 0); glVertex3f(-size, size * 2, 0.01)
+            else:
+                glTexCoord2f(headwear_u0, 1); glVertex3f(-size, 0, 0.01)
+                glTexCoord2f(headwear_u1, 1); glVertex3f( size, 0, 0.01)
+                glTexCoord2f(headwear_u1, 0); glVertex3f( size, size * 2, 0.01)
+                glTexCoord2f(headwear_u0, 0); glVertex3f(-size, size * 2, 0.01)
+            glEnd()
+
 
         glDisable(GL_TEXTURE_2D)
         glPopMatrix()
-

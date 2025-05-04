@@ -1,6 +1,7 @@
 import json
 import os
 from weapons.weapon_factory import generate_weapon  # Adjust path as needed
+from rings.ring_factory import generate_ring  # Adjust path as needed
 
 def save_game(player, directory="saves"):
     # Sanitize name for filename
@@ -38,9 +39,7 @@ def load_game(PlayerClass, joystick, filename="saves/save1.json"):
     with open(filename, "r") as f:
         data = json.load(f)
 
-    # Convert RGB back to OpenGL float color
     color = tuple(data["color"])
-
     player = PlayerClass(
         joystick=joystick,
         name=data["name"],
@@ -52,17 +51,24 @@ def load_game(PlayerClass, joystick, filename="saves/save1.json"):
     player.health = data["health"]
     player.max_hp = data["max_hp"]
 
-    # Rebuild weapons using factory
     for i, item_data in enumerate(data["inventory"]):
         if item_data:
-            weapon_type = item_data["type"]
-            rank = item_data["rank"]
-            buff = item_data["buff"]
+            item_type = item_data.get("type", "")
+            rank = item_data.get("rank", 1)
+            buff = item_data.get("buff")
             equipped = item_data.get("equipped", False)
 
-            weapon = generate_weapon(weapon_type, rank, buff=buff, equipped=equipped)
-            weapon["owner"] = player  # Optional for logic use
-            player.inventory[i] = weapon
+            # Weapon or ring handling
+            if item_type == "ring":
+                color = tuple(item_data.get("color", (255, 255, 255)))
+                name = item_data.get("name", f"Rank {rank} Ring")
+                ring = generate_ring(rank, buff=buff, color=color, equipped=equipped, name=name)
+                ring["owner"] = player
+                player.inventory[i] = ring
+            else:
+                weapon = generate_weapon(item_type, rank, buff=buff, equipped=equipped)
+                weapon["owner"] = player
+                player.inventory[i] = weapon
 
     print(f"📥 Game loaded from {filename}")
     return player

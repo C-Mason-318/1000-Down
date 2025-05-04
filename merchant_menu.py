@@ -5,10 +5,15 @@ from weapons.bow import Bow
 from weapons.staff import Staff
 from weapons.dagger import Daggers
 from weapons.weapon_factory import generate_weapon
+from rings.ring_factory import generate_ring 
+from headwear.headwear_factory import generate_headwear
+from chestwear.chest_wear_factory import generate_chestwear
+
 from utils import draw_texture_quad
 import pygame
 from OpenGL.GL import *
 import random
+from level_tracker import get_current_level
 
 class ConfirmationSystem:
     def __init__(self):
@@ -34,6 +39,24 @@ def show_merchant_menu(screen, players, font):
     available_types = ["sword", "daggers", "axe", "bow", "staff"]
     random.shuffle(available_types)
     items_for_sale = [generate_weapon(wtype, rank=1) for wtype in available_types[:3]]
+    available_ring_items = [generate_ring(1) for _ in range(3)]
+    items_for_sale.extend(available_ring_items)
+    available_headwear_items = [generate_headwear(1) for _ in range(3)]
+    items_for_sale.extend(available_headwear_items)
+    available_chestwear_items = [generate_chestwear(1) for _ in range(3)]
+    items_for_sale.extend(available_chestwear_items)
+
+    items_for_sale.append({
+    "name": "Revive All Players",
+    "type": "function",
+    "cost": 25,
+    "description": "Resurrect all dead allies with full HP.",
+    "function": lambda players: [
+        setattr(p, "dead", False) or setattr(p, "health", p.max_hp)
+        for p in players if p.dead
+    ],
+    "icon": None  # Optional: provide an icon texture here
+    })
 
     while running:
         screen_width, screen_height = screen.get_width(), screen.get_height()
@@ -184,6 +207,23 @@ def show_merchant_menu(screen, players, font):
                         if event.joy == p.joystick.get_id():
                             if current_time - last_input_times[p] >= input_cooldown:
                                 if event.button == 0:  # A button = Buy
+                                    
+                                    idx = selected_indices[p]
+                                    
+                                    if idx >= len(items_for_sale):
+                                        confirmations.add_message(p, "This slot is empty!")
+                                        continue  # skip this input cycle
+                                    entry = items_for_sale[idx]
+                                    if entry["type"] == "function":
+                                        if p.wallet >= entry["cost"]:
+                                            entry["function"](players)
+                                            p.wallet -= entry["cost"]
+                                            confirmations.add_message(p, f"{p.name} revived the team!")
+                                            del items_for_sale[idx]
+                                            selected_indices[p] = max(0, min(selected_indices[p], len(items_for_sale) - 1))
+                                        else:
+                                            confirmations.add_message(p, "Not enough coins!")
+                                            
                                     idx = selected_indices[p]
                                     if not items_for_sale:
                                         confirmations.add_message(p, "🛒 The shop is empty!")

@@ -34,7 +34,6 @@ def render_text(x, y, surface):
     glDeleteTextures(int(texture_id))
 
 
-
 def draw_player_inventory(player, screen, section_x, section_y, section_width, section_height, font):
     slots_per_row = 5
     rows = 4
@@ -54,20 +53,15 @@ def draw_player_inventory(player, screen, section_x, section_y, section_width, s
         is_selected = (i == player.selected_slot)
         is_equipped = item and item.get("equipped")
 
-        # Equipped and selected: gold
         if is_equipped and is_selected:
             glColor3f(1.0, 0.8, 0.2)
-        # Equipped but not selected: green
         elif is_equipped:
             glColor3f(0.2, 1.0, 0.2)
-        # Selected but not equipped: yellow
         elif is_selected:
             glColor3f(1.0, 1.0, 0.3)
-        # Neither: gray
         else:
             glColor3f(0.4, 0.4, 0.4)
 
-        # Draw border rectangle
         glBegin(GL_QUADS)
         glVertex2f(slot_x, slot_y)
         glVertex2f(slot_x + slot_size, slot_y)
@@ -75,21 +69,14 @@ def draw_player_inventory(player, screen, section_x, section_y, section_width, s
         glVertex2f(slot_x, slot_y + slot_size)
         glEnd()
 
-        # ✅ Draw the item icon
         item = player.inventory[i]
         if item and "icon" in item and item["icon"]:
-
             draw_texture_quad(item["icon"], slot_x + 4, slot_y + 4, 32, 32)
-            if item.get("equipped"):
-                equip_text = font.render("Equipped", True, (0, 255, 0))
-    # draw equip_text next to or below the icon
-            
-        # ✅ Show selected item description
+
         selected_item = player.inventory[player.selected_slot]
         if selected_item and "description" in selected_item:
             desc_text = selected_item["description"]
             desc_surface = font.render(desc_text, True, (255, 255, 255))
-            # You can place this anywhere — here we’ll center it near the section bottom:
             desc_x = section_x + 10
             desc_y = section_y + section_height - 30
             render_text(desc_x, desc_y, desc_surface)
@@ -105,7 +92,7 @@ def inventory_loop(players, screen):
     BUTTON_START = 7
 
     screen_w, screen_h = screen.get_size()
-    
+
     def handle_inventory_nav(player, dx, dy):
         cols = 5
         rows = 4
@@ -114,7 +101,7 @@ def inventory_loop(players, screen):
         col = slot % cols
 
         col = (col + dx) % cols
-        row = (row - dy) % rows  # remember: down = -1 in pygame hat
+        row = (row - dy) % rows
 
         player.selected_slot = row * cols + col
 
@@ -140,7 +127,7 @@ def inventory_loop(players, screen):
             elif event.type == pygame.JOYBUTTONDOWN:
                 if event.button == BUTTON_B or event.button == BUTTON_START:
                     return "back"
-                elif event.button == 0:  # A button
+                elif event.button == 0:
                     for player in players:
                         if event.joy == player.joystick.get_id():
                             selected_item = player.inventory[player.selected_slot]
@@ -150,18 +137,50 @@ def inventory_loop(players, screen):
                                     remove_buff(player, selected_item["buff"]["stat"], selected_item["buff"]["value"])
                                     print(f"{player.name} unequipped {selected_item['name']}")
                                 else:
-                                # Unequip any currently equipped item
-                                    for item in player.inventory:
-                                        if item and item.get("equipped"):
-                                            item["equipped"] = False
-                                            remove_buff(player, item["buff"]["stat"], item["buff"]["value"])
-                                            print(f"{player.name} unequipped {item['name']}")
+                                    item_type = selected_item.get("type")
+                                    
+                                    if item_type == "headwear":
+                                        for item in player.inventory:
+                                            if item and item.get("equipped") and item.get("type") == "headwear":
+                                                item["equipped"] = False
+                                                remove_buff(player, item["buff"]["stat"], item["buff"]["value"])
+                                        
+                                        selected_item["equipped"] = True
+                                        apply_buff(player, selected_item["buff"]["stat"], selected_item["buff"]["value"])
+                                        player.equip_headwear(selected_item)
+                                        
+                                    if item_type == "chestwear":
+                                        for item in player.inventory:
+                                            if item and item.get("equipped") and item.get("type") == "chestwear":
+                                                item["equipped"] = False
+                                                remove_buff(player, item["buff"]["stat"], item["buff"]["value"])
 
-                                    # Equip new item
-                                    selected_item["equipped"] = True
-                                    apply_buff(player, selected_item["buff"]["stat"], selected_item["buff"]["value"])
-                                    print(f"{player.name} equipped {selected_item['name']}")
-                
+                                        selected_item["equipped"] = True
+                                        apply_buff(player, selected_item["buff"]["stat"], selected_item["buff"]["value"])
+                                        player.equip_chestwear(selected_item)
+                                        print(f"{player.name} equipped chestwear: {selected_item['name']}")
+                                        
+                                    if item_type in {"sword", "axe", "daggers", "bow", "staff"}:
+                                        for item in player.inventory:
+                                            if item and item.get("type") in {"sword", "axe", "daggers", "bow", "staff"} and item.get("equipped"):
+                                                item["equipped"] = False
+                                                remove_buff(player, item["buff"]["stat"], item["buff"]["value"])
+            
+                                        
+                                        selected_item["equipped"] = True
+                                        print(f"{player.name} equipped {selected_item['name']}")
+                                        apply_buff(player, selected_item["buff"]["stat"], selected_item["buff"]["value"])
+                                        player.current_weapon_item = selected_item
+
+                                    elif item_type == "ring":
+                                        equipped_rings = [i for i in player.inventory if i and i.get("type") == "ring" and i.get("equipped")]
+                                        if len(equipped_rings) < 4:
+                                            selected_item["equipped"] = True
+                                            apply_buff(player, selected_item["buff"]["stat"], selected_item["buff"]["value"])
+        
+                                        else:
+                                            print(f"{player.name} cannot equip more than 4 rings.")
+
             elif event.type == pygame.JOYHATMOTION:
                 for player in players:
                     if event.joy == player.joystick.get_id():

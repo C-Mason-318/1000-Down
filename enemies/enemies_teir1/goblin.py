@@ -71,10 +71,10 @@ class Goblin(BaseEnemy):
         if not self.is_attacking:
             return
 
-        if self.attack_timer < 0.6:  # Damage point
-            glColor3f(1.0, 1.0, 0.2)
+        if self.attack_timer < 0.7:  # Damage point
+            glColor3f(1.0, 1.0, 0.2)  # Yellow
         else:
-            glColor3f(1.0, 0.2, 0.2)
+            glColor3f(1.0, 0.2, 0.2) ## Red
         glPushMatrix()
         glTranslatef(self.x, self.y + 0.1, self.z)
 
@@ -94,15 +94,6 @@ class Goblin(BaseEnemy):
                 
     def update(self, dt, target_pos):
         if self.dead:
-            return
-
-        # 🧱 1. If in knockback, move and return
-        if self.knockback_timer > 0:
-            self.knockback_timer -= dt
-            self.x += self.knockback_velocity[0] * dt
-            self.z += self.knockback_velocity[1] * dt
-            self.is_moving = False
-            self.update_animation(dt)
             return
 
     # 💢 2. If attacking, animate but don't move
@@ -151,7 +142,16 @@ class Goblin(BaseEnemy):
             dz = target_pos[2] - self.z
             self.attack_angle = math.atan2(dz, dx)
             return
-
+        
+        # 🧱 1. If in knockback, move and return
+        if self.knockback_timer > 0:
+            self.knockback_timer -= dt
+            self.x += self.knockback_velocity[0] * dt
+            self.z += self.knockback_velocity[1] * dt
+            self.is_moving = False
+            self.update_animation(dt)
+            return
+        
         # 🏃 5. Otherwise chase the player
         speed = self.speed
         if dist > 0.5 and self.aggro:

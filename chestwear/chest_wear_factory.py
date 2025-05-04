@@ -1,0 +1,70 @@
+import random
+from utils import swap_color, load_texture_from_image
+from chestwear.chest_wear import BaseChestwear
+from rings.ring_factory import BUFF_POOL  # reuse same buffs
+
+CHESTWEAR_TYPES = {
+    "The Cape": {
+        "display_name": "The Cape",
+        "icon_path": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Cape\The Cape.png",
+        "textures": {
+            "idle": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Cape\The Cape.png",
+            "roll": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Cape\Thecaperolling.png",
+            "walk": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Cape\Thecapewalking.png",
+            "attack": {  # ✅ attack is now a dictionary by weapon
+                "sword": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Cape\Thecapeswording.png",
+                "axe": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Cape\Thecapeaxing.png",
+                "daggers": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Cape\Thecapedaggeringactual.png",
+                "bow": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Cape\Thecapeshootingactual.png",
+                "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Cape\Thecapestaffing.png"
+            }
+        },
+    }
+}
+
+def generate_chestwear(level=1, buff=None, color=None, equipped=False, chestwear_type=None):
+    if chestwear_type is None:
+        headwear_type = random.choice(list(CHESTWEAR_TYPES.keys()))
+
+    type_data = CHESTWEAR_TYPES[headwear_type]
+    name = type_data["display_name"]
+    icon_path = type_data["icon_path"]
+
+    textures_paths = type_data["textures"]  # 🏗️ get the texture paths dictionary
+
+    buff = random.choice(BUFF_POOL[level])
+    color = (
+        random.randint(50, 255),
+        random.randint(50, 255),
+        random.randint(50, 255)
+    )
+
+    # Color swap icon
+    swapped_icon_path = swap_color(icon_path, original_color=(210, 117, 218), new_color=color)
+    icon_texture = load_texture_from_image(swapped_icon_path)
+
+    # --- 🖼️ Load all textures for animations ---
+    loaded_textures = {}
+    for key, path in textures_paths.items():
+        if key == "attack":
+            # attack is a sub-dictionary per weapon
+            loaded_textures["attack"] = {}
+            for weapon_type, attack_path in path.items():
+                swapped_attack_path = swap_color(attack_path, original_color=(210, 117, 218), new_color=color)
+                loaded_textures["attack"][weapon_type] = load_texture_from_image(swapped_attack_path)
+        else:
+            swapped_path = swap_color(path, original_color=(210, 117, 218), new_color=color)
+            loaded_textures[key] = load_texture_from_image(swapped_path)
+
+    return {
+        "name": name,
+        "type": "chestwear",
+        "subtype": chestwear_type,
+        "rank": level,
+        "buff": buff,
+        "description": f"[{buff['name']}]",
+        "cost": 1 * level,
+        "equipped": False,
+        "icon": icon_texture,
+        "textures": loaded_textures  # ✅ return all preloaded textures
+    }

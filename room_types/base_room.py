@@ -4,6 +4,8 @@ import math
 
 class Room:
     def __init__(self, width, height, center=(0, 0)):
+        self.floor_texture = None
+        self.wall_texture = None
         self.type = "normal"
 
         self.width = width

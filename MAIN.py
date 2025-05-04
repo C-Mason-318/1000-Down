@@ -16,6 +16,9 @@ from world import Game_Map
 from level_tracker import get_current_level
 from room_types import enemy_room
 from room_types import TreasureRoom
+from hud import draw_group_hud
+from level_tracker import reset_level, get_current_level
+
 
 # Enemy imports
 from enemies.enemies_teir1.goblin import Goblin
@@ -32,7 +35,7 @@ from inventory import inventory_loop
 from character_selection import character_selection_loop
 from merchant_menu import show_merchant_menu
 from town import town_loop
-#from town import town_loop
+
 
 # Collision checks
 from collision import check_player_enemy_collision, check_goblin_attack_arc
@@ -333,6 +336,10 @@ def main():
             result = start_game(screen, GameState, players, game_map)
             if result == "pause":
                 current_state = GameState.PAUSED
+                
+            elif result == "town":
+                current_state = GameState.TOWN
+                
             elif result == "merchant_menu":
                 # Show merchant menu
                 set_ortho(screen.get_width(), screen.get_height())
@@ -397,6 +404,24 @@ def main():
 def start_game(screen, GameState, players, game_map):
     
     set_perspective(screen.get_width(), screen.get_height())
+    
+    def all_players_dead(players):
+        if all(p.dead for p in players):
+            print("💀 All players are dead! Returning to town...")
+        
+            # Clear player inventories and wallets
+            for player in players:
+                player.inventory = [None] * len(player.inventory)
+                player.wallet = 0
+                player.health = player.max_hp  # Optional: restore full health
+                player.dead = False
+                player.exploding = False
+                player.explode_frame = 0
+                player.invulnerable_timer = 2.0  # brief invulnerability on respawn
+            reset_level()  # Reset the level tracker
+
+            # Change game state to town
+            return "town"
 
     running = True
     coin_drops = []
@@ -413,6 +438,11 @@ def start_game(screen, GameState, players, game_map):
         update_camera(players)
         
         game_map.draw(players)
+        
+        result = all_players_dead(players)
+        if result:
+            return result
+        
         
         visible_enemies = []
         for room in game_map.rooms:
@@ -527,11 +557,15 @@ def start_game(screen, GameState, players, game_map):
         # 🎯 Check if player picks up any coins
         for coin in coin_drops:
             for player in players:
-                coin.check_pickup(player)
+                if not player.dead:
+                    coin.check_pickup(player)
         
             coin.draw()
         # 🧹 Remove collected coins
-        coin_drops[:] = [coin for coin in coin_drops if not coin.collected]       
+        coin_drops[:] = [coin for coin in coin_drops if not coin.collected]
+        
+        # 🏷️ Draw HUD
+        draw_group_hud(screen, get_current_level(), game_map.rooms, players)
         
         pygame.display.flip()
 
