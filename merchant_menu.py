@@ -15,6 +15,8 @@ from OpenGL.GL import *
 import random
 from level_tracker import get_current_level
 
+SHOP_ITEMS_BY_LEVEL = {}
+
 class ConfirmationSystem:
     def __init__(self):
         self.messages = {}  # {player_obj: (message, expiry_time)}
@@ -30,33 +32,38 @@ class ConfirmationSystem:
         return None
 
 def show_merchant_menu(screen, players, font):
+    
     selected_indices = {p: 0 for p in players}
     running = True
-    last_input_times = {p: 0 for p in players}
-    input_cooldown = 0.2
+    last_input_times = {p: {"axis": 0, "hat": 0, "button": 0} for p in players}
+    input_cooldown = 0.1
     confirmations = ConfirmationSystem()
-    
-    available_types = ["sword", "daggers", "axe", "bow", "staff"]
-    random.shuffle(available_types)
-    items_for_sale = [generate_weapon(wtype, rank=1) for wtype in available_types[:3]]
-    available_ring_items = [generate_ring(1) for _ in range(3)]
-    items_for_sale.extend(available_ring_items)
-    available_headwear_items = [generate_headwear(1) for _ in range(3)]
-    items_for_sale.extend(available_headwear_items)
-    available_chestwear_items = [generate_chestwear(1) for _ in range(3)]
-    items_for_sale.extend(available_chestwear_items)
+    level = get_current_level()
+    if level not in SHOP_ITEMS_BY_LEVEL:
+        available_types = ["sword", "daggers", "axe", "bow", "staff"]
+        random.shuffle(available_types)
+        items_for_sale = [generate_weapon(wtype, rank=1) for wtype in available_types[:3]]
+        available_ring_items = [generate_ring(1) for _ in range(3)]
+        items_for_sale.extend(available_ring_items)
+        available_headwear_items = [generate_headwear(1) for _ in range(3)]
+        items_for_sale.extend(available_headwear_items)
+        available_chestwear_items = [generate_chestwear(1) for _ in range(3)]
+        items_for_sale.extend(available_chestwear_items)
 
-    items_for_sale.append({
-    "name": "Revive All Players",
-    "type": "function",
-    "cost": 25,
-    "description": "Resurrect all dead allies with full HP.",
-    "function": lambda players: [
-        setattr(p, "dead", False) or setattr(p, "health", p.max_hp)
-        for p in players if p.dead
-    ],
-    "icon": None  # Optional: provide an icon texture here
-    })
+        items_for_sale.append({
+        "name": "Revive All Players",
+        "type": "function",
+        "cost": 1,
+        "description": "Resurrect the homies!",
+        "function": lambda players: [
+            setattr(p, "dead", False) or setattr(p, "health", p.max_hp)
+            for p in players if p.dead
+        ],
+        "icon": None  # Optional: provide an icon texture here
+        })
+        SHOP_ITEMS_BY_LEVEL[level] = items_for_sale
+    else:
+        items_for_sale = SHOP_ITEMS_BY_LEVEL[level]
 
     while running:
         screen_width, screen_height = screen.get_width(), screen.get_height()
@@ -83,7 +90,7 @@ def show_merchant_menu(screen, players, font):
         glEnd()
         
         columns = 4
-        rows = 3
+        rows = 4
         slot_width = 150
         slot_height = 100
         spacing_x = 40
@@ -140,119 +147,127 @@ def show_merchant_menu(screen, players, font):
         glMatrixMode(GL_MODELVIEW)
         pygame.display.flip()
 
+        
         current_time = time.time()
         for event in pygame.event.get():
-                if event.type == pygame.JOYHATMOTION:
-                    for p in players:
-                        if event.joy == p.joystick.get_id():
-                            if current_time - last_input_times[p] >= input_cooldown:
+            if event.type == pygame.JOYHATMOTION:
+                for p in players:
+                    if event.joy == p.joystick.get_id():
+                        if current_time - last_input_times[p]["hat"] >= input_cooldown:
 
                                 # D-Pad support
-                                if event.type == pygame.JOYHATMOTION:
-                                    dx, dy = event.value
-                                    rows = 3
-                                    cols = 4
-                                    total_items = len(items_for_sale)
-
-                                    current_index = selected_indices[p]
-                                    row = current_index // cols
-                                    col = current_index % cols
-
-                                    if dy == 1:  # Up
-                                        row = (row - 1) % rows
-                                    elif dy == -1:  # Down
-                                        row = (row + 1) % rows
-                                    elif dx == -1:  # Left
-                                        col = (col - 1) % cols
-                                    elif dx == 1:  # Right
-                                        col = (col + 1) % cols
-
-                                    new_index = row * cols + col
-                                    if new_index < total_items:
-                                        selected_indices[p] = new_index
-
-                elif event.type == pygame.JOYAXISMOTION:
-                    for p in players:
-                        if event.joy == p.joystick.get_id():
-                            if current_time - last_input_times[p] >= input_cooldown:
+                            if event.type == pygame.JOYHATMOTION:
+                                dx, dy = event.value
+                                rows = 4
                                 cols = 4
-                                rows = 3
                                 total_items = len(items_for_sale)
 
-                                index = selected_indices[p]
-                                row = index // cols
-                                col = index % cols
+                                current_index = selected_indices[p]
+                                row = current_index // cols
+                                col = current_index % cols
 
-                                threshold = 0.5  # Analog sticks need a higher deadzone
-
-                                if event.axis == 0:  # Left stick horizontal
-                                    if event.value < -threshold:
-                                        col = (col - 1) % cols
-                                    elif event.value > threshold:
-                                        col = (col + 1) % cols
-
-                                elif event.axis == 1:  # Left stick vertical
-                                    if event.value < -threshold:
-                                        row = (row - 1) % rows
-                                    elif event.value > threshold:
-                                        row = (row + 1) % rows
+                                if dy == 1:  # Up
+                                    row = (row - 1) % rows
+                                elif dy == -1:  # Down
+                                    row = (row + 1) % rows
+                                elif dx == -1:  # Left
+                                    col = (col - 1) % cols
+                                elif dx == 1:  # Right
+                                    col = (col + 1) % cols
 
                                 new_index = row * cols + col
                                 if new_index < total_items:
                                     selected_indices[p] = new_index
-                                    last_input_times[p] = current_time
+                                    last_input_times[p]["hat"] = current_time
+
+            elif event.type == pygame.JOYAXISMOTION:
+                for p in players:
+                    if event.joy == p.joystick.get_id():
+                        if current_time - last_input_times[p]["axis"] >= input_cooldown:
+                            cols = 4
+                            rows = 4
+                            total_items = len(items_for_sale)
+
+                            index = selected_indices[p]
+                            row = index // cols
+                            col = index % cols
+
+                            threshold = 0.9  # Analog sticks need a higher deadzone
+
+                            if event.axis == 0:  # Left stick horizontal
+                                if event.value < -threshold:
+                                    col = (col - 1) % cols
+                                    last_input_times[p]["axis"] = current_time
+                                elif event.value > threshold:
+                                    col = (col + 1) % cols
+                                    last_input_times[p]["axis"] = current_time
+
+                            elif event.axis == 1:  # Left stick vertical
+                                if event.value < -threshold:
+                                    row = (row - 1) % rows
+                                    last_input_times[p]["axis"] = current_time
+                                elif event.value > threshold:
+                                    row = (row + 1) % rows
+                                    last_input_times[p]["axis"] = current_time
+
+                            new_index = row * cols + col
+                            if new_index < total_items:
+                                selected_indices[p] = new_index
+                                
                                     
-                elif event.type == pygame.JOYBUTTONDOWN:
-                    for p in players:
-                        if event.joy == p.joystick.get_id():
-                            if current_time - last_input_times[p] >= input_cooldown:
-                                if event.button == 0:  # A button = Buy
-                                    
-                                    idx = selected_indices[p]
-                                    
-                                    if idx >= len(items_for_sale):
-                                        confirmations.add_message(p, "This slot is empty!")
-                                        continue  # skip this input cycle
-                                    entry = items_for_sale[idx]
-                                    if entry["type"] == "function":
-                                        if p.wallet >= entry["cost"]:
-                                            entry["function"](players)
-                                            p.wallet -= entry["cost"]
-                                            confirmations.add_message(p, f"{p.name} revived the team!")
-                                            del items_for_sale[idx]
-                                            selected_indices[p] = max(0, min(selected_indices[p], len(items_for_sale) - 1))
-                                        else:
-                                            confirmations.add_message(p, "Not enough coins!")
-                                            
-                                    idx = selected_indices[p]
-                                    if not items_for_sale:
-                                        confirmations.add_message(p, "🛒 The shop is empty!")
+            elif event.type == pygame.JOYBUTTONDOWN:
+                for p in players:
+                    if event.joy == p.joystick.get_id():
+                        if current_time - last_input_times[p]["button"] >= input_cooldown:
+                            if event.button == 0:  # A button = Buy
+                                        
+                                idx = selected_indices[p]
+                                        
+                                if idx >= len(items_for_sale):
+                                    confirmations.add_message(p, "This slot is empty!")
+                                    continue  # skip this input cycle
+                                entry = items_for_sale[idx]
+                                if entry["type"] == "function":
+                                    if p.wallet >= entry["cost"]:
+                                        entry["function"](players)
+                                        p.wallet -= entry["cost"]
+                                        confirmations.add_message(p, f"{p.name} revived the team!")
+                                        del items_for_sale[idx]
+                                        selected_indices[p] = max(0, min(selected_indices[p], len(items_for_sale) - 1))
                                         continue  # Skip the rest of the button logic
                                     else:
-                                        entry = items_for_sale[idx]
-                                        if p.wallet >= entry["cost"]:
-                                            for i in range(len(p.inventory)):
-                                                if p.inventory[i] is None:
-                                                    p.inventory[i] = entry
-                                                    entry["owner"] = p
-                                                    p.wallet -= entry["cost"]
-                                                    confirmations.add_message(p, f"{p.name} bought {entry['name']}!")
-                                                    success = True
-                                                    break
-                                            if success == True:
-                                                del items_for_sale[idx]
-                                                # Clamp the selected index to stay within the new length
-                                                if len(items_for_sale) == 0:
-                                                    selected_indices[p] = 0
-                                                else:
-                                                    selected_indices[p] = max(0, min(selected_indices[p], len(items_for_sale) - 1))
+                                        confirmations.add_message(p, "Not enough coins!")
+                                        continue  # Skip the rest of the button logic
+                                                
+                                idx = selected_indices[p]
+                                if not items_for_sale:
+                                    confirmations.add_message(p, "🛒 The shop is empty!")
+                                    continue  # Skip the rest of the button logic
+                                else:
+                                    entry = items_for_sale[idx]
+                                    if p.wallet >= entry["cost"]:
+                                        for i in range(len(p.inventory)):
+                                            if p.inventory[i] is None:
+                                                p.inventory[i] = entry
+                                                entry["owner"] = p
+                                                p.wallet -= entry["cost"]
+                                                confirmations.add_message(p, f"{p.name} bought {entry['name']}!")
+                                                success = True
+                                                break
+                                        if success == True:
+                                            del items_for_sale[idx]
+                                            # Clamp the selected index to stay within the new length
+                                            if len(items_for_sale) == 0:
+                                                selected_indices[p] = 0
                                             else:
-                                                confirmations.add_message(p, f"{p.name}'s inventory is full!")
+                                                selected_indices[p] = max(0, min(selected_indices[p], len(items_for_sale) - 1))
                                         else:
-                                            confirmations.add_message(p, f"{p.name} doesn't have enough gold!")
+                                            confirmations.add_message(p, f"{p.name}'s inventory is full!")
+                                    else:
+                                        confirmations.add_message(p, f"{p.name} doesn't have enough gold!")
 
-                                elif event.button == 1:  # B = Exit
-                                    return "playing"
+                            elif event.button == 1:  # B = Exit
+                                return "playing"
 
-                                last_input_times[p] = current_time
-                            
+                            last_input_times[p]["button"] = current_time
+                                

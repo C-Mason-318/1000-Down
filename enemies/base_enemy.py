@@ -30,8 +30,42 @@ class BaseEnemy:
             self.sprite_texture, self.sheet_width, self.sheet_height = load_sprite_sheet(texture_path)
         else:
             self.sprite_texture = 0
+    
+    def distance_from_camera(self, cam_x, cam_y, cam_z):
+        dx = self.x - cam_x
+        dy = self.y - cam_y
+        dz = self.z - cam_z
+        return math.sqrt(dx*dx + dy*dy + dz*dz)
+           
+    def navigate_toward_player_through_doors(self, player_pos, game_map):
+        if getattr(self, "following_door_timer", 0) > 0:
+            # Currently navigating toward door → continue
+            self.following_door_timer -= 0.016  # Assuming ~60 FPS
+            dx = self.target_door[0] - self.x
+            dz = self.target_door[1] - self.z
+            dist = math.hypot(dx, dz)
+            if dist > 0.1:
+                dx /= dist
+                dz /= dist
+                self.x += dx * self.speed * 0.016
+                self.z += dz * self.speed * 0.016
+            else:
+                # Reached door
+                self.following_door_timer = 0
+            return
 
-    def update(self, dt, target_pos):
+        # Not currently following door → check if colliding
+        if game_map.is_blocked_by_wall(self.x + self.vx, self.z + self.vz):
+            current_room = next((room for room in game_map.rooms if room.contains(self.x, self.z)), None)
+            if not current_room or not current_room.doors:
+                return  # No doors found → fallback
+
+            # Pick closest door
+            closest_door = min(current_room.doors, key=lambda d: math.hypot(player_pos[0]-d[0], player_pos[2]-d[1]))
+            self.target_door = closest_door
+            self.following_door_timer = 2.0  # Start the 2-second navigation window
+
+    def update(self, dt, target_pos, game_map):
         self.frame_timer += dt
         if self.frame_timer >= self.frame_duration:
             self.frame_timer -= self.frame_duration

@@ -1,10 +1,12 @@
 # base_room.py
 from OpenGL.GL import *
 import math
+import random
+
 
 class Room:
-    def __init__(self, width, height, center=(0, 0)):
-        self.floor_texture = None
+    def __init__(self, width, height, floor_textures, center=(0, 0)):
+        self.floor_textures = floor_textures
         self.wall_texture = None
         self.type = "normal"
 
@@ -21,15 +23,45 @@ class Room:
 
         
     def build_geometry(self, game_map):
+        glColor3f(1.0, 1.0, 1.0)
 
-        # --- Floor ---
-        glColor3f(0.1, 0.1, 0.1)
-        glBegin(GL_QUADS)
-        glVertex3f(self.cx - self.width/2, -1, self.cz - self.height/2)
-        glVertex3f(self.cx + self.width/2, -1, self.cz - self.height/2)
-        glVertex3f(self.cx + self.width/2, -1, self.cz + self.height/2)
-        glVertex3f(self.cx - self.width/2, -1, self.cz + self.height/2)
-        glEnd()
+        tile_size = 10.0
+    
+        half_w = self.width / 2
+        half_h = self.height / 2
+
+        x_start = self.cx - half_w
+        x_end = self.cx + half_w
+        z_start = self.cz - half_h
+        z_end = self.cz + half_h
+
+        # Calculate how many tiles in each direction
+        x_count = int(math.ceil((x_end - x_start) / tile_size))
+        z_count = int(math.ceil((z_end - z_start) / tile_size))
+
+        for ix in range(x_count):
+            for iz in range(z_count):
+                x = x_start + ix * tile_size
+                z = z_start + iz * tile_size
+
+                # Shrink final tile if it would overshoot
+                actual_tile_width = min(tile_size, x_end - x)
+                actual_tile_height = min(tile_size, z_end - z)
+
+                tex = random.choice(self.floor_textures)
+                glBindTexture(GL_TEXTURE_2D, tex)
+
+                glEnable(GL_TEXTURE_2D)
+                glBegin(GL_QUADS)
+
+                # Texture coordinates mapped to actual tile size (assuming 1:1 aspect)
+                glTexCoord2f(0, 0); glVertex3f(x, -1, z)
+                glTexCoord2f(actual_tile_width / tile_size, 0); glVertex3f(x + actual_tile_width, -1, z)
+                glTexCoord2f(actual_tile_width / tile_size, actual_tile_height / tile_size); glVertex3f(x + actual_tile_width, -1, z + actual_tile_height)
+                glTexCoord2f(0, actual_tile_height / tile_size); glVertex3f(x, -1, z + actual_tile_height)
+
+                glEnd()
+                glDisable(GL_TEXTURE_2D)
 
         # --- Walls (skip door gaps) ---
         glColor3f(0.3, 0.3, 0.3)
@@ -146,71 +178,3 @@ class Room:
 
         glPopMatrix()
         glPopAttrib()
-
-    def draw(self):
-        # Draw floor
-        glColor3f(0.1, 0.1, 0.1)
-        glBegin(GL_QUADS)
-        glVertex3f(self.cx - self.width/2, -1, self.cz - self.height/2)
-        glVertex3f(self.cx + self.width/2, -1, self.cz - self.height/2)
-        glVertex3f(self.cx + self.width/2, -1, self.cz + self.height/2)
-        glVertex3f(self.cx - self.width/2, -1, self.cz + self.height/2)
-        glEnd()
-
-        # Draw walls as thick vertical planes
-        glColor3f(1.0, 0.3, 0.3)
-        height = 3
-
-        def wall(x1, z1, x2, z2):
-            glBegin(GL_QUADS)
-            glVertex3f(x1, -1, z1)
-            glVertex3f(x2, -1, z2)
-            glVertex3f(x2, height - 1, z2)
-            glVertex3f(x1, height - 1, z1)
-            glEnd()
-            
-        def draw_thick_wall(x1, z1, x2, z2, thickness=1, height=3):
-            dx = z2 - z1
-            dz = x1 - x2
-            length = (dx**2 + dz**2)**0.5
-            dx *= thickness / length
-            dz *= thickness / length
-
-            # Offset corners to make a rectangle (box) instead of a line
-            glBegin(GL_QUADS)
-            # Front face
-            glVertex3f(x1 - dx, -1, z1 - dz)
-            glVertex3f(x2 - dx, -1, z2 - dz)
-            glVertex3f(x2 - dx, height - 1, z2 - dz)
-            glVertex3f(x1 - dx, height - 1, z1 - dz)
-
-            # Back face
-            glVertex3f(x1 + dx, -1, z1 + dz)
-            glVertex3f(x2 + dx, -1, z2 + dz)
-            glVertex3f(x2 + dx, height - 1, z2 + dz)
-            glVertex3f(x1 + dx, height - 1, z1 + dz)
-
-            # Connect sides
-            for (a, b) in [((-dx, -dz), (+dx, +dz))]:
-                glVertex3f(x1 - a[0], -1, z1 - a[1])
-                glVertex3f(x1 + b[0], -1, z1 + b[1])
-                glVertex3f(x1 + b[0], height - 1, z1 + b[1])
-                glVertex3f(x1 - a[0], height - 1, z1 - a[1])
-
-                glVertex3f(x2 - a[0], -1, z2 - a[1])
-                glVertex3f(x2 + b[0], -1, z2 + b[1])
-                glVertex3f(x2 + b[0], height - 1, z2 + b[1])
-                glVertex3f(x2 - a[0], height - 1, z2 - a[1])
-            glEnd()
-            
-            
-        # Left wall
-        draw_thick_wall(self.cx - self.width/2, self.cz - self.height/2, self.cx - self.width/2, self.cz + self.height/2)
-        # Right wall
-        draw_thick_wall(self.cx + self.width/2, self.cz - self.height/2, self.cx + self.width/2, self.cz + self.height/2)
-        # Top wall
-        wall(self.cx - self.width/2, self.cz - self.height/2, self.cx + self.width/2, self.cz - self.height/2)
-        # Bottom wall
-        wall(self.cx - self.width/2, self.cz + self.height/2, self.cx + self.width/2, self.cz + self.height/2)
-        
-        

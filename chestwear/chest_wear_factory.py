@@ -19,14 +19,30 @@ CHESTWEAR_TYPES = {
                 "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Cape\Thecapestaffing.png"
             }
         },
+    },
+    "Knight Armor": {
+        "display_name": "Knight Armor",
+        "icon_path": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Knight Armor\Knightarmorstanding.png",
+        "textures": {
+            "idle": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Knight Armor\Knightarmorstanding.png",
+            "roll": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Knight Armor\Knightarmorrolling.png",
+            "walk": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Knight Armor\Knightarmorwalking.png",
+            "attack": {  # ✅ attack is now a dictionary by weapon
+                "sword": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Knight Armor\Knightarmorswording.png",
+                "axe": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Knight Armor\Knightarmoraxingactual.png",
+                "daggers": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Knight Armor\Knightarmordagger.png",
+                "bow": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Knight Armor\Knightarmorshootingactual.png",
+                "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Knight Armor\Knightarmorstaffing.png"
+            }
+        },
     }
 }
 
 def generate_chestwear(level=1, buff=None, color=None, equipped=False, chestwear_type=None):
     if chestwear_type is None:
-        headwear_type = random.choice(list(CHESTWEAR_TYPES.keys()))
+        chestwear_type = random.choice(list(CHESTWEAR_TYPES.keys()))
 
-    type_data = CHESTWEAR_TYPES[headwear_type]
+    type_data = CHESTWEAR_TYPES[chestwear_type]
     name = type_data["display_name"]
     icon_path = type_data["icon_path"]
 
@@ -63,7 +79,7 @@ def generate_chestwear(level=1, buff=None, color=None, equipped=False, chestwear
         "rank": level,
         "buff": buff,
         "description": f"[{buff['name']}]",
-        "cost": 1 * level,
+        "cost": 10 * level,
         "equipped": False,
         "icon": icon_texture,
         "textures": loaded_textures  # ✅ return all preloaded textures

@@ -8,6 +8,7 @@ import time
 from utils import load_texture_from_image
 from utils import swap_color
 from utils import print_unique_colors
+from weapons.weapon_factory import apply_buff, remove_buff
 from attack_effects import (
     SwordSlashEffect,
     AxeSlashEffect,
@@ -23,10 +24,10 @@ class Player:
         self.name_input = ""  # building string
         self.color = color
         self.x, self.y, self.z = start_pos
-        self.speed = 15
+        self.speed = 12
         self.facing_left = False
-        self.health = 15
-        self.max_hp = 15
+        self.health = 10
+        self.max_hp = 10
         self.regen_rate = 1  # Health per 10 seconds
         self.last_regen_time = time.time()
         self.invulnerable_timer = 0  # prevents instant repeat hits
@@ -77,7 +78,7 @@ class Player:
         
         ## Rolling attributes
         self.is_rolling = False
-        self.roll_speed = 45     # units per second
+        self.roll_speed = 30    # units per second
         self.roll_duration = 0.4  # seconds
         self.roll_timer = 0
         self.roll_cooldown = 1.0
@@ -143,9 +144,17 @@ class Player:
         self.attack_timer = 0
         self.attack_speed = 0.03
         self.exploding = False
-        self.explode_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_burn.png")
         self.explode_frame = 0
         self.explode_frame_count = 10
+        default_explode_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_burn.png"
+        swapped_explode = swap_color(default_explode_image, original_color=(210, 117, 218), new_color=self.color)
+        self.explode_texture = self.load_texture(swapped_explode)
+        
+        default_ghost_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_ghost.png"
+        swapped_ghost = swap_color(default_ghost_image, original_color=(210, 117, 218), new_color=self.color)
+        self.ghost_texture = self.load_texture(swapped_ghost)
+        self.ghost_frame = 0
+        self.ghost_frame_count = 10 
         
         default_idle_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_walk.png"
         swapped_idle = swap_color(default_idle_image, original_color=(210, 117, 218), new_color=color)
@@ -156,7 +165,13 @@ class Player:
             texture_path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_run.png"
         swapped_default_texture = swap_color(texture_path, original_color=(210, 117, 218), new_color=color)
         self.texture = self.load_texture(swapped_default_texture)
-        
+    
+    def distance_from_camera(self, cam_x, cam_y, cam_z):
+        dx = self.x - cam_x
+        dy = self.y - cam_y
+        dz = self.z - cam_z
+        return math.sqrt(dx*dx + dy*dy + dz*dz)
+    
         # Load the default headwear texture
     def equip_headwear(player, item_dict):
         print(f"Equipping headwear: {item_dict['name']}")
@@ -200,6 +215,16 @@ class Player:
             self.last_regen_time = current_time
 
     def update(self, dt, game_map, enemies):
+        
+        if self.exploding:
+        # update explosion animation timer
+            self.explode_frame += dt * 10
+            if self.explode_frame >= 10:
+                self.exploding = False
+                self.dead = True
+                self.explode_frame = 0
+            return  # ✅ ONLY skip logic *while explosion playing*
+        
         if self.knockback_timer > 0:
             self.knockback_timer -= dt
 
@@ -221,17 +246,33 @@ class Player:
 
             return  # skip player control during knockback
         
-        if self.health <= 0:
+        # start dying animations
+        if self.health <= 0 and not self.exploding and not self.dead:
             self.health = 0
-            self.dead = True
             self.exploding = True
             self.explode_frame = 0
-        if self.exploding:
-            self.explode_frame += dt * 10  # Adjust speed as needed
-            if self.explode_frame >= 10:
-                self.exploding = False
-                self.dead = True
-                self.explode_frame = 0
+            
+            # ✅ Reset all textures to None
+            self.headwear_idle_texture = {}
+            self.headwear_attack_texture = {}
+            self.headwear_roll_texture = {}
+            self.headwear_walking_texture = {}
+
+            self.chestwear_idle_texture = {}
+            self.chestwear_attack_texture = {}
+            self.chestwear_roll_texture = {}
+            self.chestwear_walking_texture = {}
+            
+            # ✅ UNEQUIP EVERYTHING ON DEATH
+            for item in self.inventory:
+                if item and item.get("equipped"):
+                    buff = item.get("buff")
+                    if buff:
+                        stat = buff.get("stat")
+                        value = buff.get("value")
+                        remove_buff(self, stat, value)  # ❗ reverse the buff
+                    item["equipped"] = False  # mark as unequipped
+        
         current_time = time.time()
         self.handle_health_regeneration()
         move_x = self.joystick.get_axis(0)
@@ -241,7 +282,7 @@ class Player:
             elif move_x > 0.1:
                 self.facing_left = False
         move_z = self.joystick.get_axis(1)
-        if self.joystick.get_button(0):
+        if self.joystick.get_button(0) and not self.dead:
             if not self.is_rolling and current_time - self.last_roll_time >= self.roll_cooldown:
                 if abs(move_x) > 0.1 or abs(move_z) > 0.1:
                     self.is_rolling = True
@@ -301,10 +342,10 @@ class Player:
                 if equipped:
                     weapon_type = equipped.get("type")
                     self.attack_texture = self.weapon_attack_animations.get(weapon_type, self.sword_attack_texture)
-                    print(f"Equipped weapon for attack: {weapon_type}")
+                    
                 else:
                     self.attack_texture = self.sword_attack_texture  # fallback
-                    print("No weapon equipped, using default sword attack texture.")
+                    
 
                 axis_x = self.joystick.get_axis(0)
                 axis_y = self.joystick.get_axis(1)
@@ -368,7 +409,7 @@ class Player:
         if self.invulnerable_timer > 0:
             return
         self.health -= damage
-        self.invulnerable_timer = 1.0
+        self.invulnerable_timer = 0.2
         if self.health <= 0:
             self.health = 0
             self.exploding = True  # ✅ start explosion animation
@@ -406,10 +447,45 @@ class Player:
         if not hasattr(self, "texture") or self.texture == 0:
             return
         if self.dead:
-            return  # Skip drawing completely
+            glPushMatrix()
+            glTranslatef(self.x, self.y + self.sprite_offset_y, self.z)
+            glEnable(GL_TEXTURE_2D)
+            glBindTexture(GL_TEXTURE_2D, self.ghost_texture)
+
+            u_per_frame = 1.0 / self.ghost_frame_count
+            frame_index = int(self.ghost_frame) % self.ghost_frame_count
+            u0 = frame_index * u_per_frame
+            u1 = u0 + u_per_frame
+
+            size = 1.5
+            glColor3f(1, 1, 1)
+
+            glEnable(GL_BLEND)
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+            glBegin(GL_QUADS)
+            facing = self.locked_facing_left if self.locked_facing_left is not None else self.facing_left
+            if facing:
+                glTexCoord2f(u1, 0); glVertex3f(-size, 0, 0)
+                glTexCoord2f(u0, 0); glVertex3f( size, 0, 0)
+                glTexCoord2f(u0, 1); glVertex3f( size, size * 2, 0)
+                glTexCoord2f(u1, 1); glVertex3f(-size, size * 2, 0)
+            else:
+                glTexCoord2f(u0, 0); glVertex3f(-size, 0, 0)
+                glTexCoord2f(u1, 0); glVertex3f( size, 0, 0)
+                glTexCoord2f(u1, 1); glVertex3f( size, size * 2, 0)
+                glTexCoord2f(u0, 1); glVertex3f(-size, size * 2, 0)
+            glEnd()
+
+            self.ghost_frame += 0.1  # controls animation speed
+            if self.ghost_frame >= self.ghost_frame_count:
+                self.ghost_frame = 0
+
+            glPopMatrix()
+            return
+        
         if self.exploding:
             glPushMatrix()
-            glTranslatef(self.x, self.y, self.z)  # ⬅️ Add this
+            glTranslatef(self.x, self.y + self.sprite_offset_y, self.z)  # ⬅️ Add this
             glEnable(GL_TEXTURE_2D)
             glBindTexture(GL_TEXTURE_2D, self.explode_texture)
 
@@ -422,15 +498,15 @@ class Player:
             glColor3f(1, 1, 1)
 
             glBegin(GL_QUADS)
-            glTexCoord2f(u0, 0); glVertex3f(-size, 0, -size)
-            glTexCoord2f(u1, 0); glVertex3f( size, 0, -size)
-            glTexCoord2f(u1, 1); glVertex3f( size, 0,  size)
-            glTexCoord2f(u0, 1); glVertex3f(-size, 0,  size)
+            glTexCoord2f(u0, 0); glVertex3f(-size, 0, 0)
+            glTexCoord2f(u1, 0); glVertex3f( size, 0, 0)
+            glTexCoord2f(u1, 1); glVertex3f( size, size * 2, 0)
+            glTexCoord2f(u0, 1); glVertex3f(-size, size * 2, 0)
             glEnd()
 
             glPopMatrix()  # ⬅️ Return to previous matrix state
 
-            self.explode_frame += 0.3
+            self.explode_frame += 0.1
             if self.explode_frame >= self.explode_frame_count:
                 self.exploding = False
                 self.dead = True
@@ -521,6 +597,8 @@ class Player:
         glColor3f(1, 1, 1)
         size = 1.5
 
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
         glBegin(GL_QUADS)
         facing = self.locked_facing_left if self.locked_facing_left is not None else self.facing_left
         if facing:
@@ -535,6 +613,8 @@ class Player:
             glTexCoord2f(u0, 1); glVertex3f(-size, size * 2, 0)
         glEnd()
         
+        
+        
         # ✅ --- DRAW CHESTWEAR OVERLAY ---
         if chestwear_texture:
             glEnable(GL_TEXTURE_2D)
@@ -542,6 +622,7 @@ class Player:
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
             glDisable(GL_DEPTH_TEST)
             glBindTexture(GL_TEXTURE_2D, chestwear_texture)
+            
 
             glColor3f(1, 1, 1)
             size = 1.5
@@ -557,6 +638,7 @@ class Player:
                 glTexCoord2f(chestwear_u1, 0); glVertex3f( size, size * 2, 0.02)
                 glTexCoord2f(chestwear_u0, 0); glVertex3f(-size, size * 2, 0.02)
             glEnd()
+            
         
         # ✅ --- DRAW HEADWEAR OVERLAY ---
         if headwear_texture:
@@ -568,6 +650,8 @@ class Player:
 
             glColor3f(1, 1, 1)
             size = 1.5
+            
+            
             glBegin(GL_QUADS)
             if facing:
                 glTexCoord2f(headwear_u1, 1); glVertex3f(-size, 0, 0.01)
@@ -580,7 +664,6 @@ class Player:
                 glTexCoord2f(headwear_u1, 0); glVertex3f( size, size * 2, 0.01)
                 glTexCoord2f(headwear_u0, 0); glVertex3f(-size, size * 2, 0.01)
             glEnd()
-
-
+            
         glDisable(GL_TEXTURE_2D)
         glPopMatrix()

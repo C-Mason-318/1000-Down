@@ -2,6 +2,33 @@
 
 import math
 
+def check_demonmini_attack_arc(player, demonmini, radius=7.0, angle_range=math.pi):
+    if not demonmini.is_attacking or demonmini.attack_hit_applied:
+        return
+    
+    if demonmini.attack_mode != "melee":  # ✅ Only check arcs during melee
+        return
+
+    # optional: trigger damage a few frames into animation
+    if int(demonmini.frame) < 7:  # you can tweak which frame is damage
+        return
+
+    dx = player.x - demonmini.x
+    dz = player.z - demonmini.z
+    dist = math.sqrt(dx**2 + dz**2)
+
+    if dist > radius:
+        return  # out of range
+
+    angle_to_player = math.atan2(dz, dx)
+    facing_angle = math.pi if demonmini.facing_left else 0
+    delta_angle = abs(math.atan2(math.sin(angle_to_player - facing_angle),
+                                 math.cos(angle_to_player - facing_angle)))
+
+    if delta_angle <= angle_range / 2 and player.invulnerable_timer <= 0:
+        player.take_damage(5, source_pos=(demonmini.x, demonmini.y, demonmini.z))  # 💥 higher damage
+        demonmini.attack_hit_applied = True
+
 def check_player_enemy_collision(player, enemy):
     dx = enemy.x - player.x
     dz = enemy.z - player.z
@@ -43,3 +70,15 @@ def check_bat_projectiles(player, bat):
         if dist < 1.0 and player.invulnerable_timer <= 0:
             player.take_damage(1, source_pos=(bat.x, bat.y, bat.z))
             proj.active = False
+            
+def check_demonmini_projectile_hits(player, demonmini):
+    for proj in demonmini.projectiles:
+        dx = player.x - proj["x"]
+        dz = player.z - proj["z"]
+        dist = math.sqrt(dx**2 + dz**2)
+
+        if dist < 1.5 and player.invulnerable_timer <= 0:
+            print("🎯 DemonMini projectile hit!")
+            player.take_damage(3, source_pos=(proj["x"], 0.5, proj["z"]))  # or use demonmini.y
+            demonmini.projectiles.remove(proj)
+            break  # Avoid multiple hits per frame

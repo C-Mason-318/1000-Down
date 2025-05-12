@@ -5,8 +5,8 @@ from PIL import Image
 import os
 
 class TreasureRoom(Room):
-    def __init__(self, width, height, center):
-        super().__init__(width, height, center)
+    def __init__(self, width, height, floor_textures, center):
+        super().__init__(width, height, floor_textures, center)
         self.type = "treasure"
         self.treasure_opened = False  # Logic flag for later
         self.sprite_texture = self.load_treasure_sprite()

@@ -83,29 +83,28 @@ class PlayerSelectSlot:
                 self.button_cooldown = 300  # Cooldown for button press
 
         elif self.state == "new_or_load" and self.button_cooldown == 0:
-            
             self.axis_timer += dt
 
-    # ✅ Always allow left/right movement to scroll save files
-            axis_x = self.joystick.get_axis(0)
+            axis_y = self.joystick.get_axis(1)  # 🟢 switch from axis_x to axis_y for vertical
+            num_options = len(self.save_files) + 1  # +1 for "Create New Character" option
+
             if self.axis_timer >= 200:
-                if axis_x > 0.5:
-                    self.selected_save_index = (self.selected_save_index + 1) % len(self.save_files or [1])
+                if axis_y > 0.5:
+                    self.selected_save_index = (self.selected_save_index + 1) % num_options
                     self.axis_timer = 0
-                elif axis_x < -0.5:
-                    self.selected_save_index = (self.selected_save_index - 1) % len(self.save_files or [1])
+                elif axis_y < -0.5:
+                    self.selected_save_index = (self.selected_save_index - 1) % num_options
                     self.axis_timer = 0
-            if self.joystick.get_button(0): # A = select new character
-                self.state = "selecting"
-                self.axis_timer = 0
-                self.button_cooldown = 300
-            elif self.joystick.get_button(1): # B = back
-                self.active = False
-                self.state = "waiting"
-                self.button_cooldown = 300
-            elif self.joystick.get_button(3):  # Y = Load Game
-                if self.save_files:
-                    selected_file = os.path.join("saves", self.save_files[self.selected_save_index][1])
+
+            if self.joystick.get_button(0):  # ✅ A button confirms selection
+                if self.selected_save_index == 0:
+                    # → Player chose "Create New Character"
+                    self.state = "selecting"
+                    self.axis_timer = 0
+                    self.button_cooldown = 300
+                else:
+                    # → Player chose an existing save
+                    selected_file = os.path.join("saves", self.save_files[self.selected_save_index - 1][1])
                     try:
                         self.loaded_player = load_game(Player, self.joystick, filename=selected_file)
                         self.selected_color = self.loaded_player.color
@@ -114,9 +113,12 @@ class PlayerSelectSlot:
                         self.load_confirmation = f"✔ Loaded {self.loaded_player.name}"
                     except Exception as e:
                         self.load_confirmation = f"⚠ {e}"
-                else:
-                    self.load_confirmation = "⚠ No save files found"
                     self.button_cooldown = 300
+
+            elif self.joystick.get_button(1):  # 🟢 B = back to waiting
+                self.active = False
+                self.state = "waiting"
+                self.button_cooldown = 300
 
         elif self.state == "selecting":
             self.axis_timer += dt
@@ -179,6 +181,14 @@ class PlayerSelectSlot:
                 else:
                     self.name_input += key
                     self.button_cooldown = 300
+                    
+            if self.joystick.get_button(2) and self.button_cooldown == 0:  # X button also deletes
+                self.name_input = self.name_input[:-1]
+                self.button_cooldown = 300
+                
+            if self.joystick.get_button(1) and self.button_cooldown == 0:  # B button cancels naming
+                self.state = "selecting"
+                self.button_cooldown = 300
 
         elif self.joystick.get_button(1) and self.button_cooldown == 0:
             self.state = "selecting"
@@ -258,23 +268,29 @@ def character_selection_loop(screen):
             glEnd()
 
             if slot.state == "waiting":
-                msg = "Press A to Join"
+                msg = "Press A to Join!"
+                
             elif slot.state == "new_or_load":
-                msg = "A: New Game  |  Y: Load Game  |  B: Back"
-                if slot.save_files:
-                    for idx, (char_name, filename) in enumerate(slot.save_files):
-                        is_selected = (idx == slot.selected_save_index)
-                        prefix = "→ " if is_selected else "   "
-                        color = (255, 255, 0) if is_selected else (200, 200, 200)
+                msg = "Press A To Select!     Press B to go Back!"
 
-                        display_name = f"{prefix}{char_name}"
+                # ✅ PREPEND "Create New Character" as a special entry
+                entries = [("Create New Character", None)] + slot.save_files
 
-                        name_surface = font.render(display_name, True, color)
-                        name_tex = pygame.image.tostring(name_surface, "RGBA", True)
-                        name_x = box_x + 40
-                        name_y = box_y + 80 + idx * 30
-                        glRasterPos2f(name_x, name_y)
-                        glDrawPixels(name_surface.get_width(), name_surface.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, name_tex)
+                for idx, entry in enumerate(entries):
+                    is_selected = (idx == slot.selected_save_index)
+                    prefix = "→ " if is_selected else "   "
+                    color = (255, 255, 0) if is_selected else (200, 200, 200)
+
+                    display_name = f"{prefix}{entry[0]}"  # entry[0] is name string
+
+                    name_surface = font.render(display_name, True, color)
+                    name_tex = pygame.image.tostring(name_surface, "RGBA", True)
+
+                    name_x = box_x + 40
+                    name_y = box_y + 80 + idx * 30  # keeps same vertical spacing
+
+                    glRasterPos2f(name_x, name_y)
+                    glDrawPixels(name_surface.get_width(), name_surface.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, name_tex)
             
             elif slot.state == "selecting":
                 box_cx = box_x + box_w // 2

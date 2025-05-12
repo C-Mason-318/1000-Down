@@ -45,6 +45,7 @@ def pause_screen_loop(screen):
     font = pygame.font.SysFont("arial", 40)
     clock = pygame.time.Clock()
     setup_ortho(*screen.get_size())
+    glColor4f(1.0, 1.0, 1.0, 1.0)
 
     menu_items = [
         ("Resume", "resume"),

@@ -14,27 +14,30 @@ from level_tracker import current_level
 
 
 class Game_Map:
-    def __init__(self, level=1):
+    def __init__(self, floor_textures, level=1):
         self.level = level
         self.rooms = []
         self.wall_segments = []
         self.room_centers = set()  # To help with overlap checks
         self.initial_room = None
         self.final_room = None
-        self.generate()
+        self.floor_textures = floor_textures
+        
+        self.generate(self.floor_textures)
         
     def get_spawn_point(self):
         if self.initial_room:
             return (self.initial_room.cx, self.initial_room.cz)
         return (0, 0)  # fallback just in case
 
-    def generate(self):
+    def generate(self, floor_textures):
         RoomFactory.reset_flags()  # So we allow a shrine and merchant again
-
-        initial_room = RoomFactory.spawn_random(width=40, height=40, center=(0, 0), level=self.level)
+        width = random.randint(20, 40)
+        height = random.randint(20, 40)
+        initial_room = RoomFactory.spawn_random(width, height, floor_textures, center=(0, 0), level=self.level)
         self.rooms.append(initial_room)
         self.room_centers.add((0, 0))
-        self.expand_from_room(initial_room, 0.9)
+        self.expand_from_room(initial_room, 0.9, floor_textures)
         #self.connect_nearby_rooms()  //  This needs some work to function as intended
         if self.rooms:
             self.rooms[-1].has_portal = True
@@ -103,13 +106,13 @@ class Game_Map:
         
 
 
-    def expand_from_room(self, room, base_chance):
+    def expand_from_room(self, room, base_chance, floor_textures):
         directions = ['north', 'south', 'east', 'west']
         random.shuffle(directions)  # For organic layout
 
         for direction in directions:
             if random.random() < base_chance:
-                new_room_data = self.create_connected_room(room, direction)
+                new_room_data = self.create_connected_room(room, direction, floor_textures)
 
                 if new_room_data:
                     new_room, door_pos = new_room_data
@@ -122,10 +125,10 @@ class Game_Map:
                     self.room_centers.add((round(new_room.cx), round(new_room.cz)))
 
                     # Recursively expand
-                    self.expand_from_room(new_room, base_chance - 0.15)
+                    self.expand_from_room(new_room, base_chance - 0.15, floor_textures)
 
 
-    def create_connected_room(self, base_room, direction):
+    def create_connected_room(self, base_room, direction, floor_textures):
         new_width = random.randint(20, 40)
         new_height = random.randint(20, 40)
         spacing = 0  # ensure perfect fit
@@ -153,7 +156,7 @@ class Game_Map:
         else:
             return None
 
-        new_room = RoomFactory.spawn_random(width=new_width, height=new_height, center=(new_cx, new_cz), level=self.level)
+        new_room = RoomFactory.spawn_random(width=new_width, height=new_height, floor_textures = floor_textures, center=(new_cx, new_cz), level=self.level)
 
 
         if self.rooms_overlap(new_room):

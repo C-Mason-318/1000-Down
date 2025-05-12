@@ -6,7 +6,7 @@ from .base_ring import BaseRing
 BUFF_POOL = {
     1: [  # Rank 1 buffs
         {"name": "+1 Attack", "stat": "attack", "value": 1},
-        {"name": "+1 Speed", "stat": "speed", "value": 10},
+        {"name": "+1 Speed", "stat": "speed", "value": 2},
         {"name": "+5 Max HP", "stat": "max_hp", "value": 5},
         {"name": "+1 Health Regen", "stat": "regen_rate", "value": 1},
     ]
@@ -45,7 +45,7 @@ def generate_ring(level=1, buff=None, color=None, equipped=False, name=None):
         "rank": level,
         "buff": buff,
         "description": f"[{buff['name']}]",
-        "cost": 1 * level,
+        "cost": 15 * level,
         "equipped": equipped,
         "icon": icon_texture,
         "color": color,

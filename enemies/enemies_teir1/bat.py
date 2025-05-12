@@ -59,7 +59,7 @@ class Bat(BaseEnemy):
             self.anim_timer = 0
             self.frame = (self.frame + 1) % self.frame_count
 
-    def update(self, dt, target_pos):
+    def update(self, dt, target_pos, game_map):
         if self.dead:
             return
         
@@ -160,7 +160,8 @@ class Bat(BaseEnemy):
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, self.fly_texture)
         glColor3f(1, 1, 1)
-
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
         size = self.size
         glBegin(GL_QUADS)
         if self.facing_left:

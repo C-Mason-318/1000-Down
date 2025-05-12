@@ -7,6 +7,7 @@ from OpenGL.GL import *
 from OpenGL.GLU import *
 from math import sqrt
 from enum import Enum
+from coin_drop import CoinDrop
 
 
 from player_obj import Player
@@ -18,16 +19,22 @@ from room_types import enemy_room
 from room_types import TreasureRoom
 from hud import draw_group_hud
 from level_tracker import reset_level, get_current_level
+from textures import load_floor_textures
 
+# Importing the game objects
+from room_types.merchant_room import MerchantRoom
 
 # Enemy imports
 from enemies.enemies_teir1.goblin import Goblin
 from enemies.enemies_teir1.bat import Bat
+from enemies.enemies_teir1.slime import Slime
+from enemies.minibosses.demonmini import DemonMini
+
 
 
 
 # Importing the menus
-from menu import menu_loop
+from menu_screen import menu_loop
 from pausescreen import pause_screen_loop
 from savemenu import save_menu_loop
 from skilltree import skill_tree_loop
@@ -40,12 +47,30 @@ from town import town_loop
 # Collision checks
 from collision import check_player_enemy_collision, check_goblin_attack_arc
 from collision import check_bat_projectiles
+from collision import check_demonmini_attack_arc, check_demonmini_projectile_hits
 
 # Importing the music and sound effects
 pygame.mixer.init()
 
 pygame.font.init()
 font = pygame.font.SysFont('Arial', 20)
+
+background_texture_id = None  # Global handle
+
+def load_background_texture(path):
+    from PIL import Image
+    image = Image.open(path).convert("RGBA")
+    width, height = image.size
+    img_data = image.tobytes()
+
+    tex_id = glGenTextures(1)
+    glBindTexture(GL_TEXTURE_2D, tex_id)
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
+                 GL_RGBA, GL_UNSIGNED_BYTE, img_data)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+
+    return tex_id
 
 
 def play_music(track_path):
@@ -163,6 +188,33 @@ def enemy_distance_from_camera(enemy, cam_x, cam_y, cam_z):
     dz = enemy.z - cam_z
     return math.sqrt(dx * dx + dy * dy + dz * dz)
 
+def draw_background(camera_x, camera_z, parallax_factor=0.0005):
+    glPushAttrib(GL_ALL_ATTRIB_BITS)
+    glPushMatrix()
+
+    glDisable(GL_DEPTH_TEST)
+    glDisable(GL_LIGHTING)
+    glEnable(GL_TEXTURE_2D)
+
+    glBindTexture(GL_TEXTURE_2D, background_texture_id)
+
+    # Shift texture coordinates based on camera
+    offset_x = camera_x * parallax_factor
+    offset_z = camera_z * parallax_factor
+
+    size = 10000  # very large quad to cover visible area
+    y_level = -50  # place it far down so nothing clips it
+
+    glBegin(GL_QUADS)
+    glTexCoord2f(0 + offset_x, 0 + offset_z); glVertex3f(-size, y_level, -size)
+    glTexCoord2f(1 + offset_x, 0 + offset_z); glVertex3f(size, y_level, -size)
+    glTexCoord2f(1 + offset_x, 1 + offset_z); glVertex3f(size, y_level, size)
+    glTexCoord2f(0 + offset_x, 1 + offset_z); glVertex3f(-size, y_level, size)
+    glEnd()
+
+    glPopMatrix()
+    glPopAttrib()
+
 def draw_health_hud(players, screen, font):
     screen_width, screen_height = screen.get_width(), screen.get_height()
 
@@ -269,9 +321,13 @@ def main():
     pygame.init()
     pygame.joystick.init()
     screen = init_display()
+    global background_texture_id
+    background_texture_id = load_background_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\level_1 background.png")
     
     players = []
     game_map = None
+    
+    
     
     class GameState(Enum):
         MENU = 1
@@ -291,6 +347,7 @@ def main():
     while current_state != GameState.QUIT:
         if current_state == GameState.MENU:
             players = []  # Reset players for new game
+            play_music(r"C:\Users\dream\OneDrive\Desktop\1000 Down\music\Tuesday Is Bluesday mp3.ogg")
             set_menu_render_state(screen.get_width(), screen.get_height())
             result = menu_loop(screen)
             if result == "start":
@@ -301,7 +358,6 @@ def main():
                 current_state = GameState.QUIT
                 
         elif current_state == GameState.CHARACTER_SELECT:
-            play_music(r"C:\Users\dream\OneDrive\Desktop\1000 Down\music\Tuesday Is Bluesday mp3.ogg")
             set_menu_render_state(screen.get_width(), screen.get_height())
             result, players = character_selection_loop(screen)
             if result == "character_selected":
@@ -318,7 +374,8 @@ def main():
                 current_state = GameState.MENU
                 
         elif current_state == GameState.SETUP_GAME:
-            game_map = Game_Map(level=get_current_level())  # create the map first!
+            floor_textures = load_floor_textures()
+            game_map = Game_Map(floor_textures, level=get_current_level())  # create the map first!
             game_map.build_geometry()  # Build the geometry for the map
             spawn_x, spawn_z = game_map.get_spawn_point()
             for i, player in enumerate(players):
@@ -350,8 +407,7 @@ def main():
             elif result == "next_level":
             # Recreate a fresh map with the new level
                 current_level = get_current_level()
-                print(f"🌀 Generating Level {current_level}")
-                game_map = Game_Map(level=current_level)
+                game_map = Game_Map(floor_textures, level=current_level)
                 game_map.build_geometry()
                 current_state = GameState.PLAYING
             if result == "menu":
@@ -404,6 +460,7 @@ def main():
 def start_game(screen, GameState, players, game_map):
     
     set_perspective(screen.get_width(), screen.get_height())
+    render_queue = []  # 🔥 unified draw list
     
     def all_players_dead(players):
         if all(p.dead for p in players):
@@ -437,59 +494,89 @@ def start_game(screen, GameState, players, game_map):
         cam_x, cam_y, cam_z = update_camera(players)
         update_camera(players)
         
+        glColor3f(1.0, 1.0, 1.0)
+        
+        draw_background(cam_x, cam_z)
+        
         game_map.draw(players)
         
         result = all_players_dead(players)
         if result:
             return result
         
-        
+################### enemy checking by room #######################
+
         visible_enemies = []
+
         for room in game_map.rooms:
             if not getattr(room, 'discovered', False):
-                continue  # 🚫 Skip rooms not yet discovered
+                continue  # 🚫 Skip undiscovered rooms
+
+            enemies_to_process = []
+
+            # Collect alive enemies
             if hasattr(room, 'enemies'):
-                visible_enemies.extend([enemy for enemy in room.enemies if not enemy.dead])
-                for enemy in room.enemies[:]:  # Make a shallow copy to allow safe removal
-                    closest_player = min(
+                enemies_to_process.extend([enemy for enemy in room.enemies if not (enemy.dead and enemy.pending_coin is None)])
+
+            # Add miniboss if alive
+            if hasattr(room, 'miniboss') and room.miniboss and not room.miniboss.dead:
+                enemies_to_process.append(room.miniboss)
+
+            # Add to visible_enemies list
+            visible_enemies.extend(enemies_to_process)
+
+            # ✅ --- process each enemy ---
+            for enemy in enemies_to_process:
+                closest_player = min(
                     (p for p in players if not p.dead),
                     key=lambda p: math.sqrt((enemy.x - p.x)**2 + (enemy.z - p.z)**2),
                     default=None
-                    )
+                )
 
-                    if closest_player:
-                        enemy.update(dt, (closest_player.x, closest_player.y, closest_player.z))
-                
+                if closest_player:
+                    enemy.update(dt, (closest_player.x, closest_player.y, closest_player.z), game_map)
+
+                # ✅ process pending coins before removing enemy
+                if enemy.pending_coin:
+                    coin_drops.append(enemy.pending_coin)
                     
-                    if enemy.pending_coin:
-                        coin_drops.append(enemy.pending_coin)
-                        enemy.pending_coin = None
+                    enemy.pending_coin = None
 
-                    room.enemies = [enemy for enemy in room.enemies if not enemy.dead]
-                    
-                    for player in players:
-
-                        # Collision and attacks with players
+                # ✅ per-player collision checks
+                for player in players:
+                    if isinstance(enemy, Slime):
                         check_player_enemy_collision(player, enemy)
+                    elif isinstance(enemy, Goblin):
+                        check_goblin_attack_arc(player, enemy)
+                    elif isinstance(enemy, Bat):
+                        check_bat_projectiles(player, enemy)
+                    elif isinstance(enemy, DemonMini):
+                        check_demonmini_attack_arc(player, enemy)
+                        check_demonmini_projectile_hits(player, enemy)
 
-                        if isinstance(enemy, Goblin):
-                            check_goblin_attack_arc(player, enemy)
-                            
-                        if isinstance(enemy, Bat):
-                            check_bat_projectiles(player, enemy)
+            # ✅ --- cleanup dead enemies AFTER processing ---
+            if hasattr(room, 'miniboss') and room.miniboss and room.miniboss.dead:
+                room.miniboss = None
+
+            if hasattr(room, 'enemies'):
+                room.enemies = [e for e in room.enemies if not e.dead]
+                        
+################## pause requesting #######################
 
         for player in players:
             player.update(dt, game_map, visible_enemies)
             if player.request_pause == True:
                 player.request_pause = False
                 return "pause"
+            
+################# portal checks #######################
             for room in game_map.rooms:
                 if room.has_portal:
                     dx = player.x - room.cx
                     dz = player.z - room.cz
                     dist = math.sqrt(dx**2 + dz**2)
 
-                    if dist < 2.0 and player.joystick.get_button(0):
+                    if not player.dead and dist < 2.0 and player.joystick.get_button(0):
                         from level_tracker import advance_level
                         advance_level()
                         for p in players:
@@ -497,51 +584,79 @@ def start_game(screen, GameState, players, game_map):
                             p.z = 0
                         
                         return "next_level"
-                
+            
+########################### merhent room #######################                           
                 if hasattr(room, 'has_merchant') and room.has_merchant:
                     dx = player.x - room.cx
                     dz = player.z - room.cz
                     dist = math.sqrt(dx**2 + dz**2)
 
-                    if dist < 2.0 and player.joystick.get_button(0):
+                    if not player.dead and dist < 2.0 and player.joystick.get_button(0):
                         return "merchant_menu"
                     
+################ treasure room #######################                    
                 if hasattr(room, 'treasure_opened') and room.treasure_opened == False:
                     dx = player.x - room.cx
                     dz = player.z - room.cz
                     dist = math.sqrt(dx**2 + dz**2)
-
-                    if dist < 2.0 and player.joystick.get_button(0):
-                        room.open_treasure()
                     
-        players_sorted = sorted(players, key=lambda p: distance_from_camera(p, cam_x, cam_y, cam_z), reverse=True)
 
-        # 🔥 Now draw back-to-front
-        glDepthMask(GL_FALSE)
-        for player in players_sorted:
-            player.draw()
-        glDepthMask(GL_TRUE)
+                    if not player.dead and dist < 5.0 and player.joystick.get_button(0):
+                        room.open_treasure()
+                        
+                        
+                        # 🟢 Append coins directly to main coin_drops
+                        num_coins = random.randint(5, 15)
+                        for _ in range(num_coins):
+                            angle = random.uniform(0, 2 * math.pi)
+                            radius = random.uniform(1.0, 5.0)
+                            drop_x = room.cx + math.cos(angle) * radius
+                            drop_z = room.cz + math.sin(angle) * radius
+                            coin_drops.append(CoinDrop(drop_x, drop_z, value = 1))  # reusing CoinDrop for visual
+
+                        # 🟢 Optionally spawn placeholder "item" as CoinDrop for now
+                        num_items = random.randint(0, 2)
+                        for _ in range(num_items):
+                            angle = random.uniform(0, 2 * math.pi)
+                            radius = random.uniform(1.0, 3.0)
+                            drop_x = room.cx + math.cos(angle) * radius
+                            drop_z = room.cz + math.sin(angle) * radius
+                            item_drop = CoinDrop(drop_x, drop_z, value=0)  # reusing CoinDrop for visual
+                            item_drop.is_item = True  # optional flag if you want to distinguish
+                            coin_drops.append(item_drop)
+                            
+    ################# drawing ########################
         
-        # Draw all enemy shadows first
-        for enemy in visible_enemies:
-            enemy.draw_shadow_circle()
-            
-        # Sort enemies by distance to camera
-        enemies_sorted = sorted(visible_enemies, key=lambda e: enemy_distance_from_camera(e, cam_x, cam_y, cam_z), reverse=True)
-
-        # Draw enemies back to front with transparency layering
-        glDepthMask(GL_FALSE)
-        for enemy in enemies_sorted:
-                enemy.draw()
-        glDepthMask(GL_TRUE)
         draw_health_hud(players, screen, font)
+        
+        render_queue = []
+        render_queue.extend(players)
+        render_queue.extend(visible_enemies)
+        for room in game_map.rooms:
+            if isinstance(room, MerchantRoom) and room.discovered:
+                room.dt = dt
+                render_queue.append(room)
+                
+            if hasattr(room, 'miniboss') and room.miniboss and room.discovered:
+                render_queue.append(room.miniboss)
+        
+        
+        render_queue.sort(key=lambda obj: obj.distance_from_camera(cam_x, cam_y, cam_z), reverse=True)
+            
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        glDepthMask(GL_FALSE)
+
+        for obj in render_queue:
+            obj.draw()
+            
+        glDepthMask(GL_TRUE)
+        glDisable(GL_BLEND)
         
         for room in game_map.rooms:
             if not getattr(room, 'discovered', False):
                 continue  # 🚫 Skip rooms not yet discovered
-            if hasattr(room, 'draw_merchant'):
-                room.draw_merchant(dt)
-                
+            
             elif hasattr(room, 'draw_treasure'):
                 if not getattr(room, 'discovered', False):
                     continue  # 🚫 Skip rooms not yet discovered

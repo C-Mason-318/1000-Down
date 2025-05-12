@@ -7,13 +7,13 @@ import math
 
 class Goblin(BaseEnemy):
     def __init__(self, pos):
-        super().__init__(pos, color=(0.2, 0.8, 1.0),speed = 6, health = 7)  # Light blue square
+        super().__init__(pos, color=(0.2, 0.8, 1.0),speed = 12, health = 10)  # Light blue square
         self.size = 3.0
         self.anim_timer = 0
         self.anim_speed = 0.1  # seconds per frame
         self.frame = 0
         self.facing_left = False
-        self.speed = 9.0
+        self.speed = 12.0
         self.attack_timer = 0  # Duration since attack started
         self.attack_hit_applied = False
 
@@ -70,11 +70,13 @@ class Goblin(BaseEnemy):
     def draw_attack_arc(self, radius=6.0, angle_range=math.pi / 2):
         if not self.is_attacking:
             return
-
+        glEnable(GL_BLEND)  # ✅ Make sure blending is enabled
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        
         if self.attack_timer < 0.7:  # Damage point
-            glColor3f(1.0, 1.0, 0.2)  # Yellow
+            glColor4f(1.0, 1.0, 0.2, 0.4)  # ✅ Yellow, 40% opacity
         else:
-            glColor3f(1.0, 0.2, 0.2) ## Red
+            glColor4f(1.0, 0.2, 0.2, 0.4)  # ✅ Red, 40% opacity
         glPushMatrix()
         glTranslatef(self.x, self.y + 0.1, self.z)
 
@@ -92,10 +94,17 @@ class Goblin(BaseEnemy):
 
         glPopMatrix()
                 
-    def update(self, dt, target_pos):
+    def update(self, dt, target_pos, game_map):
         if self.dead:
             return
-
+# 🧱 1. If in knockback, move and return
+        if self.knockback_timer > 0:
+            self.knockback_timer -= dt
+            self.x += self.knockback_velocity[0] * dt
+            self.z += self.knockback_velocity[1] * dt
+            self.is_moving = False
+            self.update_animation(dt)
+        
     # 💢 2. If attacking, animate but don't move
         if self.is_attacking:
             self.attack_timer += dt
@@ -143,18 +152,12 @@ class Goblin(BaseEnemy):
             self.attack_angle = math.atan2(dz, dx)
             return
         
-        # 🧱 1. If in knockback, move and return
-        if self.knockback_timer > 0:
-            self.knockback_timer -= dt
-            self.x += self.knockback_velocity[0] * dt
-            self.z += self.knockback_velocity[1] * dt
-            self.is_moving = False
-            self.update_animation(dt)
-            return
+        
         
         # 🏃 5. Otherwise chase the player
         speed = self.speed
         if dist > 0.5 and self.aggro:
+            self.navigate_toward_player_through_doors(target_pos, game_map)
             dx /= dist
             dz /= dist
             self.x += dx * speed * dt
@@ -198,6 +201,8 @@ class Goblin(BaseEnemy):
         glColor3f(1.0, 1.0, 1.0)
 
         size = self.size
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
         glBegin(GL_QUADS)
         if self.facing_left:
             glTexCoord2f(u1, 0); glVertex3f(-size, 0, 0)

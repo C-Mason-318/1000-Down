@@ -11,10 +11,12 @@ from utils import load_texture_from_image
 buff_pool = {
     1: [  # Rank 1 buffs
         {"name": "+1 Attack", "stat": "attack", "value": 1},
-        {"name": "+1 Speed", "stat": "speed", "value": 10},
+        {"name": "+1 Speed", "stat": "speed", "value": 2},
         {"name": "+5 Max HP", "stat": "max_hp", "value": 5},
         {"name": "+1 Health Regen", "stat": "regen_rate", "value": 1},
     ],
+    # buffs to add // armor // critical chance // AOE // 
+    
     2: [  # Rank 2 buffs (stronger versions or new ones)
         {"name": "+2 Attack", "stat": "attack", "value": 2},
         {"name": "+2 Speed", "stat": "speed", "value": 10},
@@ -51,7 +53,7 @@ def generate_weapon(weapon_type, rank, icon_path=None, buff=None, equipped=False
         "rank": rank,
         "buff": buff,
         "description": f"[{buff['name']}]",
-        "cost": 1 * rank,
+        "cost": 10 * rank,
         "equipped": equipped,
         "icon": texture_id,
     }

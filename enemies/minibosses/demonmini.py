@@ -1,0 +1,313 @@
+# enemies/demonmini.py
+from enemies.base_enemy import BaseEnemy
+from OpenGL.GL import *
+from PIL import Image
+import os
+import time
+import math
+import random
+import math
+
+
+
+class DemonMini(BaseEnemy):
+    def __init__(self, pos):
+        super().__init__(pos, color=(1.0, 0.3, 0.3), speed=18, health=25)  # Red-tinted, slower but tankier
+        self.size = 4.0  # Bigger size than goblin
+        self.anim_timer = 0
+        self.anim_speed = 0.08  # slightly faster animation
+        self.frame = 0
+        self.facing_left = False
+        self.attack_timer = 0
+        self.attack_hit_applied = False
+
+        # Animation state
+        self.is_moving = False
+        self.is_attacking = False
+
+        # Frame counts (adjust based on your sprites)
+        self.idle_frames = 1
+        self.run_frames = 3
+        self.attack_frames = 10
+        
+        ## Attack properties
+        self.attack_angle = 0.0
+        self.attack_cooldown_timer = 0
+        self.attack_choice = None  # "melee" or "ranged"
+        self.ranged_windup_timer = 0
+        self.projectiles = []  # List to hold active projectiles
+        self.attack_mode = "melee"  # Default attack mode
+
+        # ✅ Load your demon miniboss sprite textures here:
+        self.idle_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\enemy_sprites\demonmini\Demonmini.png")  # Replace path
+        self.run_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\enemy_sprites\demonmini\Demonmini_running.png")    # Replace path
+        self.attack_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\enemy_sprites\demonmini\Demonmini_smash.png")  # Replace path
+        self.attack2_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\enemy_sprites\demonmini\Demonmini_throwing.png")  # Replace path
+        
+        self.last_update_time = time.time()
+
+    def load_texture(self, path):
+        if not os.path.exists(path):
+            
+            return 0
+
+        image = Image.open(path).transpose(Image.FLIP_TOP_BOTTOM).convert("RGBA")
+        img_data = image.tobytes()
+        width, height = image.size
+
+        tex_id = glGenTextures(1)
+        glBindTexture(GL_TEXTURE_2D, tex_id)
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, img_data)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+
+        return tex_id
+
+    def update_animation(self, dt):
+        self.anim_timer += dt
+        if self.anim_timer >= self.anim_speed:
+            self.anim_timer = 0
+            if self.is_attacking:
+                self.frame += 1
+                if self.frame >= self.attack_frames:
+                    self.is_attacking = False
+                    self.frame = 0
+            elif self.is_moving:
+                self.frame = (self.frame + 1) % self.run_frames
+            else:
+                self.frame = 0  # idle
+
+    def draw_attack_arc(self, radius=7.0, angle_range=math.pi):
+        if not self.is_attacking or self.attack_mode != "melee":
+            return
+
+        glPushAttrib(GL_ALL_ATTRIB_BITS)  # Push current OpenGL state
+
+        glDisable(GL_TEXTURE_2D)
+        glEnable(GL_BLEND)
+        glDisable(GL_DEPTH_TEST)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+
+        color = (1.0, 0.8, 0.1, 0.5) if self.attack_timer < 0.7 else (1.0, 0.2, 0.2, 0.8)
+        glColor4f(*color)
+
+        glPushMatrix()
+        glTranslatef(self.x, self.y + 1.2, self.z)  # Ensure it's above floor plane
+
+        facing_angle = self.attack_angle
+        glBegin(GL_TRIANGLE_FAN)
+        glVertex3f(0, 0, 0)
+        for i in range(31):
+            angle = facing_angle - angle_range / 2 + angle_range * i / 30
+            x = math.cos(angle) * radius
+            z = math.sin(angle) * radius
+            glVertex3f(x, 0, z)
+        glEnd()
+
+        glPopMatrix()
+        glPopAttrib()  # Restore all OpenGL state
+
+    def update(self, dt, target_pos, game_map):
+        if self.dead:
+            return
+        
+        for proj in self.projectiles[:]:
+            proj["x"] += math.cos(proj["angle"]) * proj["speed"] * dt
+            proj["z"] += math.sin(proj["angle"]) * proj["speed"] * dt
+            proj["lifetime"] -= dt
+            if proj["lifetime"] <= 0:
+                self.projectiles.remove(proj)
+
+        if self.attack_cooldown_timer > 0:
+            self.attack_cooldown_timer -= dt
+
+        if self.knockback_timer > 0:
+            self.knockback_timer -= dt
+            self.x += self.knockback_velocity[0] * dt
+            self.z += self.knockback_velocity[1] * dt
+            self.is_moving = False
+            self.update_animation(dt)
+            return
+
+        tx, _, tz = target_pos
+        dx = tx - self.x
+        dz = tz - self.z
+        dist = math.sqrt(dx ** 2 + dz ** 2)
+        
+        
+        if self.is_attacking:
+            self.attack_timer += dt
+            self.vx = 0
+            self.vz = 0
+            self.is_moving = False
+            self.update_animation(dt)
+
+            # ✅ Launch projectile during ranged attack on final frame
+            if self.attack_mode == "ranged" and self.frame == self.attack_frames - 1 and not self.attack_hit_applied:
+                dx = target_pos[0] - self.x
+                dz = target_pos[2] - self.z
+                angle = math.atan2(dz, dx)
+                self.projectiles.append({
+                    "x": self.x,
+                    "z": self.z,
+                    "angle": angle,
+                    "speed": 20.0,
+                    "lifetime": 3.0
+                })
+                self.attack_hit_applied = True  # ✅ Prevents multiple spawns
+
+            if self.attack_timer >= 1.2 and self.frame >= self.attack_frames:
+                self.is_attacking = False
+                self.attack_timer = 0
+                self.attack_hit_applied = False
+            return
+
+        # ✅ RANGE WINDUP TIMER: finish windup → launch projectile
+        if self.ranged_windup_timer > 0:
+            
+            self.ranged_windup_timer -= dt
+            new_x = self.x + self.ranged_dx * self.speed * 0.5 * dt
+            new_z = self.z + self.ranged_dz * self.speed * 0.5 * dt
+            
+            if not game_map.is_blocked_by_wall(new_x, new_z):
+                self.x = new_x
+                self.z = new_z
+            else:
+                self.ranged_windup_timer = 0  # stop early if hit wall
+
+            self.is_moving = True
+            self.update_animation(dt)
+
+            if self.ranged_windup_timer <= 0:
+                self.attack_mode = "ranged"
+                self.is_attacking = True
+                self.frame = 0
+                self.anim_timer = 0
+                self.attack_choice = None  # ✅ reset attack choice
+                self.attack_hit_applied = False
+            return
+
+        if not hasattr(self, "aggro"):
+            self.aggro = False
+
+        aggro_start_range = 12
+        aggro_end_range = 35
+
+        if not self.aggro and dist <= aggro_start_range:
+            self.aggro = True
+        elif self.aggro and dist >= aggro_end_range:
+            self.aggro = False
+
+        if dx < -0.1:
+            self.facing_left = True
+        elif dx > 0.1:
+            self.facing_left = False
+
+        # ✅ DECIDE attack type ONLY once per cooldown
+        if self.aggro and self.attack_cooldown_timer <= 0 and not self.attack_choice:
+            self.attack_choice = "melee" if random.random() < 0.5 else "ranged"
+            self.attack_cooldown_timer = 2.0
+            if self.attack_choice == "ranged":
+                self.attack_mode = "ranged"
+                self.ranged_windup_timer = 0.5  # windup time
+                rand_angle = random.uniform(0, 2 * math.pi)
+                self.ranged_dx = math.cos(rand_angle)
+                self.ranged_dz = math.sin(rand_angle)
+
+        # ✅ MELEE: start attacking once in range
+        if self.attack_choice == "melee" and dist < 6.0 and not self.is_attacking:
+            
+            self.attack_mode = "melee"
+            self.is_attacking = True
+            self.attack_hit_applied = False
+            self.frame = 0
+            self.anim_timer = 0
+            self.attack_timer = 0
+            self.attack_angle = math.atan2(dz, dx)
+            self.attack_choice = None  # ✅ reset attack choice after swing
+
+        # ✅ MOVE ONLY IF:
+        # - aggro
+        # - not winding up ranged
+        # - not melee already attacking
+        if dist > 0.5 and self.aggro and (self.attack_choice == "melee" or self.attack_choice is None):
+            self.navigate_toward_player_through_doors(target_pos, game_map)
+            dx /= dist
+            dz /= dist
+            self.x += dx * self.speed * dt
+            self.z += dz * self.speed * dt
+            self.is_moving = True
+        else:
+            self.is_moving = False
+
+        self.update_animation(dt)
+
+    def draw(self):
+        
+        self.draw_shadow_circle()
+        
+        # draw projectiles
+        glColor4f(0.12, 0.07, 0.03, 1.0)
+        glEnable(GL_BLEND)
+        glDisable(GL_TEXTURE_2D)
+
+        for proj in self.projectiles:
+            glPushMatrix()
+            glTranslatef(proj["x"], 0.7, proj["z"])
+            glBegin(GL_TRIANGLE_FAN)
+            glVertex3f(0, 0, 0)
+            for i in range(32 + 1):
+                angle = 2 * math.pi * i / 32
+                glVertex3f(math.cos(angle) * 1.0, 0, math.sin(angle) * 1.0)
+            glEnd()
+            glPopMatrix()
+            
+        glColor4f(1.0, 1.0, 1.0, 1.0)
+
+        glEnable(GL_TEXTURE_2D)
+        current_time = time.time()
+        dt = current_time - self.last_update_time
+        self.last_update_time = current_time
+    
+        if self.is_attacking:
+            if self.attack_mode == "ranged":
+                texture = self.attack2_texture
+            else:
+                texture = self.attack_texture
+                glDisable(GL_DEPTH_TEST)
+                self.draw_attack_arc()
+                glEnable(GL_DEPTH_TEST)
+            frame_count = self.attack_frames
+            
+        elif self.is_moving:
+            texture = self.run_texture
+            frame_count = self.run_frames
+        else:
+            texture = self.idle_texture
+            frame_count = self.idle_frames
+
+        u_per_frame = 1.0 / frame_count
+        u0 = self.frame * u_per_frame
+        u1 = u0 + u_per_frame
+
+        glPushMatrix()
+        glTranslatef(self.x, self.y - 1.5, self.z)
+        glEnable(GL_TEXTURE_2D)
+        glBindTexture(GL_TEXTURE_2D, texture)
+        glColor3f(1.0, 1.0, 1.0)
+
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        glBegin(GL_QUADS)
+        if self.facing_left:
+            glTexCoord2f(u1, 0); glVertex3f(-self.size, 0, 0)
+            glTexCoord2f(u0, 0); glVertex3f(self.size, 0, 0)
+            glTexCoord2f(u0, 1); glVertex3f(self.size, self.size * 2, 0)
+            glTexCoord2f(u1, 1); glVertex3f(-self.size, self.size * 2, 0)
+        else:
+            glTexCoord2f(u0, 0); glVertex3f(-self.size, 0, 0)
+            glTexCoord2f(u1, 0); glVertex3f(self.size, 0, 0)
+            glTexCoord2f(u1, 1); glVertex3f(self.size, self.size * 2, 0)
+            glTexCoord2f(u0, 1); glVertex3f(-self.size, self.size * 2, 0)
+        glEnd()
+        glPopMatrix()

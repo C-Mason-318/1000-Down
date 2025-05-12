@@ -1,0 +1,222 @@
+{
+    "name": "MEEGAN",
+    "wallet": 48,
+    "health": 29,
+    "max_hp": 30,
+    "color": [
+        255,
+        255,
+        0
+    ],
+    "position": [
+        3.0794034555734937,
+        1,
+        24.449052233035076
+    ],
+    "inventory": [
+        {
+            "type": "sword",
+            "subtype": null,
+            "rank": 1,
+            "buff": {
+                "name": "+1 Health Regen",
+                "stat": "regen_rate",
+                "value": 1
+            },
+            "color": null,
+            "equipped": false,
+            "name": "Rank 1 Sword"
+        },
+        {
+            "type": "chestwear",
+            "subtype": "Knight Armor",
+            "rank": 1,
+            "buff": {
+                "name": "+1 Health Regen",
+                "stat": "regen_rate",
+                "value": 1
+            },
+            "color": null,
+            "equipped": false,
+            "name": "Knight Armor"
+        },
+        {
+            "type": "chestwear",
+            "subtype": "Knight Armor",
+            "rank": 1,
+            "buff": {
+                "name": "+1 Health Regen",
+                "stat": "regen_rate",
+                "value": 1
+            },
+            "color": null,
+            "equipped": false,
+            "name": "Knight Armor"
+        },
+        {
+            "type": "ring",
+            "subtype": null,
+            "rank": 1,
+            "buff": {
+                "name": "+1 Attack",
+                "stat": "attack",
+                "value": 1
+            },
+            "color": [
+                254,
+                233,
+                98
+            ],
+            "equipped": true,
+            "name": "Ring of 1 Attack"
+        },
+        {
+            "type": "ring",
+            "subtype": null,
+            "rank": 1,
+            "buff": {
+                "name": "+5 Max HP",
+                "stat": "max_hp",
+                "value": 5
+            },
+            "color": [
+                190,
+                237,
+                199
+            ],
+            "equipped": true,
+            "name": "Ring of 5 Max HP"
+        },
+        {
+            "type": "chestwear",
+            "subtype": "The Cape",
+            "rank": 1,
+            "buff": {
+                "name": "+5 Max HP",
+                "stat": "max_hp",
+                "value": 5
+            },
+            "color": null,
+            "equipped": true,
+            "name": "The Cape"
+        },
+        {
+            "type": "headwear",
+            "subtype": "The Crown",
+            "rank": 1,
+            "buff": {
+                "name": "+1 Health Regen",
+                "stat": "regen_rate",
+                "value": 1
+            },
+            "color": null,
+            "equipped": true,
+            "name": "The Crown"
+        },
+        {
+            "type": "axe",
+            "subtype": null,
+            "rank": 1,
+            "buff": {
+                "name": "+5 Max HP",
+                "stat": "max_hp",
+                "value": 5
+            },
+            "color": null,
+            "equipped": true,
+            "name": "Rank 1 Axe"
+        },
+        {
+            "type": "ring",
+            "subtype": null,
+            "rank": 1,
+            "buff": {
+                "name": "+1 Speed",
+                "stat": "speed",
+                "value": 10
+            },
+            "color": [
+                232,
+                169,
+                89
+            ],
+            "equipped": true,
+            "name": "Ring of 1 Speed"
+        },
+        {
+            "type": "ring",
+            "subtype": null,
+            "rank": 1,
+            "buff": {
+                "name": "+1 Health Regen",
+                "stat": "regen_rate",
+                "value": 1
+            },
+            "color": [
+                235,
+                71,
+                106
+            ],
+            "equipped": true,
+            "name": "Ring of 1 Health Regen"
+        },
+        {
+            "type": "headwear",
+            "subtype": "The Crown",
+            "rank": 1,
+            "buff": {
+                "name": "+5 Max HP",
+                "stat": "max_hp",
+                "value": 5
+            },
+            "color": null,
+            "equipped": false,
+            "name": "The Crown"
+        },
+        {
+            "type": "bow",
+            "subtype": null,
+            "rank": 1,
+            "buff": {
+                "name": "+1 Speed",
+                "stat": "speed",
+                "value": 10
+            },
+            "color": null,
+            "equipped": false,
+            "name": "Rank 1 Bow"
+        },
+        {
+            "type": "headwear",
+            "subtype": "noa_bow",
+            "rank": 1,
+            "buff": {
+                "name": "+1 Attack",
+                "stat": "attack",
+                "value": 1
+            },
+            "color": null,
+            "equipped": false,
+            "name": "Noa's Bow"
+        },
+        {
+            "type": "staff",
+            "subtype": null,
+            "rank": 1,
+            "buff": {
+                "name": "+1 Attack",
+                "stat": "attack",
+                "value": 1
+            },
+            "color": null,
+            "equipped": false,
+            "name": "Rank 1 Staff"
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+    ]
+}

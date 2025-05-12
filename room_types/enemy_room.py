@@ -4,8 +4,8 @@ from enemies.enemy_factory import EnemyFactory
 import random
 
 class EnemyRoom(Room):
-    def __init__(self, width, height, center, level=1):
-        super().__init__(width, height, center)
+    def __init__(self, width, height, floor_textures , center, level=1):
+        super().__init__(width, height, floor_textures, center)
         self.type = "enemy"
         self.enemies = []
         self.level = level

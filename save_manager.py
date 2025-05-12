@@ -1,10 +1,11 @@
 import json
 import os
-from weapons.weapon_factory import generate_weapon  # Adjust path as needed
-from rings.ring_factory import generate_ring  # Adjust path as needed
+from weapons.weapon_factory import generate_weapon, apply_buff
+from rings.ring_factory import generate_ring
+from headwear.headwear_factory import generate_headwear
+from chestwear.chest_wear_factory import generate_chestwear
 
 def save_game(player, directory="saves"):
-    # Sanitize name for filename
     safe_name = player.name.replace(" ", "").replace(":", "").strip()
     filename = f"{safe_name}.json"
     filepath = os.path.join(directory, filename)
@@ -14,17 +15,24 @@ def save_game(player, directory="saves"):
         "wallet": player.wallet,
         "health": player.health,
         "max_hp": player.max_hp,
-        "color": player.color,  # assumed to be [R, G, B] integers
+        "color": player.color,
         "position": [player.x, player.y, player.z],
-        "inventory": [
-            {
+        "inventory": []
+    }
+
+    for item in player.inventory:
+        if item:
+            data["inventory"].append({
                 "type": item["type"],
+                "subtype": item.get("subtype"),
                 "rank": item["rank"],
                 "buff": item["buff"],
-                "equipped": item.get("equipped", False)
-            } if item else None for item in player.inventory
-        ]
-    }
+                "color": item.get("color"),
+                "equipped": item.get("equipped", False),
+                "name": item.get("name")
+            })
+        else:
+            data["inventory"].append(None)
 
     os.makedirs(directory, exist_ok=True)
     with open(filepath, "w") as f:
@@ -53,22 +61,43 @@ def load_game(PlayerClass, joystick, filename="saves/save1.json"):
 
     for i, item_data in enumerate(data["inventory"]):
         if item_data:
-            item_type = item_data.get("type", "")
+            item_type = item_data.get("type")
+            subtype = item_data.get("subtype")
             rank = item_data.get("rank", 1)
             buff = item_data.get("buff")
             equipped = item_data.get("equipped", False)
-
-            # Weapon or ring handling
-            if item_type == "ring":
-                color = tuple(item_data.get("color", (255, 255, 255)))
-                name = item_data.get("name", f"Rank {rank} Ring")
-                ring = generate_ring(rank, buff=buff, color=color, equipped=equipped, name=name)
-                ring["owner"] = player
-                player.inventory[i] = ring
+            color_data = item_data.get("color")
+            if color_data is None:
+                item_color = (255, 255, 255)
             else:
-                weapon = generate_weapon(item_type, rank, buff=buff, equipped=equipped)
-                weapon["owner"] = player
-                player.inventory[i] = weapon
+                item_color = tuple(color_data)
+            item_name = item_data.get("name")
+
+            loaded_item = None
+
+            if item_type == "ring":
+                loaded_item = generate_ring(rank, buff=buff, color=item_color, equipped=equipped, name=item_name)
+            elif item_type == "headwear":
+                loaded_item = generate_headwear(level=rank, buff=buff, color=item_color, equipped=equipped, headwear_type=subtype)
+                loaded_item["equipped"] = equipped
+            elif item_type == "chestwear":
+                loaded_item = generate_chestwear(level=rank, buff=buff, color=item_color, equipped=equipped, chestwear_type=subtype)
+                loaded_item["equipped"] = equipped
+            else:  # assume weapon
+                loaded_item = generate_weapon(item_type, rank, buff=buff, equipped=equipped)
+
+            if loaded_item:
+                loaded_item["owner"] = player
+                player.inventory[i] = loaded_item
+
+                # ✅ RE-APPLY BUFF SAFELY
+                if equipped and buff:
+                    stat = buff.get("stat")
+                    value = buff.get("value")
+                    if stat and value is not None:
+                        apply_buff(player, stat, value)
+        else:
+            player.inventory[i] = None
 
     print(f"📥 Game loaded from {filename}")
     return player
