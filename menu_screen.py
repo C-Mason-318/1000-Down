@@ -5,6 +5,7 @@ from utils import load_texture_from_image, draw_texture_quad
 def menu_loop(screen):
     clock = pygame.time.Clock()
     screen_width, screen_height = screen.get_size()
+    print(f"Screen size for main menu: {screen_width}x{screen_height}")
 
     if not pygame.joystick.get_init():
         pygame.joystick.init()

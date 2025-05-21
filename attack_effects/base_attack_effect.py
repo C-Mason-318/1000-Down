@@ -5,7 +5,7 @@ from OpenGL.GL import *
 
 # Base class for attack effects
 class BaseAttackEffect:
-    def __init__(self, x, z, direction, source, lifetime=0.2):
+    def __init__(self, x, z, direction, source, radius_bonus = 0.0, lifetime=0.2):
         self.x = x
         self.z = z
         self.direction = direction  # Radians

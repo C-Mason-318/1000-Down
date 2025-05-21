@@ -1,16 +1,17 @@
 import math
 import time
 from OpenGL.GL import *
+import random
 
 class DaggersSlashEffect:
-    def __init__(self, x, z, direction, source, lifetime=0.1, range=5.0, width=2.5):
+    def __init__(self, x, z, direction, source, radius_bonus = 0.0, lifetime=0.1, range=5.0, width=2.5):
         self.x = x
         self.z = z
         self.direction = direction  # in radians
         self.lifetime = lifetime
         self.start_time = time.time()
-        self.range = range
-        self.width = width
+        self.range = range + radius_bonus
+        self.width = width + (0.5 * radius_bonus)
         self.hit_enemies = set()
         self.source = source  # Reference to the player or attacker
 
@@ -34,7 +35,12 @@ class DaggersSlashEffect:
             side_dist = -dx * sin_dir + dz * cos_dir
 
             if 0 <= forward_dist <= self.range and abs(side_dist) <= self.width / 2:
-                enemy.take_damage(1 + int(self.source.attack),
+                base_damage = 10 + int(self.source.attack)
+                is_crit = (random.randint(1, 100) < self.source.crit_chance)
+                final_damage = base_damage * (self.source.crit_damage if is_crit else 1)
+                if is_crit:
+                    print(f"Critical hit! Damage: {final_damage}")
+                enemy.take_damage(final_damage,
                                   knockback_dir=(dx, dz),
                                   knockback_strength=6,
                                   knockback_duration=0.25)

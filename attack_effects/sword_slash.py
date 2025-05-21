@@ -3,19 +3,21 @@ from .base_attack_effect import BaseAttackEffect
 from OpenGL.GL import *
 import math
 import time
+import random
 
 class SwordSlashEffect(BaseAttackEffect):
-    def __init__(self, x, z, direction, source):
+    def __init__(self, x, z, direction, source, radius_bonus=0.0):
         super().__init__(x, z, direction, source, lifetime=0.15)
         self.range = 6
         self.width = 3
+        self.range_buff = radius_bonus
 
     def update(self, dt, enemies):
         if self.is_expired():
             return False
 
         inner_radius = self.range * 0.6
-        outer_radius = self.range
+        outer_radius = self.range + self.range_buff
         angle_span = math.radians(60)
         half_span = angle_span / 2
 
@@ -33,7 +35,12 @@ class SwordSlashEffect(BaseAttackEffect):
             angle_diff = (angle_to_enemy - self.direction + math.pi) % (2 * math.pi) - math.pi
 
             if abs(angle_diff) <= half_span:
-                enemy.take_damage(1 + int(self.source.attack), knockback_dir=(dx, dz),
+                base_damage = 10 + int(self.source.attack)
+                is_crit = (random.randint(1, 100) < self.source.crit_chance)
+                final_damage = base_damage * (self.source.crit_damage if is_crit else 1)
+                if is_crit:
+                    print(f"Critical hit! Damage: {final_damage}")
+                enemy.take_damage(final_damage, knockback_dir=(dx, dz),
                                   knockback_strength=6, knockback_duration=0.25)
                 self.hit_enemies.add(enemy)
 

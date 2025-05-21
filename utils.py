@@ -19,6 +19,11 @@ def draw_texture_quad(texture_id, x, y, width, height):
     glEnd()
 
     glDisable(GL_TEXTURE_2D)
+    
+def resize_image_to_screen_size(image_path, target_width, target_height):
+    surface = pygame.image.load(image_path).convert_alpha()
+    resized = pygame.transform.smoothscale(surface, (target_width, target_height))
+    return resized
 
 def load_texture_from_image(path):
     """Loads an image file and returns an OpenGL texture ID."""

@@ -10,6 +10,7 @@ from headwear.headwear_factory import generate_headwear
 from chestwear.chest_wear_factory import generate_chestwear
 
 from utils import draw_texture_quad
+from utils import load_texture_from_image
 import pygame
 from OpenGL.GL import *
 import random
@@ -33,6 +34,9 @@ class ConfirmationSystem:
 
 def show_merchant_menu(screen, players, font):
     
+    REVIVE_ICON = load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\icons_for_items\revive.png")
+
+    
     selected_indices = {p: 0 for p in players}
     running = True
     last_input_times = {p: {"axis": 0, "hat": 0, "button": 0} for p in players}
@@ -43,23 +47,23 @@ def show_merchant_menu(screen, players, font):
         available_types = ["sword", "daggers", "axe", "bow", "staff"]
         random.shuffle(available_types)
         items_for_sale = [generate_weapon(wtype, rank=1) for wtype in available_types[:3]]
-        available_ring_items = [generate_ring(1) for _ in range(3)]
-        items_for_sale.extend(available_ring_items)
         available_headwear_items = [generate_headwear(1) for _ in range(3)]
         items_for_sale.extend(available_headwear_items)
         available_chestwear_items = [generate_chestwear(1) for _ in range(3)]
         items_for_sale.extend(available_chestwear_items)
+        available_ring_items = [generate_ring(1) for _ in range(3)]
+        items_for_sale.extend(available_ring_items)
 
         items_for_sale.append({
         "name": "Revive All Players",
         "type": "function",
-        "cost": 1,
-        "description": "Resurrect the homies!",
+        "cost": 25,
+        "description": "Resurrect the homies! -$25",
         "function": lambda players: [
             setattr(p, "dead", False) or setattr(p, "health", p.max_hp)
             for p in players if p.dead
         ],
-        "icon": None  # Optional: provide an icon texture here
+        "icon": REVIVE_ICON
         })
         SHOP_ITEMS_BY_LEVEL[level] = items_for_sale
     else:

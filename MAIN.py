@@ -1,3 +1,6 @@
+######## Monkey Combat Death Squad ########
+######## importing libraries ########
+
 import pygame
 import random
 import math
@@ -8,8 +11,9 @@ from OpenGL.GLU import *
 from math import sqrt
 from enum import Enum
 from coin_drop import CoinDrop
+from health_orbs import HealthOrb
 
-
+# Importing the player object
 from player_obj import Player
 
 # Importing the game map and room types
@@ -30,9 +34,6 @@ from enemies.enemies_teir1.bat import Bat
 from enemies.enemies_teir1.slime import Slime
 from enemies.minibosses.demonmini import DemonMini
 
-
-
-
 # Importing the menus
 from menu_screen import menu_loop
 from pausescreen import pause_screen_loop
@@ -42,7 +43,7 @@ from inventory import inventory_loop
 from character_selection import character_selection_loop
 from merchant_menu import show_merchant_menu
 from town import town_loop
-
+from shrine_menu import shrine_loop
 
 # Collision checks
 from collision import check_player_enemy_collision, check_goblin_attack_arc
@@ -52,11 +53,15 @@ from collision import check_demonmini_attack_arc, check_demonmini_projectile_hit
 # Importing the music and sound effects
 pygame.mixer.init()
 
+
+# set the font for the game
 pygame.font.init()
 font = pygame.font.SysFont('Arial', 20)
 
-background_texture_id = None  # Global handle
+# set the global handle for the background texture
+background_texture_id = None
 
+# load in the background texture
 def load_background_texture(path):
     from PIL import Image
     image = Image.open(path).convert("RGBA")
@@ -72,13 +77,13 @@ def load_background_texture(path):
 
     return tex_id
 
-
+# functions for music
 def play_music(track_path):
     pygame.mixer.music.stop()
     pygame.mixer.music.load(track_path)
     pygame.mixer.music.play(-1)  # -1 means loop forever
 
-
+# function to initialize the display for the game
 def init_display():
     info = pygame.display.Info()
     width, height = info.current_w, info.current_h
@@ -116,7 +121,7 @@ def set_ortho(width, height):
     glLoadIdentity()
     glDisable(GL_DEPTH_TEST)
 
-#for 2D rendering in menu    
+#for 2D rendering in menus    
 def set_menu_render_state(width, height):
     glViewport(0, 0, width, height)
     glMatrixMode(GL_PROJECTION)
@@ -131,7 +136,8 @@ def set_menu_render_state(width, height):
 
     glClearColor(0.05, 0.05, 0.05, 1.0)  # Reset background color if needed
 
-    
+# setting the perspective to follow the players
+# This function will be called every frame to update the camera position    
 def update_camera(players):
     if not players:
         return
@@ -175,19 +181,24 @@ def update_camera(players):
         0, 1, 0
     )
     return (eye_x, eye_y, eye_z)
-    
+
+# function to calculate the distance from the camera to the player
+# used for organizing players in the render queue    
 def distance_from_camera(player, cam_x, cam_y, cam_z):
     dx = player.x - cam_x
     dy = player.y - cam_y
     dz = player.z - cam_z
     return sqrt(dx*dx + dy*dy + dz*dz)
 
+# function to calculate the distance from the camera to the enemy
+# used for organizing enemies in the render queue
 def enemy_distance_from_camera(enemy, cam_x, cam_y, cam_z):
     dx = enemy.x - cam_x
     dy = enemy.y - cam_y
     dz = enemy.z - cam_z
     return math.sqrt(dx * dx + dy * dy + dz * dz)
 
+# function to draw the background
 def draw_background(camera_x, camera_z, parallax_factor=0.0005):
     glPushAttrib(GL_ALL_ATTRIB_BITS)
     glPushMatrix()
@@ -215,6 +226,7 @@ def draw_background(camera_x, camera_z, parallax_factor=0.0005):
     glPopMatrix()
     glPopAttrib()
 
+# function to draw the health HUD
 def draw_health_hud(players, screen, font):
     screen_width, screen_height = screen.get_width(), screen.get_height()
 
@@ -317,7 +329,12 @@ def draw_health_hud(players, screen, font):
     glPopMatrix()
     glMatrixMode(GL_MODELVIEW)
 
+################################# begin the main loop #################################
+########################## organize game states between menus and gameplay ##########################
+
 def main():
+    
+    # set the initial state of the game
     pygame.init()
     pygame.joystick.init()
     screen = init_display()
@@ -327,8 +344,7 @@ def main():
     players = []
     game_map = None
     
-    
-    
+############################### Game State Management ##############################
     class GameState(Enum):
         MENU = 1
         PLAYING = 2
@@ -344,6 +360,9 @@ def main():
         
     current_state = GameState.MENU
 
+############################ Manage Game State Loop ############################
+# This loop will start at the start menu and pass the players through the first menus to the main game loop #
+
     while current_state != GameState.QUIT:
         if current_state == GameState.MENU:
             players = []  # Reset players for new game
@@ -351,12 +370,13 @@ def main():
             set_menu_render_state(screen.get_width(), screen.get_height())
             result = menu_loop(screen)
             if result == "start":
-                # Now reinitialize screen for OpenGL
+                # Now reinitialize screen for OpenGL rendering
                 screen = init_display()
                 current_state = GameState.CHARACTER_SELECT
             elif result == "quit":
                 current_state = GameState.QUIT
-                
+
+######################## Character Selection Loop #####################                
         elif current_state == GameState.CHARACTER_SELECT:
             set_menu_render_state(screen.get_width(), screen.get_height())
             result, players = character_selection_loop(screen)
@@ -364,7 +384,8 @@ def main():
                 current_state = GameState.TOWN
             elif result == "menu":
                 current_state = GameState.MENU
-                
+
+######################## Town Loop #####################                
         elif current_state == GameState.TOWN:
             set_perspective(screen.get_width(), screen.get_height())
             result = town_loop(screen, players)
@@ -372,7 +393,8 @@ def main():
                 current_state = GameState.SETUP_GAME
             elif result == "menu":
                 current_state = GameState.MENU
-                
+
+######################### Setup Game Loop #####################                
         elif current_state == GameState.SETUP_GAME:
             floor_textures = load_floor_textures()
             game_map = Game_Map(floor_textures, level=get_current_level())  # create the map first!
@@ -388,11 +410,21 @@ def main():
                 player.z = spawn_z + offset_z
             current_state = GameState.PLAYING
 
+########################## Playing Loop #####################
+######################## This is the main game loop where the game will run #####################
         elif current_state == GameState.PLAYING:
             play_music(r"C:\Users\dream\OneDrive\Desktop\1000 Down\music\dont keep me in the dark.ogg")
             result = start_game(screen, GameState, players, game_map)
             if result == "pause":
                 current_state = GameState.PAUSED
+                
+            elif result == "shrine_menu":
+                # Show shrine menu
+                set_ortho(screen.get_width(), screen.get_height())
+                result = shrine_loop(players, screen)
+                
+                if result == "back":
+                    current_state = GameState.PLAYING
                 
             elif result == "town":
                 current_state = GameState.TOWN
@@ -405,8 +437,8 @@ def main():
                 if result == "playing":
                     current_state = GameState.PLAYING
             elif result == "next_level":
-            # Recreate a fresh map with the new level
-                current_level = get_current_level()
+            # Recreate a fresh map with the new level /////// CHECK THIS
+                current_level = get_current_level() # ////// LOGIC BROCKEN?
                 game_map = Game_Map(floor_textures, level=current_level)
                 game_map.build_geometry()
                 current_state = GameState.PLAYING
@@ -416,7 +448,8 @@ def main():
                 current_state = GameState.MENU
             elif result == "quit":
                 current_state = GameState.QUIT
-                
+
+########################### Pause Loop #####################                
         elif current_state == GameState.PAUSED:
             set_menu_render_state(screen.get_width(), screen.get_height())
 
@@ -436,39 +469,52 @@ def main():
             elif result == "quit":
                 current_state = GameState.QUIT
 
+############################ Save Menu Loop #####################
         elif current_state == GameState.SAVE_MENU:
             set_ortho(screen.get_width(), screen.get_height())
             result = save_menu_loop(screen, players)
             if result == "back":
                 current_state = GameState.PAUSED
 
+############################ Skill Tree Loop #####################
         elif current_state == GameState.SKILL_TREE:
-            set_ortho(screen.get_width(), screen.get_height())
+            set_menu_render_state(screen.get_width(), screen.get_height())
             result = skill_tree_loop(screen)
             if result == "back":
                 current_state = GameState.PAUSED
 
+############################ Inventory Loop #####################
         elif current_state == GameState.INVENTORY:
             set_ortho(screen.get_width(), screen.get_height())
             result = inventory_loop(players, screen)
             if result == "back":
                 current_state = GameState.PAUSED
-                
-# MAIN GAME LOOP
+
+##################################################################                
+####################### MAIN GAME LOOP ###########################
 # This function is called when the game is in the PLAYING state
     
 def start_game(screen, GameState, players, game_map):
-    
+
+# Set the perspective for 3D rendering   
     set_perspective(screen.get_width(), screen.get_height())
-    render_queue = []  # 🔥 unified draw list
-    
+
+#function to check if all players are dead   
     def all_players_dead(players):
         if all(p.dead for p in players):
             print("💀 All players are dead! Returning to town...")
         
             # Clear player inventories and wallets
             for player in players:
-                player.inventory = [None] * len(player.inventory)
+                # Keep permanent items, clear others
+                new_inventory = []
+                for item in player.inventory:
+                    if item and item.get("permanent"):
+                        item["equipped"] = False  # Unequip on death
+                        new_inventory.append(item)
+                    else:
+                        new_inventory.append(None)
+                player.inventory = new_inventory
                 player.wallet = 0
                 player.health = player.max_hp  # Optional: restore full health
                 player.dead = False
@@ -480,8 +526,16 @@ def start_game(screen, GameState, players, game_map):
             # Change game state to town
             return "town"
 
+
+################################## The main game loop starts here ##################################
     running = True
+    
+# Lists for tracking
     coin_drops = []
+    health_orbs = []
+    render_queue = []  # 🔥 unified draw list
+    
+################### Main game loop #######################
     while running:
         clock = pygame.time.Clock()
         dt = clock.tick(60) / 1000  # delta time in seconds
@@ -490,16 +544,19 @@ def start_game(screen, GameState, players, game_map):
             if event.type == pygame.QUIT:
                     running = False
 
+############# Update the camera and clear the screen #############
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
         cam_x, cam_y, cam_z = update_camera(players)
         update_camera(players)
         
         glColor3f(1.0, 1.0, 1.0)
-        
+
+################ Draw the background and the game map ################        
         draw_background(cam_x, cam_z)
         
         game_map.draw(players)
-        
+
+################ Check for player deaths ################       
         result = all_players_dead(players)
         if result:
             return result
@@ -519,8 +576,9 @@ def start_game(screen, GameState, players, game_map):
                 enemies_to_process.extend([enemy for enemy in room.enemies if not (enemy.dead and enemy.pending_coin is None)])
 
             # Add miniboss if alive
-            if hasattr(room, 'miniboss') and room.miniboss and not room.miniboss.dead:
-                enemies_to_process.append(room.miniboss)
+            if hasattr(room, 'miniboss') and room.miniboss:
+                if not room.miniboss.dead or room.miniboss.pending_coin:
+                    enemies_to_process.append(room.miniboss)
 
             # Add to visible_enemies list
             visible_enemies.extend(enemies_to_process)
@@ -533,14 +591,28 @@ def start_game(screen, GameState, players, game_map):
                     default=None
                 )
 
+                # enemy targeting logic
                 if closest_player:
                     enemy.update(dt, (closest_player.x, closest_player.y, closest_player.z), game_map)
 
                 # ✅ process pending coins before removing enemy
                 if enemy.pending_coin:
-                    coin_drops.append(enemy.pending_coin)
+                    if isinstance(enemy.pending_coin, list):
+                        for coin in enemy.pending_coin:
+                            
+                            coin_drops.append(coin)
+                    else:
+                        coin_drops.append(enemy.pending_coin)
+                        
+                # process health orbs
+                if hasattr(enemy, 'pending_health_orbs') and enemy.pending_health_orbs:
+                    health_orbs.extend(enemy.pending_health_orbs)
+                    enemy.pending_health_orbs = []
                     
-                    enemy.pending_coin = None
+                # ✅ process regular enemy single orb
+                if hasattr(enemy, 'pending_health_orb') and enemy.pending_health_orb:
+                    health_orbs.append(enemy.pending_health_orb)
+                    enemy.pending_health_orb = None
 
                 # ✅ per-player collision checks
                 for player in players:
@@ -554,7 +626,7 @@ def start_game(screen, GameState, players, game_map):
                         check_demonmini_attack_arc(player, enemy)
                         check_demonmini_projectile_hits(player, enemy)
 
-            # ✅ --- cleanup dead enemies AFTER processing ---
+############### cleanup dead enemies AFTER processing ###############
             if hasattr(room, 'miniboss') and room.miniboss and room.miniboss.dead:
                 room.miniboss = None
 
@@ -584,28 +656,38 @@ def start_game(screen, GameState, players, game_map):
                             p.z = 0
                         
                         return "next_level"
+                    
+########################### shrine interaction #######################
+                if hasattr(room, 'has_shrine') and room.has_shrine:
+                    dx = player.x - room.cx
+                    dz = player.z - room.cz
+                    dist = math.sqrt(dx**2 + dz**2)
+
+                    if not player.dead and dist < 3.0 and player.joystick.get_button(0):
+                        return "shrine_menu"
             
-########################### merhent room #######################                           
+########################### merchant room interaction #######################                           
                 if hasattr(room, 'has_merchant') and room.has_merchant:
                     dx = player.x - room.cx
                     dz = player.z - room.cz
                     dist = math.sqrt(dx**2 + dz**2)
 
-                    if not player.dead and dist < 2.0 and player.joystick.get_button(0):
+                    if not player.dead and dist < 3.0 and player.joystick.get_button(0):
                         return "merchant_menu"
                     
-################ treasure room #######################                    
+####################### treasure room interaction #######################                    
                 if hasattr(room, 'treasure_opened') and room.treasure_opened == False:
                     dx = player.x - room.cx
                     dz = player.z - room.cz
                     dist = math.sqrt(dx**2 + dz**2)
+                    
                     
 
                     if not player.dead and dist < 5.0 and player.joystick.get_button(0):
                         room.open_treasure()
                         
                         
-                        # 🟢 Append coins directly to main coin_drops
+################# Append treasure coins directly to main coin_drops ######################
                         num_coins = random.randint(5, 15)
                         for _ in range(num_coins):
                             angle = random.uniform(0, 2 * math.pi)
@@ -614,7 +696,9 @@ def start_game(screen, GameState, players, game_map):
                             drop_z = room.cz + math.sin(angle) * radius
                             coin_drops.append(CoinDrop(drop_x, drop_z, value = 1))  # reusing CoinDrop for visual
 
+
                         # 🟢 Optionally spawn placeholder "item" as CoinDrop for now
+                        # This is a placeholder for actual item drops // need to add loot
                         num_items = random.randint(0, 2)
                         for _ in range(num_items):
                             angle = random.uniform(0, 2 * math.pi)
@@ -625,17 +709,23 @@ def start_game(screen, GameState, players, game_map):
                             item_drop.is_item = True  # optional flag if you want to distinguish
                             coin_drops.append(item_drop)
                             
-    ################# drawing ########################
+    ################# drawing individual huds ########################
         
         draw_health_hud(players, screen, font)
         
+    ################## Rendering Queue ######################
+    ################## eventually all objects will be drawn here ######################
+        # Sort render queue by distance from camera
         render_queue = []
         render_queue.extend(players)
         render_queue.extend(visible_enemies)
+        
+    ############### draw objects by room type ###############
         for room in game_map.rooms:
             if isinstance(room, MerchantRoom) and room.discovered:
                 room.dt = dt
                 render_queue.append(room)
+                
                 
             if hasattr(room, 'miniboss') and room.miniboss and room.discovered:
                 render_queue.append(room.miniboss)
@@ -653,6 +743,8 @@ def start_game(screen, GameState, players, game_map):
         glDepthMask(GL_TRUE)
         glDisable(GL_BLEND)
         
+############################ Draw physical rooms by discovered state ########################
+        
         for room in game_map.rooms:
             if not getattr(room, 'discovered', False):
                 continue  # 🚫 Skip rooms not yet discovered
@@ -664,12 +756,19 @@ def start_game(screen, GameState, players, game_map):
                     room.draw_treasure(dt)
                 elif room.treasure_opened == True:
                     room.draw_treasure(dt)
+                    
+            elif hasattr(room, 'has_shrine') and room.has_shrine:
+                if not getattr(room, 'discovered', False):
+                    continue
+                room.draw_shrine()
              
             elif room.has_portal:
                 if not getattr(room, 'discovered', False):
                     continue
                 room.draw_portal()
-        # 🎯 Check if player picks up any coins
+        
+        
+############################## Draw / pickup coins ##############################        
         for coin in coin_drops:
             for player in players:
                 if not player.dead:
@@ -679,9 +778,24 @@ def start_game(screen, GameState, players, game_map):
         # 🧹 Remove collected coins
         coin_drops[:] = [coin for coin in coin_drops if not coin.collected]
         
-        # 🏷️ Draw HUD
-        draw_group_hud(screen, get_current_level(), game_map.rooms, players)
         
+############################## Draw / pickup health orbs ##############################
+
+        for orb in health_orbs:
+            for player in players:
+                if not player.dead:
+                    if orb.check_pickup(player):
+                        break  # One player picks it up, stop checking
+            orb.draw()
+
+        # 🧹 Remove collected orbs
+        health_orbs[:] = [orb for orb in health_orbs if not orb.collected]
+        
+        
+################################ Draw group HUD ###############################
+        draw_group_hud(screen, get_current_level(), game_map.rooms, players)
+
+############################ flip the display ##############################       
         pygame.display.flip()
 
     pygame.quit()

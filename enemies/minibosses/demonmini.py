@@ -7,12 +7,14 @@ import time
 import math
 import random
 import math
+from coin_drop import CoinDrop
+from health_orbs import HealthOrb
 
 
 
 class DemonMini(BaseEnemy):
     def __init__(self, pos):
-        super().__init__(pos, color=(1.0, 0.3, 0.3), speed=18, health=25)  # Red-tinted, slower but tankier
+        super().__init__(pos, color=(1.0, 0.3, 0.3), speed=18, health=250)  # Red-tinted, slower but tankier
         self.size = 4.0  # Bigger size than goblin
         self.anim_timer = 0
         self.anim_speed = 0.08  # slightly faster animation
@@ -20,6 +22,8 @@ class DemonMini(BaseEnemy):
         self.facing_left = False
         self.attack_timer = 0
         self.attack_hit_applied = False
+        self.pending_coin = None # Coin drop on death
+        self.pending_health_orb = None # Health orb drop on death
 
         # Animation state
         self.is_moving = False
@@ -62,6 +66,35 @@ class DemonMini(BaseEnemy):
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
 
         return tex_id
+    
+    def drop_loot(self):
+        if self.pending_coin:
+            return  # Already assigned
+
+        total_value = random.randint(10, 20)  # 💰 Adjust this as needed
+
+        self.pending_coin = []  # List of CoinDrop objects
+
+        for _ in range(total_value):
+            angle = random.uniform(0, 2 * math.pi)
+            radius = random.uniform(1.0, 4.0)  # 🔄 Adjust spread radius here
+            drop_x = self.x + math.cos(angle) * radius
+            drop_z = self.z + math.sin(angle) * radius
+
+            coin = CoinDrop(drop_x, drop_z, value=1)
+            self.pending_coin.append(coin)
+            
+        # 💧 Health orb scatter
+        if not hasattr(self, 'pending_health_orbs'):
+            self.pending_health_orbs = []
+
+            num_orbs = random.randint(3, 5)  # adjust how many orbs
+            for _ in range(num_orbs):
+                angle = random.uniform(0, 2 * math.pi)
+                radius = random.uniform(0.5, 3.0)
+                drop_x = self.x + math.cos(angle) * radius
+                drop_z = self.z + math.sin(angle) * radius
+                self.pending_health_orbs.append(HealthOrb(drop_x, drop_z))
 
     def update_animation(self, dt):
         self.anim_timer += dt
@@ -123,11 +156,36 @@ class DemonMini(BaseEnemy):
 
         if self.knockback_timer > 0:
             self.knockback_timer -= dt
-            self.x += self.knockback_velocity[0] * dt
-            self.z += self.knockback_velocity[1] * dt
+
+            vx, vz = self.knockback_velocity
+
+            # Predict X movement
+            new_x = self.x + vx * dt
+            if not game_map.is_blocked_by_wall(new_x, self.z):
+                self.x = new_x
+            else:
+                vx = 0  # Cancel X knockback
+
+            # Predict Z movement
+            new_z = self.z + vz * dt
+            if not game_map.is_blocked_by_wall(self.x, new_z):
+                self.z = new_z
+            else:
+                vz = 0  # Cancel Z knockback
+
+            # Decay the knockback velocity
+            vx *= 0.85  # Slightly slower decay for tanky feel
+            vz *= 0.85
+            self.knockback_velocity = [vx, vz]
+
+            # Stop if nearly stationary
+            if abs(vx) < 0.01 and abs(vz) < 0.01:
+                self.knockback_timer = 0
+
             self.is_moving = False
             self.update_animation(dt)
             return
+
 
         tx, _, tz = target_pos
         dx = tx - self.x

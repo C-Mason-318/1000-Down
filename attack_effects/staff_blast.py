@@ -1,16 +1,16 @@
 import math
 import time
 from OpenGL.GL import *
-
+import random
 class StaffBlastEffect:
-    def __init__(self, x, z, angle, source, speed=6.0, lifetime=2.5, radius=1.2):
+    def __init__(self, x, z, angle, source, radius_bonus = 0.0, speed=6.0, lifetime=2.5, radius=1.2):
         self.x = x
         self.z = z
         self.y = 1.0  # fixed height for now
         self.angle = angle  # direction in radians
         self.speed = speed
         self.lifetime = lifetime
-        self.radius = radius
+        self.radius = radius + (0.4 * radius_bonus)
         self.start_time = time.time()
         self.source = source
         self.active = True
@@ -40,7 +40,12 @@ class StaffBlastEffect:
                 continue
             dist = math.sqrt((enemy.x - self.x) ** 2 + (enemy.z - self.z) ** 2)
             if dist <= self.radius:
-                enemy.take_damage(1 + int(self.source.attack),
+                base_damage = 10 + int(self.source.attack)
+                is_crit = (random.randint(1, 100) < self.source.crit_chance)
+                final_damage = base_damage * (self.source.crit_damage if is_crit else 1)
+                if is_crit:
+                    print(f"Critical hit! Damage: {final_damage}")
+                enemy.take_damage(final_damage,
                                   knockback_dir=(dx, dz),
                                   knockback_strength=10,
                                   knockback_duration=0.25)

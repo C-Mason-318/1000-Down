@@ -7,7 +7,7 @@ import math
 
 class Goblin(BaseEnemy):
     def __init__(self, pos):
-        super().__init__(pos, color=(0.2, 0.8, 1.0),speed = 12, health = 10)  # Light blue square
+        super().__init__(pos, color=(0.2, 0.8, 1.0),speed = 12, health = 100)  # Light blue square
         self.size = 3.0
         self.anim_timer = 0
         self.anim_speed = 0.1  # seconds per frame
@@ -100,11 +100,35 @@ class Goblin(BaseEnemy):
 # 🧱 1. If in knockback, move and return
         if self.knockback_timer > 0:
             self.knockback_timer -= dt
-            self.x += self.knockback_velocity[0] * dt
-            self.z += self.knockback_velocity[1] * dt
+
+            # --- Per-axis knockback movement with wall collision ---
+            vx, vz = self.knockback_velocity
+
+            new_x = self.x + vx * dt
+            if not game_map.is_blocked_by_wall(new_x, self.z):
+                self.x = new_x
+            else:
+                vx = 0  # stop X knockback
+
+            new_z = self.z + vz * dt
+            if not game_map.is_blocked_by_wall(self.x, new_z):
+                self.z = new_z
+            else:
+                vz = 0  # stop Z knockback
+
+            # Apply friction/decay
+            vx *= 0.9
+            vz *= 0.9
+
+            # Update velocity and check if we should end knockback
+            self.knockback_velocity = [vx, vz]
+            if abs(vx) < 0.01 and abs(vz) < 0.01:
+                self.knockback_timer = 0
+
             self.is_moving = False
             self.update_animation(dt)
-        
+            return  # ✅ Skip normal behavior during knockback
+
     # 💢 2. If attacking, animate but don't move
         if self.is_attacking:
             self.attack_timer += dt

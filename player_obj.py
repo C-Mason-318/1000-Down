@@ -24,22 +24,19 @@ class Player:
         self.name_input = ""  # building string
         self.color = color
         self.x, self.y, self.z = start_pos
-        self.speed = 12
         self.facing_left = False
-        self.health = 10
-        self.max_hp = 10
-        self.regen_rate = 1  # Health per 10 seconds
+        self.health = 100
+        self.max_hp = 100
         self.last_regen_time = time.time()
         self.invulnerable_timer = 0  # prevents instant repeat hits
         self.request_pause = False
         self.slashes = []  # List to hold slash effects
-        self.attack_cooldown = 0.5  # seconds
+        self.attack_cooldown = 1.8  # seconds
         self.last_attack_time = 0
         self.locked_facing_left = None
         self.wallet = 0
         self.inventory = [None] * 20  # or however many slots you want
         self.selected_slot = 0
-        self.attack = 0
         self.dead = False
         self.knockback_timer = 0
         self.knockback_duration = 0.3  # seconds
@@ -50,6 +47,16 @@ class Player:
         self.roll_frame_count = 10
         self.roll_anim_timer = 0
         self.roll_anim_speed = 0.04  # seconds per frame
+        
+        # buff specific aspects
+        self.range_bonus = 0 # Range of attack
+        self.attack = 0 # Attack damage buff
+        self.speed = 12 # Movement speed
+        self.armor = 0 # Armor value
+        self.crit_chance = 5 # Critical hit chance in integer percentage
+        self.crit_damage = 2 # Critical damage multiplier
+        self.attack_speed_bonus = 0.0 # Attack speed bonus
+        self.regen_rate = 0  # Health per 10 seconds
         
         # textures for headwear
         self.headwear_idle_texture = {}
@@ -74,6 +81,25 @@ class Player:
         "daggers": DaggersSlashEffect,
         "bow": BowShotEffect,
         "staff": StaffBlastEffect
+        }
+        
+        # Map animation times to weapon type
+        self.weapon_attack_durations = {
+        "sword": 0.4,
+        "axe": 0.5,
+        "daggers": 0.25,
+        "bow": 0.5,
+        "staff": 0.45
+        }
+        
+        ################################### WORK ON THIS NEXT ####################################
+        # Base cooldowns per weapon type (in seconds)
+        self.weapon_base_cooldowns = {
+            "sword": 1.8,
+            "axe": 2.0,
+            "daggers": 1.6,
+            "bow": 1.8,
+            "staff": 2.0
         }
         
         ## Rolling attributes
@@ -123,9 +149,7 @@ class Player:
         default_roll_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\Monkey_roll.png"
         swapped_roll = swap_color(default_roll_image, original_color=(210, 117, 218), new_color=color)
         self.roll_texture = self.load_texture(swapped_roll)
-        
-        
-        
+
         
         # Animation for attack
         self.weapon_attack_animations = {
@@ -252,7 +276,7 @@ class Player:
             self.exploding = True
             self.explode_frame = 0
             
-            # ✅ Reset all textures to None
+            # ✅ Reset all textures to None /// needs work
             self.headwear_idle_texture = {}
             self.headwear_attack_texture = {}
             self.headwear_roll_texture = {}
@@ -322,9 +346,24 @@ class Player:
             self.request_pause = True
         
         current_time = time.time()
+
+
+###################### Handle attack input #######################
         
         if self.joystick.get_button(2) and not self.is_attacking and not self.dead:
             if current_time - self.last_attack_time >= self.attack_cooldown:
+                # 🆕 Update cooldown based on equipped weapon and attack speed bonus
+                equipped = next(
+                    (item for item in self.inventory
+                    if item and item.get("equipped") and item.get("type") in self.weapon_base_cooldowns),
+                    None
+                )
+                if equipped:
+                    weapon_type = equipped.get("type")
+                    base_cd = self.weapon_base_cooldowns.get(weapon_type, 0.2)
+                    self.attack_cooldown = base_cd * max(0.1, (1.0 - self.attack_speed_bonus))  # bonus of 0.2 → 80% cooldown
+                    self.attack_anim_duration = self.weapon_attack_durations.get(weapon_type, 0.3)
+                    #self.attack_speed = self.attack_anim_duration / self.attack_frame_count
                 self.is_attacking = True
                 self.attack_frame = 0
                 self.attack_timer = 0
@@ -359,7 +398,7 @@ class Player:
                     angle = math.atan2(dir_z, dir_x)
 
                 effect_class = self.weapon_effect_classes.get(weapon_type, SwordSlashEffect)
-                self.slashes.append(effect_class(self.x, self.z, angle, self))
+                self.slashes.append(effect_class(self.x, self.z, angle, self, radius_bonus=self.range_bonus))
 
             
         self.slashes = [s for s in self.slashes if s.update(dt, enemies)]
@@ -375,6 +414,7 @@ class Player:
                 if self.attack_frame >= self.attack_frame_count:
                     self.is_attacking = False  # Done attacking
                     self.locked_facing_left = None
+                    
 
 
         if not game_map.is_blocked_by_wall(new_x, new_z):
@@ -408,7 +448,7 @@ class Player:
             return
         if self.invulnerable_timer > 0:
             return
-        self.health -= damage
+        self.health -= (damage - self.armor)
         self.invulnerable_timer = 0.2
         if self.health <= 0:
             self.health = 0

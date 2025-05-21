@@ -1,59 +1,70 @@
-# skilltree.py
 import pygame
 from OpenGL.GL import *
+from utils import load_texture_from_image, draw_texture_quad, resize_image_to_screen_size
 
-def clear_screen():
-    glClearColor(0.1, 0.1, 0.2, 1.0)  # A deep bluish background
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
-
-def render_text(x, y, surface):
-    surface = pygame.transform.flip(surface, False, True)
-    texture_data = pygame.image.tostring(surface, "RGBA", True)
-    width, height = surface.get_size()
-
-    texture_id = glGenTextures(1)
-    glBindTexture(GL_TEXTURE_2D, int(texture_id))
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
-                 GL_RGBA, GL_UNSIGNED_BYTE, texture_data)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-
-    glEnable(GL_TEXTURE_2D)
-    glColor4f(1, 1, 1, 1)
-    glBegin(GL_QUADS)
-    glTexCoord2f(0, 0); glVertex2f(x, y)
-    glTexCoord2f(1, 0); glVertex2f(x + width, y)
-    glTexCoord2f(1, 1); glVertex2f(x + width, y + height)
-    glTexCoord2f(0, 1); glVertex2f(x, y + height)
-    glEnd()
-    glDisable(GL_TEXTURE_2D)
-
-    glDeleteTextures(int(texture_id))
 
 def skill_tree_loop(screen):
-    font = pygame.font.SysFont("arial", 40)
     clock = pygame.time.Clock()
+    screen_width, screen_height = screen.get_size()
+    print(f"Screen size for the skill menu: {screen_width}x{screen_height}")
 
-    message = "Skill Tree (press B or ESC to return)"
-    text_surface = font.render(message, True, (100, 255, 100))
+    if not pygame.joystick.get_init():
+        pygame.joystick.init()
 
-    BUTTON_B = 1
-    BUTTON_START = 7
+    if pygame.joystick.get_count() > 0:
+        joy = pygame.joystick.Joystick(0)
+        joy.init()
+        print(f"🎮 Controller detected: {joy.get_name()}")
+    else:
+        joy = None
+        print("⚠️ No controller detected!")
 
-    screen_w, screen_h = screen.get_size()
+    # Load PNG layer textures (replace with actual paths)
+    layer_textures = [
+        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\Tree_background.png"),
+        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\center_node.png"),
+        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\path1_N1.png"),
+        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\path1_N2.png"),
+        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\path1_N3.png"),
+        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\path1_N4.png"),
+        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\path1_N5.png"),
+        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\path1_N6.png"),
+        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\path1_N7.png"),
+        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\path1_N8.png")
+    ]
 
-    while True:
-        clear_screen()
-        render_text(100, 100, text_surface)
+    layer_index = 0
+    running = True
+
+    while running:
+        
+        
+        glClearColor(0.0, 0.0, 0.0, 1.0)  # Light green background
+        glClear(GL_COLOR_BUFFER_BIT)
+        
+        glPushMatrix()
+        glTranslatef(50, 0, 0)
+
+        for i in range(min(layer_index, len(layer_textures))):
+            draw_texture_quad(layer_textures[i], 0, 0, screen_width, screen_height)
+            
+        glPopMatrix()
         pygame.display.flip()
 
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return "quit"
-            elif event.type == pygame.JOYBUTTONDOWN:
-                if event.button == BUTTON_B or event.button == BUTTON_START:
+
+            if event.type == pygame.JOYBUTTONDOWN:
+                if event.button == 0:  # A
+                    layer_index += 1
+                elif event.button == 1 or event.button == 7:  # B or Start
                     return "back"
+
             elif event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE or event.key == pygame.K_RETURN:
+                if event.key == pygame.K_SPACE:
+                    layer_index += 1
+                elif event.key == pygame.K_ESCAPE or event.key == pygame.K_RETURN:
                     return "back"
 
         clock.tick(60)

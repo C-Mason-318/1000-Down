@@ -10,6 +10,24 @@ class TreasureRoom(Room):
         self.type = "treasure"
         self.treasure_opened = False  # Logic flag for later
         self.sprite_texture = self.load_treasure_sprite()
+        self.glow_texture = self.load_glow_sprite()
+        
+    def load_glow_sprite(self):
+        path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\treasure-2.png"
+        if not os.path.exists(path):
+            return 0
+
+        img = Image.open(path).transpose(Image.FLIP_TOP_BOTTOM)
+        img_data = img.convert("RGBA").tobytes()
+        width, height = img.size
+
+        tex_id = glGenTextures(1)
+        glBindTexture(GL_TEXTURE_2D, int(tex_id))
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, img_data)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+
+        return tex_id
         
     def load_treasure_sprite(self):
         path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\treasure-1.png"
@@ -36,14 +54,20 @@ class TreasureRoom(Room):
         print("treasure opened!")
 
     def draw_treasure(self, dt):
-        if not self.sprite_texture:
+        texture = self.glow_texture if self.treasure_opened else self.sprite_texture
+        if not texture:
             return
 
         glPushAttrib(GL_ALL_ATTRIB_BITS)
         glPushMatrix()
+        
+        # Enable depth test and blending for alpha
+        glEnable(GL_DEPTH_TEST)
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
         glEnable(GL_TEXTURE_2D)
-        glBindTexture(GL_TEXTURE_2D, self.sprite_texture)
+        glBindTexture(GL_TEXTURE_2D, texture)
         glColor4f(1.0, 1.0, 1.0, 1.0)
 
         size = 2.0
@@ -58,8 +82,11 @@ class TreasureRoom(Room):
 
         glBindTexture(GL_TEXTURE_2D, 0)
         glDisable(GL_TEXTURE_2D)
+        
+        # Clean up
+        glBindTexture(GL_TEXTURE_2D, 0)
+        glDisable(GL_TEXTURE_2D)
+        glDisable(GL_BLEND)
 
         glPopMatrix()
         glPopAttrib()
-
-        

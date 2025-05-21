@@ -3,9 +3,11 @@ import math
 from enemies.enemyutils import load_sprite_sheet
 from coin_drop import CoinDrop
 import random
+from health_orbs import HealthOrb
+
 
 class BaseEnemy:
-    def __init__(self, pos=(0, 1, 0), color=(1.0, 0.2, 0.2), speed=6, health=3, texture_path=None, frame_count=6, frame_duration=0.2, size=1.5):
+    def __init__(self, pos=(0, 1, 0), color=(1.0, 0.2, 0.2), speed=6, health=30, texture_path=None, frame_count=6, frame_duration=0.2, size=1.5):
         self.x, self.y, self.z = pos
         self.vx = 0
         self.vz = 0
@@ -13,12 +15,14 @@ class BaseEnemy:
         self.speed = speed
         self.health = health
         self.knockback_timer = 0
-        self.knockback_velocity = (0, 0)
+        self.knockback_velocity = [0.0, 0.0]
+        self.knockback_decay = 0.9
         self.dead = False
         self.aggro = False
         aggro_start_range = 10
         aggro_end_range = 30
         self.pending_coin = None
+        self.pending_health_orb = None
 
         self.size = size
         self.frame_count = frame_count
@@ -63,7 +67,7 @@ class BaseEnemy:
             # Pick closest door
             closest_door = min(current_room.doors, key=lambda d: math.hypot(player_pos[0]-d[0], player_pos[2]-d[1]))
             self.target_door = closest_door
-            self.following_door_timer = 2.0  # Start the 2-second navigation window
+            self.following_door_timer = 0.4  # Start the 2-second navigation window
 
     def update(self, dt, target_pos, game_map):
         self.frame_timer += dt
@@ -73,9 +77,27 @@ class BaseEnemy:
 
         if self.knockback_timer > 0:
             self.knockback_timer -= dt
-            self.x += self.knockback_velocity[0] * dt
-            self.z += self.knockback_velocity[1] * dt
-            return
+
+            new_x = self.x + self.knockback_velocity[0] * dt
+            new_z = self.z + self.knockback_velocity[1] * dt
+
+            if not game_map.is_blocked_by_wall(new_x, new_z):
+                self.x = new_x
+                self.z = new_z
+            else:
+                if not game_map.is_blocked_by_wall(self.x + self.knockback_velocity[0] * dt, self.z):
+                    self.x += self.knockback_velocity[0] * dt
+                elif not game_map.is_blocked_by_wall(self.x, self.z + self.knockback_velocity[1] * dt):
+                    self.z += self.knockback_velocity[1] * dt
+                else:
+                    self.knockback_velocity = [0.0, 0.0]
+                    self.knockback_timer = 0
+
+            # Apply friction
+            self.knockback_velocity[0] *= self.knockback_decay
+            self.knockback_velocity[1] *= self.knockback_decay
+
+            return  # Skip other logic during knockback
 
         tx, _, tz = target_pos
         dx = tx - self.x
@@ -102,21 +124,35 @@ class BaseEnemy:
             
             
     def take_damage(self, amount, knockback_dir=(0, 0), knockback_strength=5, knockback_duration=0.2, coin_drops=None):
-        """Apply damage and knockback to this enemy, drop coins if dead."""
         self.health -= amount
         if self.health <= 0:
             self.dead = True
-            self.pending_coin = CoinDrop(self.x, self.z, value=1)
+            self.drop_loot()
 
-        # Apply knockback
+        # Set knockback state (but don't handle movement here)
         dx, dz = knockback_dir
-        self.knockback_velocity = (dx * knockback_strength, dz * knockback_strength)
+        self.knockback_velocity = [dx * knockback_strength, dz * knockback_strength]
         self.knockback_timer = knockback_duration
         
+    def drop_loot(self):
+        """Drop coins and potentially a health orb when the enemy dies."""
+
+        # 💰 Drop 1 coin at center
+        if self.pending_coin is None:
+            self.pending_coin = CoinDrop(self.x, self.z, 1)
+
+        # 💧 10% chance to drop a health orb, slightly offset from coin
+        if self.pending_health_orb is None:
+            if random.randint(1, 100) <= 20:
+                angle = random.uniform(0, 2 * math.pi)
+                radius = random.uniform(0.3, 1.0)
+                offset_x = math.cos(angle) * radius
+                offset_z = math.sin(angle) * radius
+                self.pending_health_orb = HealthOrb(self.x + offset_x, self.z + offset_z)
         
 
     def knockback(self, dx, dz, strength=5, duration=0.2):
-        print("knockback applied!")
+        
         self.knockback_velocity = (dx * strength, dz * strength)
         self.knockback_timer = duration
 

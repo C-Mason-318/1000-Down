@@ -79,9 +79,35 @@ class Bat(BaseEnemy):
         # Handle knockback
         if self.knockback_timer > 0:
             self.knockback_timer -= dt
-            self.x += self.knockback_velocity[0] * dt
-            self.z += self.knockback_velocity[1] * dt
-            return
+
+            vx, vz = self.knockback_velocity
+
+            # Attempt X movement
+            new_x = self.x + vx * dt
+            if not game_map.is_blocked_by_wall(new_x, self.z):
+                self.x = new_x
+            else:
+                vx = 0  # stop X knockback
+
+            # Attempt Z movement
+            new_z = self.z + vz * dt
+            if not game_map.is_blocked_by_wall(self.x, new_z):
+                self.z = new_z
+            else:
+                vz = 0  # stop Z knockback
+
+            # Apply decay/friction
+            vx *= 0.9
+            vz *= 0.9
+
+            self.knockback_velocity = [vx, vz]
+
+            # Stop knockback if velocity is almost gone
+            if abs(vx) < 0.01 and abs(vz) < 0.01:
+                self.knockback_timer = 0
+
+            return  # Skip rest of update during knockback
+
 
         # Hover motion
         self.y = 1.5 + math.sin(time.time() * 5) * 0.2

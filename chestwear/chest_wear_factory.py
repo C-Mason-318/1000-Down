@@ -78,9 +78,10 @@ def generate_chestwear(level=1, buff=None, color=None, equipped=False, chestwear
         "subtype": chestwear_type,
         "rank": level,
         "buff": buff,
-        "description": f"[{buff['name']}]",
-        "cost": 10 * level,
+        "description": f"[{buff['name']}] (-${15 * level})",
+        "cost": 15 * level,
         "equipped": False,
+        "permanent": False, 
         "icon": icon_texture,
         "textures": loaded_textures  # ✅ return all preloaded textures
     }

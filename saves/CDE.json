@@ -1,0 +1,38 @@
+{
+    "name": "CDE",
+    "wallet": 500,
+    "health": 100,
+    "max_hp": 100,
+    "color": [
+        255,
+        153,
+        0
+    ],
+    "position": [
+        4.760532104492185,
+        1,
+        0.39159777832031056
+    ],
+    "inventory": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+    ]
+}

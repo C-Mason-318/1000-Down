@@ -59,6 +59,8 @@ def draw_player_inventory(player, screen, section_x, section_y, section_width, s
             glColor3f(0.2, 1.0, 0.2)
         elif is_selected:
             glColor3f(1.0, 1.0, 0.3)
+        elif item and item.get("permanent"):
+            glColor3f(0.9, 0.0, 0.5)  # purple
         else:
             glColor3f(0.4, 0.4, 0.4)
 

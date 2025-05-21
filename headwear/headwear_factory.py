@@ -126,9 +126,10 @@ def generate_headwear(level=1, buff=None, color=None, equipped=False, headwear_t
         "subtype": headwear_type,
         "rank": level,
         "buff": buff,
-        "description": f"[{buff['name']}]",
+        "description": f"[{buff['name']}] (-${10 * level})",
         "cost": 10 * level,
         "equipped": False,
+        "permanent": False,
         "icon": icon_texture,
         "textures": loaded_textures  # ✅ return all preloaded textures
     }

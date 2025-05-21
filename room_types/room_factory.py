@@ -17,8 +17,8 @@ class RoomFactory:
     def reset_flags():
         RoomFactory.merchant_spawned = False
         RoomFactory.shrine_spawned = False
-        TreasureRoom.treasure_spawned = False
-        MiniBossRoom.miniboss_spawned = False
+        RoomFactory.treasure_spawned = False
+        RoomFactory.miniboss_spawned = False
         
     # determine if a room is a merchant, shrine, or treasure room
     # Merchant and shrine rooms are spawned only once in the game
@@ -38,12 +38,11 @@ class RoomFactory:
             RoomFactory.shrine_spawned = True
             return ShrineRoom(width, height, floor_textures, center)
 
-        if not RoomFactory.treasure_spawned and random.random() < 0.4:
+        if random.random() < 0.5 and not RoomFactory.treasure_spawned:
             RoomFactory.treasure_spawned = True 
             return TreasureRoom(width, height, floor_textures, center)
         
-        if random.random() < 0.9:
-            print("MiniBoss spawned")
+        if random.random() < 0.7 and not RoomFactory.miniboss_spawned:
             RoomFactory.miniboss_spawned = True
             
             return MiniBossRoom(width, height, floor_textures, center, level)

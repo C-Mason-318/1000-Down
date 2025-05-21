@@ -7,80 +7,57 @@ class ShrineRoom(Room):
         super().__init__(width, height, floor_textures, center)
         self.type = "shrine"
         self.has_shrine = True  # Logic flag for interaction/FX
+        self.shrine_texture = self.load_shrine_sprite()
+        
+    def load_shrine_sprite(self):
+        from PIL import Image
+        import os
 
-    def build_geometry(self, game_map):
-        super().build_geometry(game_map)  # Keep base walls/floor
-        if self.has_shrine:
-            glColor3f(0.4, 0.9, 1.0)  # Cyan glow base
+        path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\Shrine_image.png"
+        if not os.path.exists(path):
+            print(f"Shrine texture not found at {path}")
+            return 0
+
+        img = Image.open(path).transpose(Image.FLIP_TOP_BOTTOM)
+        img_data = img.convert("RGBA").tobytes()
+        width, height = img.size
+
+        tex_id = glGenTextures(1)
+        glBindTexture(GL_TEXTURE_2D, int(tex_id))
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, img_data)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+
+        return tex_id
+
+    def draw_shrine(self):
+        
+        if self.has_shrine and self.shrine_texture:
+            glPushAttrib(GL_ALL_ATTRIB_BITS)
+            glPushMatrix()
+
+            glEnable(GL_DEPTH_TEST)
+            glEnable(GL_BLEND)
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+            glEnable(GL_TEXTURE_2D)
+            glBindTexture(GL_TEXTURE_2D, self.shrine_texture)
+
+            glColor4f(1.0, 1.0, 1.0, 1.0)  # Full alpha
+
+            size = 2.0
+            x, z = self.cx, self.cz
+
             glBegin(GL_QUADS)
-            glVertex3f(self.cx - 0.5, -0.9, self.cz - 0.5)
-            glVertex3f(self.cx + 0.5, -0.9, self.cz - 0.5)
-            glVertex3f(self.cx + 0.5, -0.9, self.cz + 0.5)
-            glVertex3f(self.cx - 0.5, -0.9, self.cz + 0.5)
+            glTexCoord2f(0.0, 0.0); glVertex3f(x - size, 0.1, z - size)
+            glTexCoord2f(1.0, 0.0); glVertex3f(x + size, 0.1, z - size)
+            glTexCoord2f(1.0, 1.0); glVertex3f(x + size, 3.5, z - size)
+            glTexCoord2f(0.0, 1.0); glVertex3f(x - size, 3.5, z - size)
             glEnd()
 
-            # Shrine pillar
-            glColor3f(0.7, 1.0, 1.0)
-            glBegin(GL_QUADS)
-            height = 2
-            size = 0.4
-            glVertex3f(self.cx - size, -0.9, self.cz - size)
-            glVertex3f(self.cx + size, -0.9, self.cz - size)
-            glVertex3f(self.cx + size, height, self.cz - size)
-            glVertex3f(self.cx - size, height, self.cz - size)
+            glBindTexture(GL_TEXTURE_2D, 0)
+            glDisable(GL_TEXTURE_2D)
+            glDisable(GL_BLEND)
 
-            glVertex3f(self.cx - size, -0.9, self.cz + size)
-            glVertex3f(self.cx + size, -0.9, self.cz + size)
-            glVertex3f(self.cx + size, height, self.cz + size)
-            glVertex3f(self.cx - size, height, self.cz + size)
-
-            glVertex3f(self.cx - size, -0.9, self.cz - size)
-            glVertex3f(self.cx - size, -0.9, self.cz + size)
-            glVertex3f(self.cx - size, height, self.cz + size)
-            glVertex3f(self.cx - size, height, self.cz - size)
-
-            glVertex3f(self.cx + size, -0.9, self.cz - size)
-            glVertex3f(self.cx + size, -0.9, self.cz + size)
-            glVertex3f(self.cx + size, height, self.cz + size)
-            glVertex3f(self.cx + size, height, self.cz - size)
-            glEnd()
-
-    def draw(self):
-        super().draw()
-        print("Drawing Shrine Room")
-
-        if self.has_shrine:
-            glColor3f(0.4, 0.9, 1.0)  # Cyan glow base
-            glBegin(GL_QUADS)
-            glVertex3f(self.cx - 0.5, -0.9, self.cz - 0.5)
-            glVertex3f(self.cx + 0.5, -0.9, self.cz - 0.5)
-            glVertex3f(self.cx + 0.5, -0.9, self.cz + 0.5)
-            glVertex3f(self.cx - 0.5, -0.9, self.cz + 0.5)
-            glEnd()
-
-            # Shrine pillar
-            glColor3f(0.7, 1.0, 1.0)
-            glBegin(GL_QUADS)
-            height = 2
-            size = 0.4
-            glVertex3f(self.cx - size, -0.9, self.cz - size)
-            glVertex3f(self.cx + size, -0.9, self.cz - size)
-            glVertex3f(self.cx + size, height, self.cz - size)
-            glVertex3f(self.cx - size, height, self.cz - size)
-
-            glVertex3f(self.cx - size, -0.9, self.cz + size)
-            glVertex3f(self.cx + size, -0.9, self.cz + size)
-            glVertex3f(self.cx + size, height, self.cz + size)
-            glVertex3f(self.cx - size, height, self.cz + size)
-
-            glVertex3f(self.cx - size, -0.9, self.cz - size)
-            glVertex3f(self.cx - size, -0.9, self.cz + size)
-            glVertex3f(self.cx - size, height, self.cz + size)
-            glVertex3f(self.cx - size, height, self.cz - size)
-
-            glVertex3f(self.cx + size, -0.9, self.cz - size)
-            glVertex3f(self.cx + size, -0.9, self.cz + size)
-            glVertex3f(self.cx + size, height, self.cz + size)
-            glVertex3f(self.cx + size, height, self.cz - size)
-            glEnd()
+            glPopMatrix()
+            glPopAttrib()
 

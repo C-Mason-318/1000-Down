@@ -1,15 +1,16 @@
 import math
 import time
 from OpenGL.GL import *
+import random
 
 class BowShotEffect:
-    def __init__(self, x, z, angle, source, speed=20.0, lifetime=2.0):
+    def __init__(self, x, z, angle, source, radius_bonus = 0.0, speed=10.0, lifetime=1.0):
         self.x = x
         self.z = z
         self.y = 1.0  # Fixed vertical height for the arrow
         self.angle = angle  # direction in radians
         self.speed = speed
-        self.lifetime = lifetime
+        self.lifetime = lifetime + radius_bonus
         self.start_time = time.time()
         self.active = True
         self.source = source
@@ -43,7 +44,14 @@ class BowShotEffect:
 
             dist = math.sqrt((enemy.x - self.x)**2 + (enemy.z - self.z)**2)
             if dist < 1.0:  # Hitbox radius
-                enemy.take_damage(1 + int(self.source.attack),
+                # 🧠 Crit logic
+                base_damage = 10 + int(self.source.attack)
+                is_crit = (random.randint(1, 100) < self.source.crit_chance)
+                final_damage = base_damage * (self.source.crit_damage if is_crit else 1)
+
+                if is_crit:
+                    print(f"Critical hit! Damage: {final_damage}")
+                enemy.take_damage(final_damage,
                                   knockback_dir=(dx, dz),
                                   knockback_strength=8,
                                   knockback_duration=0.25)

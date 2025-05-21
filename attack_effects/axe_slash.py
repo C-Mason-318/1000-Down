@@ -1,12 +1,13 @@
 import time
 import math
 from OpenGL.GL import *
+import random
 
 class AxeSlashEffect:
-    def __init__(self, x, z, direction, source, radius=3.0, lifetime=0.2):
+    def __init__(self, x, z, direction, source, radius=3.0, radius_bonus = 0.0, lifetime=0.2):
         self.x = x
         self.z = z
-        self.radius = radius
+        self.radius = radius + radius_bonus
         self.source = source
         self.lifetime = lifetime
         self.start_time = time.time()
@@ -26,13 +27,22 @@ class AxeSlashEffect:
             dist = math.sqrt(dx**2 + dz**2)
 
             if dist <= self.radius:
-                enemy.take_damage(2 + int(self.source.attack),  # Stronger hit
-                                  knockback_dir=(dx, dz),
-                                  knockback_strength=12,
-                                  knockback_duration=0.25)
-                print("knockback!")
-                self.hit_enemies.add(enemy)
+                # 🧠 Crit logic
+                base_damage = 10 + int(self.source.attack)
+                is_crit = (random.randint(1, 100) < self.source.crit_chance)
+                final_damage = base_damage * (self.source.crit_damage if is_crit else 1)
 
+                if is_crit:
+                    print(f"Critical hit! Damage: {final_damage}")
+
+                enemy.take_damage(
+                    final_damage,
+                    knockback_dir=(dx, dz),
+                    knockback_strength=12,
+                    knockback_duration=0.25
+                )
+
+                self.hit_enemies.add(enemy)
         return True
 
     def draw(self):

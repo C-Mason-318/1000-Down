@@ -26,7 +26,7 @@ def check_demonmini_attack_arc(player, demonmini, radius=7.0, angle_range=math.p
                                  math.cos(angle_to_player - facing_angle)))
 
     if delta_angle <= angle_range / 2 and player.invulnerable_timer <= 0:
-        player.take_damage(5, source_pos=(demonmini.x, demonmini.y, demonmini.z))  # 💥 higher damage
+        player.take_damage(50, source_pos=(demonmini.x, demonmini.y, demonmini.z))  # 💥 higher damage
         demonmini.attack_hit_applied = True
 
 def check_player_enemy_collision(player, enemy):
@@ -35,7 +35,7 @@ def check_player_enemy_collision(player, enemy):
     dist = math.sqrt(dx**2 + dz**2)
 
     if dist < 1.5 and player.invulnerable_timer <= 0:
-        player.take_damage(1, source_pos=(enemy.x, enemy.y, enemy.z))
+        player.take_damage(10, source_pos=(enemy.x, enemy.y, enemy.z))
 
 
 def check_goblin_attack_arc(player, goblin, radius=6.0, angle_range=math.pi / 2):
@@ -56,7 +56,7 @@ def check_goblin_attack_arc(player, goblin, radius=6.0, angle_range=math.pi / 2)
                                  math.cos(angle_to_player - facing_angle)))
 
     if delta_angle <= angle_range / 2 and player.invulnerable_timer <= 0:
-        player.take_damage(3, source_pos=(goblin.x, goblin.y, goblin.z))
+        player.take_damage(30, source_pos=(goblin.x, goblin.y, goblin.z))
         goblin.attack_hit_applied = True
         goblin.attack_timer = 0.0
         
@@ -68,7 +68,7 @@ def check_bat_projectiles(player, bat):
         dz = proj.z - player.z
         dist = math.sqrt(dx ** 2 + dz ** 2)
         if dist < 1.0 and player.invulnerable_timer <= 0:
-            player.take_damage(1, source_pos=(bat.x, bat.y, bat.z))
+            player.take_damage(15, source_pos=(bat.x, bat.y, bat.z))
             proj.active = False
             
 def check_demonmini_projectile_hits(player, demonmini):
@@ -79,6 +79,6 @@ def check_demonmini_projectile_hits(player, demonmini):
 
         if dist < 1.5 and player.invulnerable_timer <= 0:
             print("🎯 DemonMini projectile hit!")
-            player.take_damage(3, source_pos=(proj["x"], 0.5, proj["z"]))  # or use demonmini.y
+            player.take_damage(35, source_pos=(proj["x"], 0.5, proj["z"]))  # or use demonmini.y
             demonmini.projectiles.remove(proj)
             break  # Avoid multiple hits per frame
