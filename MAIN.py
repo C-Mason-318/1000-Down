@@ -27,6 +27,11 @@ from textures import load_floor_textures
 
 # Importing the game objects
 from room_types.merchant_room import MerchantRoom
+from room_types.shrine_room import ShrineRoom
+from room_types.miniboss_room import MiniBossRoom
+from room_types.enemy_room import EnemyRoom
+from room_types.skill_tree_room import SkillTreeRoom
+
 
 # Enemy imports
 from enemies.enemies_teir1.goblin import Goblin
@@ -51,6 +56,10 @@ from collision import check_bat_projectiles
 from collision import check_demonmini_attack_arc, check_demonmini_projectile_hits
 
 # Importing the music and sound effects
+from sound_manager import load_sound_bank, play_music, play_sound, play_random_music_playlist, handle_music_event
+from skill_tree_data import preload_skill_textures
+
+# Initialize the mixer for python
 pygame.mixer.init()
 
 
@@ -77,11 +86,6 @@ def load_background_texture(path):
 
     return tex_id
 
-# functions for music
-def play_music(track_path):
-    pygame.mixer.music.stop()
-    pygame.mixer.music.load(track_path)
-    pygame.mixer.music.play(-1)  # -1 means loop forever
 
 # function to initialize the display for the game
 def init_display():
@@ -243,6 +247,9 @@ def draw_health_hud(players, screen, font):
     
     coin_image = pygame.image.load(r"C:\Users\dream\OneDrive\Desktop\1000 Down\money.png").convert_alpha()
     coin_image = pygame.transform.scale(coin_image, (24, 24))
+    
+    exp_image = pygame.image.load(r"C:\Users\dream\OneDrive\Desktop\1000 Down\exp_orb.png").convert_alpha()
+    exp_image = pygame.transform.scale(exp_image, (24, 24))
 
     bar_width = screen_width // 6
     bar_height = screen_height // 30
@@ -321,6 +328,21 @@ def draw_health_hud(players, screen, font):
         # Draw wallet amount
         glRasterPos2f(wallet_x, wallet_y + 4)
         glDrawPixels(wallet_surf.get_width(), wallet_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, wallet_tex)
+        
+        # EXP amount (purple)
+        exp_font = pygame.font.SysFont(None, 24)
+        exp_surf = exp_font.render(f"{player.exp}", True, (204, 102, 255))  # light purple
+        exp_tex = pygame.image.tostring(exp_surf, "RGBA", True)
+
+        exp_tex_icon = pygame.image.tostring(exp_image, "RGBA", True)
+        exp_x = wallet_x
+        exp_y = wallet_y + 28  # stacked below coin
+
+        glRasterPos2f(exp_x - 28, exp_y)
+        glDrawPixels(24, 24, GL_RGBA, GL_UNSIGNED_BYTE, exp_tex_icon)
+
+        glRasterPos2f(exp_x, exp_y + 4)
+        glDrawPixels(exp_surf.get_width(), exp_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, exp_tex)
 
 
     glEnable(GL_DEPTH_TEST)
@@ -335,9 +357,13 @@ def draw_health_hud(players, screen, font):
 def main():
     
     # set the initial state of the game
+    # preload assets
     pygame.init()
+    pygame.mixer.pre_init(44100, -16, 2, 2048)
     pygame.joystick.init()
     screen = init_display()
+    preload_skill_textures()
+    load_sound_bank()
     global background_texture_id
     background_texture_id = load_background_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\level_1 background.png")
     
@@ -366,7 +392,7 @@ def main():
     while current_state != GameState.QUIT:
         if current_state == GameState.MENU:
             players = []  # Reset players for new game
-            play_music(r"C:\Users\dream\OneDrive\Desktop\1000 Down\music\Tuesday Is Bluesday mp3.ogg")
+            play_music("Sweet-Solstice-Dream")
             set_menu_render_state(screen.get_width(), screen.get_height())
             result = menu_loop(screen)
             if result == "start":
@@ -388,6 +414,7 @@ def main():
 ######################## Town Loop #####################                
         elif current_state == GameState.TOWN:
             set_perspective(screen.get_width(), screen.get_height())
+            play_random_music_playlist(loop=True)
             result = town_loop(screen, players)
             if result == "enter_dungeon":
                 current_state = GameState.SETUP_GAME
@@ -413,9 +440,9 @@ def main():
 ########################## Playing Loop #####################
 ######################## This is the main game loop where the game will run #####################
         elif current_state == GameState.PLAYING:
-            play_music(r"C:\Users\dream\OneDrive\Desktop\1000 Down\music\dont keep me in the dark.ogg")
             result = start_game(screen, GameState, players, game_map)
-            if result == "pause":
+            if isinstance(result, tuple) and result[0] == "pause":
+                paused_by_player = result[1]
                 current_state = GameState.PAUSED
                 
             elif result == "shrine_menu":
@@ -428,6 +455,15 @@ def main():
                 
             elif result == "town":
                 current_state = GameState.TOWN
+                
+            elif isinstance(result, tuple) and result[0] == "skill_tree":
+                selected_player_tree = result[1]
+                # Show skill tree menu
+                set_ortho(screen.get_width(), screen.get_height())
+                result = skill_tree_loop(screen, selected_player_tree, readonly = False)
+                
+                if result == "back":
+                    current_state = GameState.PLAYING
                 
             elif result == "merchant_menu":
                 # Show merchant menu
@@ -446,6 +482,7 @@ def main():
                 # Revert to 2D menu screen
                 set_ortho(screen.get_width(), screen.get_height())
                 current_state = GameState.MENU
+                
             elif result == "quit":
                 current_state = GameState.QUIT
 
@@ -454,7 +491,7 @@ def main():
             set_menu_render_state(screen.get_width(), screen.get_height())
 
             set_ortho(screen.get_width(), screen.get_height())
-            result = pause_screen_loop(screen)
+            result = pause_screen_loop(screen, controller_index=paused_by_player.joystick)
             if result == "resume":
                 current_state = GameState.PLAYING    
             elif result == "inventory":
@@ -463,6 +500,7 @@ def main():
                 current_state = GameState.SAVE_MENU
             elif result == "skill_tree":
                 current_state = GameState.SKILL_TREE
+                selected_player = paused_by_player
             elif result == "menu":
                 set_ortho(screen.get_width(), screen.get_height())
                 current_state = GameState.MENU
@@ -479,7 +517,7 @@ def main():
 ############################ Skill Tree Loop #####################
         elif current_state == GameState.SKILL_TREE:
             set_menu_render_state(screen.get_width(), screen.get_height())
-            result = skill_tree_loop(screen)
+            result = skill_tree_loop(screen, selected_player, readonly = True)
             if result == "back":
                 current_state = GameState.PAUSED
 
@@ -528,9 +566,12 @@ def start_game(screen, GameState, players, game_map):
 
 
 ################################## The main game loop starts here ##################################
+    if not pygame.mixer.music.get_busy():
+        play_random_music_playlist()
     running = True
     
 # Lists for tracking
+    exp_drops = []
     coin_drops = []
     health_orbs = []
     render_queue = []  # 🔥 unified draw list
@@ -541,6 +582,10 @@ def start_game(screen, GameState, players, game_map):
         dt = clock.tick(60) / 1000  # delta time in seconds
 
         for event in pygame.event.get():
+            
+            # music handler for track shuffling
+            handle_music_event(event)
+            
             if event.type == pygame.QUIT:
                     running = False
 
@@ -613,6 +658,11 @@ def start_game(screen, GameState, players, game_map):
                 if hasattr(enemy, 'pending_health_orb') and enemy.pending_health_orb:
                     health_orbs.append(enemy.pending_health_orb)
                     enemy.pending_health_orb = None
+                    
+                # ✅ process exp orbs
+                if hasattr(enemy, 'pending_exp_orbs') and enemy.pending_exp_orbs:
+                    exp_drops.extend(enemy.pending_exp_orbs)
+                    enemy.pending_exp_orbs = []
 
                 # ✅ per-player collision checks
                 for player in players:
@@ -639,7 +689,8 @@ def start_game(screen, GameState, players, game_map):
             player.update(dt, game_map, visible_enemies)
             if player.request_pause == True:
                 player.request_pause = False
-                return "pause"
+
+                return ("pause", player)
             
 ################# portal checks #######################
             for room in game_map.rooms:
@@ -675,6 +726,16 @@ def start_game(screen, GameState, players, game_map):
                     if not player.dead and dist < 3.0 and player.joystick.get_button(0):
                         return "merchant_menu"
                     
+####################### skill tree room interaction #######################
+
+                if hasattr(room, "has_terminal") and room.skill_tree:
+                    dx = player.x - room.cx
+                    dz = player.z - room.cz
+                    dist = math.sqrt(dx**2 + dz**2)
+
+                    if not player.dead and dist < 3.0 and player.joystick.get_button(0):
+                        return ("skill_tree", player)
+                    
 ####################### treasure room interaction #######################                    
                 if hasattr(room, 'treasure_opened') and room.treasure_opened == False:
                     dx = player.x - room.cx
@@ -685,8 +746,7 @@ def start_game(screen, GameState, players, game_map):
 
                     if not player.dead and dist < 5.0 and player.joystick.get_button(0):
                         room.open_treasure()
-                        
-                        
+                    
 ################# Append treasure coins directly to main coin_drops ######################
                         num_coins = random.randint(5, 15)
                         for _ in range(num_coins):
@@ -707,7 +767,7 @@ def start_game(screen, GameState, players, game_map):
                             drop_z = room.cz + math.sin(angle) * radius
                             item_drop = CoinDrop(drop_x, drop_z, value=0)  # reusing CoinDrop for visual
                             item_drop.is_item = True  # optional flag if you want to distinguish
-                            coin_drops.append(item_drop)
+                            coin_drops.append(item_drop)    
                             
     ################# drawing individual huds ########################
         
@@ -723,6 +783,10 @@ def start_game(screen, GameState, players, game_map):
     ############### draw objects by room type ###############
         for room in game_map.rooms:
             if isinstance(room, MerchantRoom) and room.discovered:
+                room.dt = dt
+                render_queue.append(room)
+                
+            if isinstance(room, SkillTreeRoom) and room.discovered:
                 room.dt = dt
                 render_queue.append(room)
                 
@@ -790,6 +854,16 @@ def start_game(screen, GameState, players, game_map):
 
         # 🧹 Remove collected orbs
         health_orbs[:] = [orb for orb in health_orbs if not orb.collected]
+        
+############################## Draw / pickup exp orbs ##############################
+        for exp in exp_drops:
+            for player in players:
+                if not player.dead:
+                    if exp.check_pickup(player):
+                        break
+            exp.draw()
+        # 🧹 Remove collected EXP orbs
+        exp_drops[:] = [exp for exp in exp_drops if not exp.collected]
         
         
 ################################ Draw group HUD ###############################

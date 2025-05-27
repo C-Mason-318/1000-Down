@@ -55,6 +55,7 @@ def load_game(PlayerClass, joystick, filename="saves/save1.json"):
         start_pos=tuple(data["position"])
     )
 
+    player.exp = data["exp"]
     player.wallet = data["wallet"]
     player.health = data["health"]
     player.max_hp = data["max_hp"]

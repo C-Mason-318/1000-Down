@@ -4,6 +4,7 @@ from PIL import Image
 import os
 import time
 import math
+from sound_manager import play_sound, sound_bank
 
 class Goblin(BaseEnemy):
     def __init__(self, pos):
@@ -16,6 +17,9 @@ class Goblin(BaseEnemy):
         self.speed = 12.0
         self.attack_timer = 0  # Duration since attack started
         self.attack_hit_applied = False
+        
+        # Sound initializers
+        self.chop_sound = False
 
         # Animation state
         self.is_moving = False
@@ -70,8 +74,14 @@ class Goblin(BaseEnemy):
     def draw_attack_arc(self, radius=6.0, angle_range=math.pi / 2):
         if not self.is_attacking:
             return
+        
+        
         glEnable(GL_BLEND)  # ✅ Make sure blending is enabled
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        
+        if self.attack_timer > 0.7 and self.chop_sound == False:
+            play_sound("Axe Swing")
+            self.chop_sound = True
         
         if self.attack_timer < 0.7:  # Damage point
             glColor4f(1.0, 1.0, 0.2, 0.4)  # ✅ Yellow, 40% opacity
@@ -140,6 +150,7 @@ class Goblin(BaseEnemy):
                 self.is_attacking = False
                 self.attack_timer = 0
                 self.attack_hit_applied = False
+                self.chop_sound = False
             return
 
         # 🧠 3. Normal behavior (movement, chasing)
@@ -166,6 +177,7 @@ class Goblin(BaseEnemy):
 
         # 🗡️ 4. Start attack if close
         if self.aggro and dist < 5.0:
+            play_sound("Dagger Swing")
             self.is_attacking = True
             self.attack_hit_applied = False
             self.frame = 0

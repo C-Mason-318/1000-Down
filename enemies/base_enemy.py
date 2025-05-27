@@ -4,6 +4,8 @@ from enemies.enemyutils import load_sprite_sheet
 from coin_drop import CoinDrop
 import random
 from health_orbs import HealthOrb
+from exp_orbs import ExpOrb
+from sound_manager import play_sound, sound_bank
 
 
 class BaseEnemy:
@@ -23,13 +25,18 @@ class BaseEnemy:
         aggro_end_range = 30
         self.pending_coin = None
         self.pending_health_orb = None
+        self.pending_exp_orbs = []
 
         self.size = size
         self.frame_count = frame_count
         self.frame_duration = frame_duration
         self.current_frame = 0
         self.frame_timer = 0.0
-
+        
+        self.hit_sounds = [
+            sound_bank[f"Gobblin Alt ouch {i}"] for i in range(1, 8)
+        ]
+        
         if texture_path:
             self.sprite_texture, self.sheet_width, self.sheet_height = load_sprite_sheet(texture_path)
         else:
@@ -125,6 +132,9 @@ class BaseEnemy:
             
     def take_damage(self, amount, knockback_dir=(0, 0), knockback_strength=5, knockback_duration=0.2, coin_drops=None):
         self.health -= amount
+        
+        random.choice(self.hit_sounds).play()
+        
         if self.health <= 0:
             self.dead = True
             self.drop_loot()
@@ -149,6 +159,14 @@ class BaseEnemy:
                 offset_x = math.cos(angle) * radius
                 offset_z = math.sin(angle) * radius
                 self.pending_health_orb = HealthOrb(self.x + offset_x, self.z + offset_z)
+                
+        if not self.pending_exp_orbs:
+            angle = random.uniform(0, 2 * math.pi)
+            radius = random.uniform(0.2, 1.0)
+            offset_x = math.cos(angle) * radius
+            offset_z = math.sin(angle) * radius
+            orb = ExpOrb(self.x + offset_x, self.z + offset_z)
+            self.pending_exp_orbs.append(orb)
         
 
     def knockback(self, dx, dz, strength=5, duration=0.2):

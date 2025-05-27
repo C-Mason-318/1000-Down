@@ -20,6 +20,29 @@ def draw_texture_quad(texture_id, x, y, width, height):
 
     glDisable(GL_TEXTURE_2D)
     
+def analyze_image_colors(image_path, max_colors=10):
+    image = Image.open(image_path).convert("RGBA")
+    pixels = list(image.getdata())
+
+    # Count RGB values manually (ignoring transparent pixels)
+    color_counts = {}
+    for r, g, b, a in pixels:
+        if a == 0:
+            continue  # Skip fully transparent
+        rgb = (r, g, b)
+        if rgb in color_counts:
+            color_counts[rgb] += 1
+        else:
+            color_counts[rgb] = 1
+
+    # Sort by frequency
+    sorted_colors = sorted(color_counts.items(), key=lambda item: item[1], reverse=True)
+    top_colors = sorted_colors[:max_colors]
+
+    print(f"Top {len(top_colors)} colors in {image_path}:")
+    for i, (color, count) in enumerate(top_colors, 1):
+        print(f"{i:>2}. RGB: {color}, Count: {count}")
+    
 def resize_image_to_screen_size(image_path, target_width, target_height):
     surface = pygame.image.load(image_path).convert_alpha()
     resized = pygame.transform.smoothscale(surface, (target_width, target_height))

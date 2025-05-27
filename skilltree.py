@@ -1,70 +1,104 @@
 import pygame
 from OpenGL.GL import *
-from utils import load_texture_from_image, draw_texture_quad, resize_image_to_screen_size
+from utils import load_texture_from_image, draw_texture_quad
+from skill_tree_data import skill_tree_nodes, skill_textures
 
 
-def skill_tree_loop(screen):
+def skill_tree_loop(screen, player, readonly=True):
     clock = pygame.time.Clock()
     screen_width, screen_height = screen.get_size()
-    print(f"Screen size for the skill menu: {screen_width}x{screen_height}")
 
     if not pygame.joystick.get_init():
         pygame.joystick.init()
+    joy = player.joystick
+    purchased_nodes = set(player.purchased_nodes) if hasattr(player, "purchased_nodes") else {"Center Node"}
 
-    if pygame.joystick.get_count() > 0:
-        joy = pygame.joystick.Joystick(0)
-        joy.init()
-        print(f"🎮 Controller detected: {joy.get_name()}")
-    else:
-        joy = None
-        print("⚠️ No controller detected!")
+    unlocked_nodes = set()
+    for key in purchased_nodes:
+        for neighbor in skill_tree_nodes[key]["unlocks"]:
+            if neighbor not in purchased_nodes:
+                unlocked_nodes.add(neighbor)
 
-    # Load PNG layer textures (replace with actual paths)
-    layer_textures = [
-        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\Tree_background.png"),
-        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\center_node.png"),
-        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\path1_N1.png"),
-        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\path1_N2.png"),
-        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\path1_N3.png"),
-        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\path1_N4.png"),
-        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\path1_N5.png"),
-        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\path1_N6.png"),
-        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\path1_N7.png"),
-        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\path1_N8.png")
-    ]
+    current_node_key = list(purchased_nodes)[-1] if purchased_nodes else "Center Node"
+    input_cooldown = 0
 
-    layer_index = 0
+    background_tex = load_texture_from_image(
+        r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\Tree_background.png")
+
     running = True
-
     while running:
-        
-        
-        glClearColor(0.0, 0.0, 0.0, 1.0)  # Light green background
+        glClearColor(0.0, 0.0, 0.0, 1.0)
         glClear(GL_COLOR_BUFFER_BIT)
-        
+
         glPushMatrix()
         glTranslatef(50, 0, 0)
 
-        for i in range(min(layer_index, len(layer_textures))):
-            draw_texture_quad(layer_textures[i], 0, 0, screen_width, screen_height)
-            
+        draw_texture_quad(background_tex, 0, 0, screen_width, screen_height)
+
+        # Draw all purchased nodes
+        for key in purchased_nodes:
+            if key != current_node_key:
+                tex_id = skill_textures[key]["image"]
+                draw_texture_quad(tex_id, 0, 0, screen_width, screen_height)
+
+        # Draw current node as hovered
+        hover_tex = skill_textures[current_node_key]["hover"]
+        draw_texture_quad(hover_tex, 0, 0, screen_width, screen_height)
+
         glPopMatrix()
         pygame.display.flip()
 
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return "quit"
-
             if event.type == pygame.JOYBUTTONDOWN:
-                if event.button == 0:  # A
-                    layer_index += 1
-                elif event.button == 1 or event.button == 7:  # B or Start
-                    return "back"
+                if event.button == 0 and not readonly:
+                    if current_node_key in unlocked_nodes and current_node_key not in purchased_nodes:
+                        node_data = skill_tree_nodes[current_node_key]
+                        cost = node_data["exp_cost"]
+                        if player.exp >= cost:
+                            player.exp -= cost
+                            purchased_nodes.add(current_node_key)
 
+                            # Unlock neighbors
+                            for unlock in node_data["unlocks"]:
+                                unlocked_nodes.add(unlock)
+                elif event.button in (1, 7):
+                    player.purchased_nodes = list(purchased_nodes)
+                    return "back"
             elif event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_SPACE:
-                    layer_index += 1
-                elif event.key == pygame.K_ESCAPE or event.key == pygame.K_RETURN:
+                if event.key in (pygame.K_ESCAPE, pygame.K_RETURN):
+                    player.purchased_nodes = list(purchased_nodes)
                     return "back"
 
+        if input_cooldown <= 0:
+            axis_x = joy.get_axis(0)
+            axis_y = joy.get_axis(1)
+            direction = None
+
+            if abs(axis_x) > 0.5 or abs(axis_y) > 0.5:
+                if axis_y < -0.5 and abs(axis_x) < 0.5:
+                    direction = "up"
+                elif axis_y > 0.5 and abs(axis_x) < 0.5:
+                    direction = "down"
+                elif axis_x < -0.5 and abs(axis_y) < 0.5:
+                    direction = "left"
+                elif axis_x > 0.5 and abs(axis_y) < 0.5:
+                    direction = "right"
+                elif axis_x < -0.5 and axis_y < -0.5:
+                    direction = "left_up"
+                elif axis_x > 0.5 and axis_y < -0.5:
+                    direction = "right_up"
+                elif axis_x < -0.5 and axis_y > 0.5:
+                    direction = "left_down"
+                elif axis_x > 0.5 and axis_y > 0.5:
+                    direction = "right_down"
+
+                if direction:
+                    next_node = skill_tree_nodes[current_node_key].get(direction)
+                    if next_node in skill_tree_nodes:
+                        current_node_key = next_node
+                        input_cooldown = 200
+
+        input_cooldown -= clock.get_time()
         clock.tick(60)

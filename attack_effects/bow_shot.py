@@ -2,6 +2,7 @@ import math
 import time
 from OpenGL.GL import *
 import random
+from sound_manager import play_sound
 
 class BowShotEffect:
     def __init__(self, x, z, angle, source, radius_bonus = 0.0, speed=10.0, lifetime=1.0):
@@ -15,6 +16,8 @@ class BowShotEffect:
         self.active = True
         self.source = source
         self.hit_enemies = set()
+        
+        play_sound("Bow & Arrow 1")
 
     def update(self, dt, enemies, walls=None):
         if not self.active:

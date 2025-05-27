@@ -2,6 +2,7 @@ import time
 import math
 from OpenGL.GL import *
 import random
+from sound_manager import play_sound
 
 class AxeSlashEffect:
     def __init__(self, x, z, direction, source, radius=3.0, radius_bonus = 0.0, lifetime=0.2):
@@ -12,6 +13,8 @@ class AxeSlashEffect:
         self.lifetime = lifetime
         self.start_time = time.time()
         self.hit_enemies = set()
+        
+        play_sound("Axe Swing")
 
     def update(self, dt, enemies):
         now = time.time()

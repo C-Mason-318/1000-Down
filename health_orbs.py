@@ -10,7 +10,6 @@ class HealthOrb:
         if dist < 1.5 and not player.dead:
             player.health = min(player.health + self.heal_amount, player.max_hp)
             self.collected = True
-            print(f"❤️ {player.name} picked up a health orb! HP: {player.health}/{player.max_hp}")
             return True
         return False
 

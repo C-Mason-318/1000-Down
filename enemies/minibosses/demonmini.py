@@ -9,6 +9,8 @@ import random
 import math
 from coin_drop import CoinDrop
 from health_orbs import HealthOrb
+from exp_orbs import ExpOrb
+from sound_manager import play_sound, sound_bank
 
 
 
@@ -24,6 +26,7 @@ class DemonMini(BaseEnemy):
         self.attack_hit_applied = False
         self.pending_coin = None # Coin drop on death
         self.pending_health_orb = None # Health orb drop on death
+        self.pending_exp_orbs = [] # EXP orb drop on death
 
         # Animation state
         self.is_moving = False
@@ -33,6 +36,12 @@ class DemonMini(BaseEnemy):
         self.idle_frames = 1
         self.run_frames = 3
         self.attack_frames = 10
+        
+        # Sound properties
+        self.smash_sound = False
+        self.hit_sounds = [
+            sound_bank[f"Mini Demon Growl-{i}"] for i in range(2, 6)
+        ]
         
         ## Attack properties
         self.attack_angle = 0.0
@@ -95,6 +104,19 @@ class DemonMini(BaseEnemy):
                 drop_x = self.x + math.cos(angle) * radius
                 drop_z = self.z + math.sin(angle) * radius
                 self.pending_health_orbs.append(HealthOrb(drop_x, drop_z))
+                
+        # ✨ EXP orb scatter
+        if not self.pending_exp_orbs:
+            
+            self.pending_exp_orbs = []
+            num_exp = random.randint(5, 8)  # More orbs than standard enemies
+            for _ in range(num_exp):
+                angle = random.uniform(0, 2 * math.pi)
+                radius = random.uniform(1.0, 3.0)  # Wider scatter for miniboss
+                drop_x = self.x + math.cos(angle) * radius
+                drop_z = self.z + math.sin(angle) * radius
+                orb = ExpOrb(drop_x, drop_z, exp_amount=1)
+                self.pending_exp_orbs.append(orb)
 
     def update_animation(self, dt):
         self.anim_timer += dt
@@ -104,6 +126,7 @@ class DemonMini(BaseEnemy):
                 self.frame += 1
                 if self.frame >= self.attack_frames:
                     self.is_attacking = False
+                    self.smash_sound = False
                     self.frame = 0
             elif self.is_moving:
                 self.frame = (self.frame + 1) % self.run_frames
@@ -113,6 +136,8 @@ class DemonMini(BaseEnemy):
     def draw_attack_arc(self, radius=7.0, angle_range=math.pi):
         if not self.is_attacking or self.attack_mode != "melee":
             return
+        
+        
 
         glPushAttrib(GL_ALL_ATTRIB_BITS)  # Push current OpenGL state
 
@@ -123,6 +148,10 @@ class DemonMini(BaseEnemy):
 
         color = (1.0, 0.8, 0.1, 0.5) if self.attack_timer < 0.7 else (1.0, 0.2, 0.2, 0.8)
         glColor4f(*color)
+        
+        if self.attack_timer > 0.7 and self.smash_sound == False:
+            play_sound("Mini Demon Smash")
+            self.smash_sound = True
 
         glPushMatrix()
         glTranslatef(self.x, self.y + 1.2, self.z)  # Ensure it's above floor plane
@@ -139,6 +168,20 @@ class DemonMini(BaseEnemy):
 
         glPopMatrix()
         glPopAttrib()  # Restore all OpenGL state
+        
+    def take_damage(self, amount, knockback_dir=(0, 0), knockback_strength = 5, knockback_duration=0.2, coin_drops=None):
+        self.health -= amount
+        
+        random.choice(self.hit_sounds).play()
+        
+        if self.health <= 0:
+            self.dead = True
+            self.drop_loot()
+
+        # Set knockback state (but don't handle movement here)
+        dx, dz = knockback_dir
+        self.knockback_velocity = [dx * knockback_strength, dz * knockback_strength]
+        self.knockback_timer = knockback_duration
 
     def update(self, dt, target_pos, game_map):
         if self.dead:
@@ -212,6 +255,7 @@ class DemonMini(BaseEnemy):
                     "speed": 20.0,
                     "lifetime": 3.0
                 })
+                play_sound("-boulder-impact-smash-multiple-(1)")
                 self.attack_hit_applied = True  # ✅ Prevents multiple spawns
 
             if self.attack_timer >= 1.2 and self.frame >= self.attack_frames:

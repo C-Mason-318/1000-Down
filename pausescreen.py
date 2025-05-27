@@ -41,7 +41,7 @@ def setup_ortho(screen_width, screen_height):
     glLoadIdentity()
     glDisable(GL_DEPTH_TEST)
 
-def pause_screen_loop(screen):
+def pause_screen_loop(screen, controller_index=0):
     font = pygame.font.SysFont("arial", 40)
     clock = pygame.time.Clock()
     setup_ortho(*screen.get_size())
@@ -103,7 +103,7 @@ def pause_screen_loop(screen):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return "quit"
-            elif event.type == pygame.JOYBUTTONDOWN:
+            elif event.type == pygame.JOYBUTTONDOWN and event.joy == controller_index.get_id():
                 if event.button == BUTTON_B:
                     return "resume"
                 elif event.button == BUTTON_A or event.button == BUTTON_START:
@@ -119,15 +119,14 @@ def pause_screen_loop(screen):
                     selected_index = (selected_index + 1) % total_items
 
         # Joystick up/down axis movement
-        if pygame.joystick.get_count() > 0:
-            joystick = pygame.joystick.Joystick(0)
-            if current_time - last_axis_move > AXIS_COOLDOWN:
-                axis_y = joystick.get_axis(1)
-                if axis_y < -0.5:
-                    selected_index = (selected_index - 1) % total_items
-                    last_axis_move = current_time
-                elif axis_y > 0.5:
-                    selected_index = (selected_index + 1) % total_items
-                    last_axis_move = current_time
+        joystick = controller_index
+        if current_time - last_axis_move > AXIS_COOLDOWN:
+            axis_y = joystick.get_axis(1)
+            if axis_y < -0.5:
+                selected_index = (selected_index - 1) % total_items
+                last_axis_move = current_time
+            elif axis_y > 0.5:
+                selected_index = (selected_index + 1) % total_items
+                last_axis_move = current_time
 
         clock.tick(60)

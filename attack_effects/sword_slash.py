@@ -4,6 +4,7 @@ from OpenGL.GL import *
 import math
 import time
 import random
+from sound_manager import play_sound
 
 class SwordSlashEffect(BaseAttackEffect):
     def __init__(self, x, z, direction, source, radius_bonus=0.0):
@@ -11,6 +12,7 @@ class SwordSlashEffect(BaseAttackEffect):
         self.range = 6
         self.width = 3
         self.range_buff = radius_bonus
+        play_sound("Sword swing")
 
     def update(self, dt, enemies):
         if self.is_expired():

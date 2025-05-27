@@ -2,6 +2,7 @@ import math
 import time
 from OpenGL.GL import *
 import random
+from sound_manager import play_sound
 
 class DaggersSlashEffect:
     def __init__(self, x, z, direction, source, radius_bonus = 0.0, lifetime=0.1, range=5.0, width=2.5):
@@ -14,6 +15,8 @@ class DaggersSlashEffect:
         self.width = width + (0.5 * radius_bonus)
         self.hit_enemies = set()
         self.source = source  # Reference to the player or attacker
+        
+        play_sound("Dagger Swing")
 
     def update(self, dt, enemies):
         now = time.time()

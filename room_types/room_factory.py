@@ -6,12 +6,14 @@ from room_types.merchant_room import MerchantRoom
 from room_types.shrine_room import ShrineRoom
 from room_types.enemy_room import EnemyRoom
 from room_types.miniboss_room import MiniBossRoom
+from room_types.skill_tree_room import SkillTreeRoom
 
 class RoomFactory:
     merchant_spawned = False
     shrine_spawned = False
     treasure_spawned = False
     miniboss_spawned = False
+    skill_tree_spawned = False
 
     @staticmethod
     def reset_flags():
@@ -19,6 +21,7 @@ class RoomFactory:
         RoomFactory.shrine_spawned = False
         RoomFactory.treasure_spawned = False
         RoomFactory.miniboss_spawned = False
+        RoomFactory.skill_tree_spawned = False
         
     # determine if a room is a merchant, shrine, or treasure room
     # Merchant and shrine rooms are spawned only once in the game
@@ -37,6 +40,10 @@ class RoomFactory:
         if not RoomFactory.shrine_spawned and random.random() < 0.7:
             RoomFactory.shrine_spawned = True
             return ShrineRoom(width, height, floor_textures, center)
+        
+        if not RoomFactory.skill_tree_spawned and random.random() < 0.9:
+            RoomFactory.skill_tree_spawned = True
+            return SkillTreeRoom(width, height, floor_textures, center)
 
         if random.random() < 0.5 and not RoomFactory.treasure_spawned:
             RoomFactory.treasure_spawned = True 
@@ -47,8 +54,9 @@ class RoomFactory:
             
             return MiniBossRoom(width, height, floor_textures, center, level)
             
-        if random.random() < 0.6:
+        if random.random() < 0.7:
             return EnemyRoom(width, height, floor_textures, center)
+        
         else:
             return Room(width, height, floor_textures, center)
             

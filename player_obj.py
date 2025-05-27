@@ -35,6 +35,7 @@ class Player:
         self.last_attack_time = 0
         self.locked_facing_left = None
         self.wallet = 0
+        self.exp = 0
         self.inventory = [None] * 20  # or however many slots you want
         self.selected_slot = 0
         self.dead = False
@@ -57,6 +58,9 @@ class Player:
         self.crit_damage = 2 # Critical damage multiplier
         self.attack_speed_bonus = 0.0 # Attack speed bonus
         self.regen_rate = 0  # Health per 10 seconds
+        
+        # skill tree related
+        self.purchased_nodes = set()  # Set of purchased skill nodes
         
         # textures for headwear
         self.headwear_idle_texture = {}

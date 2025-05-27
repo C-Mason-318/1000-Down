@@ -67,7 +67,7 @@ class Bat(BaseEnemy):
         for proj in self.projectiles:
             proj.update(dt)
 
-# Remove inactive projectiles
+        # Remove inactive projectiles
         self.projectiles = [p for p in self.projectiles if p.active]
 
         # Handle flapping animation

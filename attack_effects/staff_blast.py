@@ -2,6 +2,7 @@ import math
 import time
 from OpenGL.GL import *
 import random
+from sound_manager import play_sound
 class StaffBlastEffect:
     def __init__(self, x, z, angle, source, radius_bonus = 0.0, speed=6.0, lifetime=2.5, radius=1.2):
         self.x = x
@@ -15,6 +16,8 @@ class StaffBlastEffect:
         self.source = source
         self.active = True
         self.hit_enemies = set()
+        
+        play_sound("Magic Staff Shooting")
 
     def update(self, dt, enemies, walls=None):
         if not self.active:
