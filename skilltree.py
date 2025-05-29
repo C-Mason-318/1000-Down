@@ -1,8 +1,32 @@
 import pygame
 from OpenGL.GL import *
-from utils import load_texture_from_image, draw_texture_quad
+from utils import load_texture_from_image, draw_texture_quad, draw_text_overlay
 from skill_tree_data import skill_tree_nodes, skill_textures
 
+def apply_node_effect(player, node_data):
+    effect = node_data.get("effect_name")
+    value = node_data.get("effect_value", 0)
+
+    if effect == "attack":
+        player.attack += value
+    elif effect == "speed":
+        player.speed += value
+    elif effect == "max_hp":
+        player.max_hp += value
+    elif effect == "regen_rate":
+        player.regen_rate += value
+    elif effect == "range":
+        player.range_bonus += value
+    elif effect == "armor":
+        player.armor += value
+    elif effect == "crit_chance":
+        player.crit_chance += value
+    elif effect == "crit_damage":
+        player.crit_damage += value
+    elif effect == "attack_speed":
+        player.attack_speed_bonus += value
+    elif effect == "vampirism":
+        player.vampirism += value
 
 def skill_tree_loop(screen, player, readonly=True):
     clock = pygame.time.Clock()
@@ -14,6 +38,7 @@ def skill_tree_loop(screen, player, readonly=True):
     purchased_nodes = set(player.purchased_nodes) if hasattr(player, "purchased_nodes") else {"Center Node"}
 
     unlocked_nodes = set()
+    unlocked_nodes.add("Center Node")
     for key in purchased_nodes:
         for neighbor in skill_tree_nodes[key]["unlocks"]:
             if neighbor not in purchased_nodes:
@@ -24,6 +49,8 @@ def skill_tree_loop(screen, player, readonly=True):
 
     background_tex = load_texture_from_image(
         r"C:\Users\dream\OneDrive\Desktop\1000 Down\Skill_Tree_Node_Images\Tree_background.png")
+    
+    font = pygame.font.SysFont('Arial', 24)
 
     running = True
     while running:
@@ -46,6 +73,14 @@ def skill_tree_loop(screen, player, readonly=True):
         draw_texture_quad(hover_tex, 0, 0, screen_width, screen_height)
 
         glPopMatrix()
+        
+        description = skill_tree_nodes.get(current_node_key, {}).get("description", "[No Description]")
+        text_surface = font.render(description, True, (255, 255, 255))
+        text_width = text_surface.get_width()
+        x_pos = (screen_width - text_width) // 2
+
+        draw_text_overlay(description, font, x_pos, screen_height - 60, screen_width, screen_height)
+
         pygame.display.flip()
 
         for event in pygame.event.get():
@@ -58,7 +93,9 @@ def skill_tree_loop(screen, player, readonly=True):
                         cost = node_data["exp_cost"]
                         if player.exp >= cost:
                             player.exp -= cost
+                            
                             purchased_nodes.add(current_node_key)
+                            apply_node_effect(player, node_data)
 
                             # Unlock neighbors
                             for unlock in node_data["unlocks"]:

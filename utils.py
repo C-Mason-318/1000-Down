@@ -102,3 +102,46 @@ def print_unique_colors(image_path, sample_limit=50):
     for i, (color, count) in enumerate(sorted_colors[:sample_limit]):
         r, g, b = color
         print(f"{i+1}: RGB({r}, {g}, {b}) - {count} pixels — float tuple: ({r/255:.2f}, {g/255:.2f}, {b/255:.2f})")
+        
+def draw_text_overlay(text, font, x, y, screen_width, screen_height):
+    text_surface = font.render(text, True, (255, 255, 255))
+    text_width, text_height = text_surface.get_size()
+    text_data = pygame.image.tostring(text_surface, "RGBA", True)
+
+    tex_id = glGenTextures(1)
+    glBindTexture(GL_TEXTURE_2D, tex_id)
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, text_width, text_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, text_data)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+
+    # Save state
+    glMatrixMode(GL_PROJECTION)
+    glPushMatrix()
+    glLoadIdentity()
+    glOrtho(0, screen_width, screen_height, 0, -1, 1)
+
+    glMatrixMode(GL_MODELVIEW)
+    glPushMatrix()
+    glLoadIdentity()
+
+    glPushAttrib(GL_ALL_ATTRIB_BITS)
+    glDisable(GL_DEPTH_TEST)
+    glEnable(GL_TEXTURE_2D)
+    glBindTexture(GL_TEXTURE_2D, tex_id)
+
+    glColor4f(1.0, 1.0, 1.0, 1.0)
+    glBegin(GL_QUADS)
+    glTexCoord2f(0, 1); glVertex2f(x, y)
+    glTexCoord2f(1, 1); glVertex2f(x + text_width, y)
+    glTexCoord2f(1, 0); glVertex2f(x + text_width, y + text_height)
+    glTexCoord2f(0, 0); glVertex2f(x, y + text_height)
+    glEnd()
+
+    # Clean up
+    glDeleteTextures([tex_id])
+    glPopAttrib()
+
+    glMatrixMode(GL_MODELVIEW)
+    glPopMatrix()
+    glMatrixMode(GL_PROJECTION)
+    glPopMatrix()

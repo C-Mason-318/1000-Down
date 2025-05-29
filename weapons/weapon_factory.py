@@ -11,16 +11,15 @@ from utils import load_texture_from_image
 buff_pool = {
     1: [  # Rank 1 buffs
         {"name": "+1 Attack", "stat": "attack", "value": 5},
-        {"name": "+1 Speed", "stat": "speed", "value": 2},
+        {"name": "+1 Speed", "stat": "speed", "value": 1},
         {"name": "+1 Max HP", "stat": "max_hp", "value": 10},
         {"name": "+1 Health Regen", "stat": "regen_rate", "value": 2},
-        {"name": "+1 Range", "stat": "range", "value": 1},
+        {"name": "+1 Range", "stat": "range", "value": 0.5},
         {"name": "+1 Armor", "stat": "armor", "value": 2},
         {"name": "+1 Crit Chance", "stat": "crit_chance", "value": 3},
         {"name": "+1 Crit Damage", "stat": "crit_damage", "value": 1},
-        {"name": "+1 Attack Speed", "stat": "attack_speed", "value": 0.1},
-        
-        
+        {"name": "+1 Attack Speed", "stat": "attack_speed", "value": 0.05},
+        {"name": "+1 Vampirism", "stat": "vampirism", "value": 2},    
     ],
     
     
@@ -53,7 +52,9 @@ def apply_buff(player, stat, value):
         player.crit_damage += value
     elif stat == "attack_speed":
         player.attack_speed_bonus += value
-    # Add more buffs as needed...
+    elif stat == "vampirism":
+        player.vampirism += value
+        
 def remove_buff(player, stat, value):
     apply_buff(player, stat, -value)
 

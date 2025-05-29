@@ -12,6 +12,8 @@ class SwordSlashEffect(BaseAttackEffect):
         self.range = 6
         self.width = 3
         self.range_buff = radius_bonus
+        self.source = source  # Reference to the player or attacker
+        
         play_sound("Sword swing")
 
     def update(self, dt, enemies):
@@ -44,6 +46,8 @@ class SwordSlashEffect(BaseAttackEffect):
                     print(f"Critical hit! Damage: {final_damage}")
                 enemy.take_damage(final_damage, knockback_dir=(dx, dz),
                                   knockback_strength=6, knockback_duration=0.25)
+                self.source.health += self.source.vampirism
+                self.source.health = min(self.source.health, self.source.max_hp)
                 self.hit_enemies.add(enemy)
 
         return True
@@ -64,7 +68,7 @@ class SwordSlashEffect(BaseAttackEffect):
         start_angle = self.direction - half_span
 
         inner_radius = self.range * 0.6
-        outer_radius = self.range
+        outer_radius = self.range + self.range_buff
 
         glBegin(GL_QUAD_STRIP)
         for i in range(num_segments + 1):

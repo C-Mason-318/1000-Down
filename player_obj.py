@@ -25,8 +25,6 @@ class Player:
         self.color = color
         self.x, self.y, self.z = start_pos
         self.facing_left = False
-        self.health = 100
-        self.max_hp = 100
         self.last_regen_time = time.time()
         self.invulnerable_timer = 0  # prevents instant repeat hits
         self.request_pause = False
@@ -58,6 +56,9 @@ class Player:
         self.crit_damage = 2 # Critical damage multiplier
         self.attack_speed_bonus = 0.0 # Attack speed bonus
         self.regen_rate = 0  # Health per 10 seconds
+        self.vampirism = 0 # Health gained per attack
+        self.health = 100 # paired with max_hp
+        self.max_hp = 100 # Maximum health
         
         # skill tree related
         self.purchased_nodes = set()  # Set of purchased skill nodes
@@ -354,7 +355,7 @@ class Player:
 
 ###################### Handle attack input #######################
         
-        if self.joystick.get_button(2) and not self.is_attacking and not self.dead:
+        if self.joystick.get_button(2) and not self.dead:
             if current_time - self.last_attack_time >= self.attack_cooldown:
                 # 🆕 Update cooldown based on equipped weapon and attack speed bonus
                 equipped = next(
@@ -363,6 +364,7 @@ class Player:
                     None
                 )
                 if equipped:
+                    (print(f"Equipped weapon: {equipped['name']}"))
                     weapon_type = equipped.get("type")
                     base_cd = self.weapon_base_cooldowns.get(weapon_type, 0.2)
                     self.attack_cooldown = base_cd * max(0.1, (1.0 - self.attack_speed_bonus))  # bonus of 0.2 → 80% cooldown
@@ -452,7 +454,8 @@ class Player:
             return
         if self.invulnerable_timer > 0:
             return
-        self.health -= (damage - self.armor)
+        effective_damage = max(0, damage - self.armor)
+        self.health -= effective_damage
         self.invulnerable_timer = 0.2
         if self.health <= 0:
             self.health = 0

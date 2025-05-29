@@ -47,6 +47,8 @@ class DaggersSlashEffect:
                                   knockback_dir=(dx, dz),
                                   knockback_strength=6,
                                   knockback_duration=0.25)
+                self.source.health += self.source.vampirism
+                self.source.health = min(self.source.health, self.source.max_hp)
                 self.hit_enemies.add(enemy)
 
         return True

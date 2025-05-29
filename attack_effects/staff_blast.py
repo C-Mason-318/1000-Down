@@ -52,6 +52,8 @@ class StaffBlastEffect:
                                   knockback_dir=(dx, dz),
                                   knockback_strength=10,
                                   knockback_duration=0.25)
+                self.source.health += self.source.vampirism
+                self.source.health = min(self.source.health, self.source.max_hp)
                 self.hit_enemies.add(enemy)
                 self.active = False
                 return False

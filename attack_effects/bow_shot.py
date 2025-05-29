@@ -10,8 +10,8 @@ class BowShotEffect:
         self.z = z
         self.y = 1.0  # Fixed vertical height for the arrow
         self.angle = angle  # direction in radians
-        self.speed = speed
-        self.lifetime = lifetime + radius_bonus
+        self.speed = speed + radius_bonus  # speed of the arrow, can be modified by radius bonus
+        self.lifetime = lifetime
         self.start_time = time.time()
         self.active = True
         self.source = source
@@ -58,6 +58,9 @@ class BowShotEffect:
                                   knockback_dir=(dx, dz),
                                   knockback_strength=8,
                                   knockback_duration=0.25)
+                
+                self.source.health += self.source.vampirism
+                self.source.health = min(self.source.health, self.source.max_hp)
                 self.hit_enemies.add(enemy)
                 self.active = False
                 return False

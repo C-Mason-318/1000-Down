@@ -83,6 +83,22 @@ HEADWEAR_TYPES = {
                 "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Flower\Theflowerstaffingactual.png"
             }
         }
+    },
+    "The Pirate Hat": {
+        "display_name": "The Pirate Hat",
+        "icon_path": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Pirate Hat\Piratehat_standing.png",
+        "textures": {
+            "idle": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Pirate Hat\Piratehat_standing.png",
+            "roll": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Pirate Hat\Piratehat_rolling.png",
+            "walk": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Pirate Hat\Piratehat_walking (1).png",
+            "attack": {  # ✅ attack is now a dictionary by weapon
+                "sword": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Pirate Hat\Piratehat_swording_actual.png",
+                "axe": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Pirate Hat\Piratehat_axing.png",
+                "daggers": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Pirate Hat\Piratehat_daggering.png",
+                "bow": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Pirate Hat\Piratehat_shooting.png",
+                "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Pirate Hat\Piratehat_staffing_actual.png"
+            }
+        }
     }
 }
 

@@ -1,7 +1,7 @@
 {
     "name": "CDE",
     "wallet": 500,
-    "exp": 1000,
+    "exp": 10000000,
     "health": 100,
     "max_hp": 100,
     "color": [
