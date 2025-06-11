@@ -11,5 +11,5 @@ def advance_level():
     print(f"🚪 Advancing to level {current_level}")
 
 def reset_level():
-    global _current_level
-    _current_level = 1
+    global current_level
+    current_level = 1

@@ -35,6 +35,54 @@ CHESTWEAR_TYPES = {
                 "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Knight Armor\Knightarmorstaffing.png"
             }
         },
+    },
+    "The Tux": {
+        "display_name": "The Tux",
+        "icon_path": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_standing_actual_FINAL.png",
+        "textures": {
+            "idle": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_standing_actual_FINAL.png",
+            "roll": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_rolling.png",
+            "walk": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_running (1).png",
+            "attack": {  # ✅ attack is now a dictionary by weapon
+                "sword": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_swording.png",
+                "axe": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_standing_axing.png",
+                "daggers": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_daggering.png",
+                "bow": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_standing_shooting_actual.png",
+                "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_staffing.png"
+            }
+        },
+    },
+    "The Ninja": {
+        "display_name": "The Ninja",
+        "icon_path": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Ninja\ninja_standing.png",
+        "textures": {
+            "idle": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Ninja\ninja_standing.png",
+            "roll": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Ninja\ninja_rolling.png",
+            "walk": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Ninja\ninja_running.png",
+            "attack": {  # ✅ attack is now a dictionary by weapon
+                "sword": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Ninja\ninja_swording.png",
+                "axe": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Ninja\ninja_axing.png",
+                "daggers": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Ninja\ninja_daggering.png",
+                "bow": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Ninja\ninja_shooting.png",
+                "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Ninja\ninja_staffing.png"
+            }
+        },
+    },
+    "The Overalls": {
+        "display_name": "The Overalls",
+        "icon_path": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Overalls\The overalls.png",
+        "textures": {
+            "idle": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Overalls\The overalls.png",
+            "roll": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Overalls\The overalls rolling.png",
+            "walk": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Overalls\The overalls running.png",
+            "attack": {  # ✅ attack is now a dictionary by weapon
+                "sword": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Overalls\The overalls swording.png",
+                "axe": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Overalls\The overalls axing.png",
+                "daggers": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Overalls\The overalls daggering.png",
+                "bow": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Overalls\The overalls shooting.png",
+                "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Overalls\The overalls staffing.png"
+            }
+        },
     }
 }
 

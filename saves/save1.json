@@ -1,21 +1,39 @@
 {
-  "name": "MonkeyBoy",
-  "level": 2,
-  "wallet": 25,
-  "position": [0.0, 1.0, 0.0],
-  "inventory": [
-    {
-      "type": "staff",
-      "rank": 1,
-      "buff": {
-        "name": "+1 Attack",
-        "stat": "attack",
-        "value": 1
-      },
-      "equipped": false
-    }
-  ],
-  "color": [45, 255, 255],
-  "health": 15,
-  "max_hp": 15
+    "name": "RELTIH",
+    "wallet": 500,
+    "exp": 10000000,
+    "health": 100,
+    "max_hp": 100,
+    "color": [
+        255,
+        153,
+        0
+    ],
+    "position": [
+        4.760532104492185,
+        1,
+        0.39159777832031056
+    ],
+    "inventory": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+    ]
 }

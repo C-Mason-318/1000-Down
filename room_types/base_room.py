@@ -2,162 +2,206 @@
 from OpenGL.GL import *
 import math
 import random
-
+import numpy as np
+from OpenGL.arrays import vbo
 
 class Room:
-    def __init__(self, width, height, floor_textures, center=(0, 0)):
+    def __init__(self, width, height, floor_textures, wall_textures, grid_position):
         self.floor_textures = floor_textures
-        self.wall_texture = None
+        self.wall_textures = wall_textures
         self.type = "normal"
 
         self.width = width
         self.height = height
-        self.cx, self.cz = center
+        self.grid_position = grid_position
+        self.grid_x, self.grid_y = grid_position 
+        self.cx = self.grid_x * 65  # Center x in world coordinates
+        self.cz = self.grid_y * 65  # Center z in world coordinates
         self.doors = []  # list of (x, z) tuples
         self.display_list = None  # Add this to store individual display list
         self.has_portal = False
         self.discovered = False
-        
+
+        self.wall_tiles = set()  # Maintain compatibility
+        self.wall_tile_textures = {}  # New structure for per-tile textures
+
+        self.generate_wall_tiles()
+
     def contains_player(self, player):
         return self.x1 <= player.x <= self.x2 and self.z1 <= player.z <= self.z2
 
-        
-    def build_geometry(self, game_map):
-        glColor3f(1.0, 1.0, 1.0)
+    def generate_wall_tiles(self):
+        self.wall_tiles.clear()
+        self.wall_tile_textures.clear()
 
-        tile_size = 10.0
-    
-        half_w = self.width / 2
-        half_h = self.height / 2
+        half_width = (self.width + 1) // 2
+        half_height = (self.height + 1) // 2
 
-        x_start = self.cx - half_w
-        x_end = self.cx + half_w
-        z_start = self.cz - half_h
-        z_end = self.cz + half_h
+        left_x = self.cx - half_width
+        right_x = self.cx + half_width - 1
+        top_z = self.cz - half_height
+        bottom_z = self.cz + half_height - 1
 
-        # Calculate how many tiles in each direction
-        x_count = int(math.ceil((x_end - x_start) / tile_size))
-        z_count = int(math.ceil((z_end - z_start) / tile_size))
+        positions = set()
+        for x in range(left_x, right_x + 1):
+            positions.add((x, top_z))
+            positions.add((x, bottom_z))
 
-        for ix in range(x_count):
-            for iz in range(z_count):
-                x = x_start + ix * tile_size
-                z = z_start + iz * tile_size
+        for z in range(top_z + 1, bottom_z):
+            positions.add((left_x, z))
+            positions.add((right_x, z))
 
-                # Shrink final tile if it would overshoot
-                actual_tile_width = min(tile_size, x_end - x)
-                actual_tile_height = min(tile_size, z_end - z)
+        for (x, z) in positions:
+            self.wall_tiles.add((x, z))
+            self.wall_tile_textures[(x, z)] = {
+                'faces': [random.randint(0, 3) for _ in range(4)],  # random side textures
+                'top': 4  # top texture index
+            }
+    def build_geometry_vbo(self):
+        self.floor_vertex_count = 0
+        self.wall_vertex_count = 0
 
-                tex = random.choice(self.floor_textures)
-                glBindTexture(GL_TEXTURE_2D, tex)
+        floor_vertices = []
+        floor_indices = []
+        wall_vertices = []
+        wall_indices = []
 
-                glEnable(GL_TEXTURE_2D)
-                glBegin(GL_QUADS)
+        tile_scale = 0.1
+        wall_height = 3.0
 
-                # Texture coordinates mapped to actual tile size (assuming 1:1 aspect)
-                glTexCoord2f(0, 0); glVertex3f(x, -1, z)
-                glTexCoord2f(actual_tile_width / tile_size, 0); glVertex3f(x + actual_tile_width, -1, z)
-                glTexCoord2f(actual_tile_width / tile_size, actual_tile_height / tile_size); glVertex3f(x + actual_tile_width, -1, z + actual_tile_height)
-                glTexCoord2f(0, actual_tile_height / tile_size); glVertex3f(x, -1, z + actual_tile_height)
+        x0 = self.cx - (self.width // 2)
+        z0 = self.cz - (self.height // 2)
 
-                glEnd()
-                glDisable(GL_TEXTURE_2D)
+        # 🟫 FLOOR: build vertex and index arrays
+        index = 0
+        for i in range(self.width):
+            for j in range(self.height):
+                x = x0 + i
+                z = z0 + j
 
-        # --- Walls (skip door gaps) ---
-        glColor3f(0.3, 0.3, 0.3)
-        height = 3
-        segment_size = 3
-        half_w = self.width / 2
-        half_h = self.height / 2
+                u0 = i * tile_scale
+                v0 = j * tile_scale
+                u1 = (i + 1) * tile_scale
+                v1 = (j + 1) * tile_scale
 
-        def draw_wall_block(x1, z1, x2, z2, wall_height=3, thickness=1.0):
-            dx = z2 - z1
-            dz = x1 - x2
-            length = (dx**2 + dz**2)**0.5
-            if length == 0: return  # Skip degenerate walls
+                floor_vertices.extend([
+                    [x, 0, z, u0, v0],
+                    [x + 1, 0, z, u1, v0],
+                    [x + 1, 0, z + 1, u1, v1],
+                    [x, 0, z + 1, u0, v1]
+                ])
 
-            dx *= thickness / length
-            dz *= thickness / length
+                # Two triangles per quad (6 indices)
+                floor_indices.extend([
+                    index, index + 1, index + 2,
+                    index, index + 2, index + 3
+                ])
+                index += 4
 
-            glBegin(GL_QUADS)
-    
-            # Front
-            glVertex3f(x1 - dx, -1, z1 - dz)
-            glVertex3f(x2 - dx, -1, z2 - dz)
-            glVertex3f(x2 - dx, wall_height - 1, z2 - dz)
-            glVertex3f(x1 - dx, wall_height - 1, z1 - dz)
+        # 🧱 WALLS: build wall faces per tile (just front/back/left/right/top quads)
+        index = 0
+        for (x, z) in self.wall_tiles:
+            # 5 faces → 20 vertices total (4 per face)
+            # Front (+Z)
+            wall_vertices.extend([
+                [x, 0, z, 0, 0],
+                [x + 1, 0, z, 1, 0],
+                [x + 1, wall_height, z, 1, 1],
+                [x, wall_height, z, 0, 1]
+            ])
+            wall_indices.extend([
+                index, index + 1, index + 2,
+                index, index + 2, index + 3
+            ])
+            index += 4
 
-            # Back
-            glVertex3f(x1 + dx, -1, z1 + dz)
-            glVertex3f(x2 + dx, -1, z2 + dz)
-            glVertex3f(x2 + dx, wall_height - 1, z2 + dz)
-            glVertex3f(x1 + dx, wall_height - 1, z1 + dz)
+            # Back (-Z)
+            wall_vertices.extend([
+                [x, 0, z + 1, 0, 0],
+                [x + 1, 0, z + 1, 1, 0],
+                [x + 1, wall_height, z + 1, 1, 1],
+                [x, wall_height, z + 1, 0, 1]
+            ])
+            wall_indices.extend([
+                index, index + 1, index + 2,
+                index, index + 2, index + 3
+            ])
+            index += 4
 
-            # Left end cap
-            glVertex3f(x1 - dx, -1, z1 - dz)
-            glVertex3f(x1 + dx, -1, z1 + dz)
-            glVertex3f(x1 + dx, wall_height - 1, z1 + dz)
-            glVertex3f(x1 - dx, wall_height - 1, z1 - dz)
+            # Left (-X)
+            wall_vertices.extend([
+                [x, 0, z, 0, 0],
+                [x, 0, z + 1, 1, 0],
+                [x, wall_height, z + 1, 1, 1],
+                [x, wall_height, z, 0, 1]
+            ])
+            wall_indices.extend([
+                index, index + 1, index + 2,
+                index, index + 2, index + 3
+            ])
+            index += 4
 
-            # Right end cap
-            glVertex3f(x2 - dx, -1, z2 - dz)
-            glVertex3f(x2 + dx, -1, z2 + dz)
-            glVertex3f(x2 + dx, wall_height - 1, z2 + dz)
-            glVertex3f(x2 - dx, wall_height - 1, z2 - dz)
+            # Right (+X)
+            wall_vertices.extend([
+                [x + 1, 0, z, 0, 0],
+                [x + 1, 0, z + 1, 1, 0],
+                [x + 1, wall_height, z + 1, 1, 1],
+                [x + 1, wall_height, z, 0, 1]
+            ])
+            wall_indices.extend([
+                index, index + 1, index + 2,
+                index, index + 2, index + 3
+            ])
+            index += 4
 
-            # Top
-            glVertex3f(x1 - dx, wall_height - 1, z1 - dz)
-            glVertex3f(x2 - dx, wall_height - 1, z2 - dz)
-            glVertex3f(x2 + dx, wall_height - 1, z2 + dz)
-            glVertex3f(x1 + dx, wall_height - 1, z1 + dz)
+            # Top face
+            wall_vertices.extend([
+                [x, wall_height, z, 0, 0],
+                [x + 1, wall_height, z, 1, 0],
+                [x + 1, wall_height, z + 1, 1, 1],
+                [x, wall_height, z + 1, 0, 1]
+            ])
+            wall_indices.extend([
+                index, index + 1, index + 2,
+                index, index + 2, index + 3
+            ])
+            index += 4
 
-            # Bottom
-            glVertex3f(x1 - dx, -1, z1 - dz)
-            glVertex3f(x2 - dx, -1, z2 - dz)
-            glVertex3f(x2 + dx, -1, z2 + dz)
-            glVertex3f(x1 + dx, -1, z1 + dz)
+        floor_vertices_np = np.array(floor_vertices, dtype=np.float32)
+        floor_indices_np = np.array(floor_indices, dtype=np.uint32)
+        wall_vertices_np = np.array(wall_vertices, dtype=np.float32)
+        wall_indices_np = np.array(wall_indices, dtype=np.uint32)
 
-            glEnd()
+        # FLOOR VBO + EBO
+        self.floor_vbo = glGenBuffers(1)
+        glBindBuffer(GL_ARRAY_BUFFER, self.floor_vbo)
+        glBufferData(GL_ARRAY_BUFFER, floor_vertices_np.nbytes, floor_vertices_np, GL_STATIC_DRAW)
 
-        # Top wall
-        z = self.cz - half_h
-        for x in range(int(self.cx - half_w), int(self.cx + half_w), segment_size):
-            mx = (x + x + segment_size) / 2
-            if not any(abs(mx - dx) < segment_size and abs(z - dz) < 1 for dx, dz in self.doors):
-                draw_wall_block(x, z, x + segment_size, z)
-                game_map.wall_segments.append((x, z, x + segment_size, z))
-                
+        self.floor_ebo = glGenBuffers(1)
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, self.floor_ebo)
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, floor_indices_np.nbytes, floor_indices_np, GL_STATIC_DRAW)
+        self.floor_index_count = len(floor_indices_np)
 
-        # Bottom wall
-        z = self.cz + half_h
-        for x in range(int(self.cx - half_w), int(self.cx + half_w), segment_size):
-            mx = (x + x + segment_size) / 2
-            if not any(abs(mx - dx) < segment_size and abs(z - dz) < 1 for dx, dz in self.doors):
-                draw_wall_block(x, z, x + segment_size, z)
-                game_map.wall_segments.append((x, z, x + segment_size, z))
+        # WALL VBO + EBO
+        self.wall_vbo = glGenBuffers(1)
+        glBindBuffer(GL_ARRAY_BUFFER, self.wall_vbo)
+        glBufferData(GL_ARRAY_BUFFER, wall_vertices_np.nbytes, wall_vertices_np, GL_STATIC_DRAW)
 
-        # Left wall
-        x = self.cx - half_w
-        for z in range(int(self.cz - half_h), int(self.cz + half_h), segment_size):
-            mz = (z + z + segment_size) / 2
-            if not any(abs(x - dx) < 1 and abs(mz - dz) < segment_size for dx, dz in self.doors):
-                draw_wall_block(x, z, x, z + segment_size)
-                game_map.wall_segments.append((x, z, x, z + segment_size))
+        self.wall_ebo = glGenBuffers(1)
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, self.wall_ebo)
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, wall_indices_np.nbytes, wall_indices_np, GL_STATIC_DRAW)
+        self.wall_index_count = len(wall_indices_np)
 
-        # Right wall
-        x = self.cx + half_w
-        for z in range(int(self.cz - half_h), int(self.cz + half_h), segment_size):
-            mz = (z + z + segment_size) / 2
-            if not any(abs(x - dx) < 1 and abs(mz - dz) < segment_size for dx, dz in self.doors):
-                draw_wall_block(x, z, x, z + segment_size)
-                game_map.wall_segments.append((x, z, x, z + segment_size))
-                
+        # Unbind
+        glBindBuffer(GL_ARRAY_BUFFER, 0)
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0)
+
     def contains(self, x, z):
         return (
             self.cx - self.width / 2 <= x <= self.cx + self.width / 2 and
             self.cz - self.height / 2 <= z <= self.cz + self.height / 2
         )
-    
+
     def draw_portal(self):
         if not self.has_portal:
             return  # No portal in this room
@@ -178,3 +222,43 @@ class Room:
 
         glPopMatrix()
         glPopAttrib()
+        
+    def draw(self):
+        # ================= FLOOR PASS =================
+        glEnable(GL_TEXTURE_2D)
+        glBindTexture(GL_TEXTURE_2D, self.floor_textures[0])
+
+        glBindBuffer(GL_ARRAY_BUFFER, self.floor_vbo)
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, self.floor_ebo)
+
+        glEnableClientState(GL_VERTEX_ARRAY)
+        glEnableClientState(GL_TEXTURE_COORD_ARRAY)
+
+        stride = 5 * 4  # 5 floats (x, y, z, u, v)
+        glVertexPointer(3, GL_FLOAT, stride, ctypes.c_void_p(0))
+        glTexCoordPointer(2, GL_FLOAT, stride, ctypes.c_void_p(12))
+
+        glDrawElements(GL_TRIANGLES, self.floor_index_count, GL_UNSIGNED_INT, ctypes.c_void_p(0))
+
+        glDisableClientState(GL_TEXTURE_COORD_ARRAY)
+        glDisableClientState(GL_VERTEX_ARRAY)
+
+        glBindBuffer(GL_ARRAY_BUFFER, 0)
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0)
+
+        # ================= WALL PASS =================
+        glDisable(GL_TEXTURE_2D)
+        glColor3f(0.3, 0.3, 0.3)
+
+        glBindBuffer(GL_ARRAY_BUFFER, self.wall_vbo)
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, self.wall_ebo)
+
+        glEnableClientState(GL_VERTEX_ARRAY)
+
+        glVertexPointer(3, GL_FLOAT, stride, ctypes.c_void_p(0))
+
+        glDrawElements(GL_TRIANGLES, self.wall_index_count, GL_UNSIGNED_INT, ctypes.c_void_p(0))
+
+        glDisableClientState(GL_VERTEX_ARRAY)
+        glBindBuffer(GL_ARRAY_BUFFER, 0)
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0)

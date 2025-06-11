@@ -27,7 +27,7 @@ class RoomFactory:
     # Merchant and shrine rooms are spawned only once in the game
     
     @staticmethod
-    def spawn_random(width, height, floor_textures, center, level = 1):
+    def spawn_random(width, height, floor_textures, wall_textures, grid_position, level = 1):
         
         width = random.randint(20, 40) if width is None else int(width)
         height = random.randint(20, 40) if height is None else int(height)  
@@ -35,30 +35,43 @@ class RoomFactory:
         
         if not RoomFactory.merchant_spawned and random.random() < 0.7:
             RoomFactory.merchant_spawned = True
-            return  MerchantRoom(width, height, floor_textures, center)
+            cx = grid_position[0]
+            cz = grid_position[1]
+            return  MerchantRoom(width, height, floor_textures, wall_textures, (cx, cz))
         
         if not RoomFactory.shrine_spawned and random.random() < 0.7:
             RoomFactory.shrine_spawned = True
-            return ShrineRoom(width, height, floor_textures, center)
+            cx = grid_position[0]
+            cz = grid_position[1]
+            return ShrineRoom(width, height, floor_textures, wall_textures, (cx, cz))
         
         if not RoomFactory.skill_tree_spawned and random.random() < 0.9:
             RoomFactory.skill_tree_spawned = True
-            return SkillTreeRoom(width, height, floor_textures, center)
+            cx = grid_position[0]
+            cz = grid_position[1]
+            return SkillTreeRoom(width, height, floor_textures, wall_textures, (cx, cz))
 
         if random.random() < 0.5 and not RoomFactory.treasure_spawned:
-            RoomFactory.treasure_spawned = True 
-            return TreasureRoom(width, height, floor_textures, center)
+            RoomFactory.treasure_spawned = True
+            cx = grid_position[0]
+            cz = grid_position[1]
+            return TreasureRoom(width, height, floor_textures, wall_textures, (cx, cz))
         
         if random.random() < 0.7 and not RoomFactory.miniboss_spawned:
             RoomFactory.miniboss_spawned = True
-            
-            return MiniBossRoom(width, height, floor_textures, center, level)
+            cx = grid_position[0]
+            cz = grid_position[1]
+            return MiniBossRoom(width, height, floor_textures, wall_textures, (cx, cz), level = level)
             
         if random.random() < 0.7:
-            return EnemyRoom(width, height, floor_textures, center)
+            cx = grid_position[0]
+            cz = grid_position[1]
+            return EnemyRoom(width, height, floor_textures, wall_textures, (cx, cz))
         
         else:
-            return Room(width, height, floor_textures, center)
+            cx = grid_position[0]
+            cz = grid_position[1]
+            return Room(width, height, floor_textures, wall_textures, (cx, cz))
             
             
 

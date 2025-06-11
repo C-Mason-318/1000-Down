@@ -5,8 +5,8 @@ import os
 import math 
 
 class SkillTreeRoom(Room):
-    def __init__(self, width, height, floor_textures, center):
-        super().__init__(width, height, floor_textures, center)
+    def __init__(self, width, height, floor_textures, wall_textures, grid_position):
+        super().__init__(width, height, floor_textures, wall_textures, grid_position)
         self.type = "skill_tree"
         self.has_terminal = True
         self.skill_tree = True
@@ -38,6 +38,7 @@ class SkillTreeRoom(Room):
         return math.sqrt(dx * dx + dz * dz)
     
     def draw(self):
+        super().draw()
         self.draw_terminal()
 
     def draw_terminal(self):

@@ -103,6 +103,22 @@ def print_unique_colors(image_path, sample_limit=50):
         r, g, b = color
         print(f"{i+1}: RGB({r}, {g}, {b}) - {count} pixels — float tuple: ({r/255:.2f}, {g/255:.2f}, {b/255:.2f})")
         
+# load in the background texture
+def load_background_texture(path):
+    from PIL import Image
+    image = Image.open(path).convert("RGBA")
+    width, height = image.size
+    img_data = image.tobytes()
+
+    tex_id = glGenTextures(1)
+    glBindTexture(GL_TEXTURE_2D, tex_id)
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
+                 GL_RGBA, GL_UNSIGNED_BYTE, img_data)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+
+    return tex_id
+        
 def draw_text_overlay(text, font, x, y, screen_width, screen_height):
     text_surface = font.render(text, True, (255, 255, 255))
     text_width, text_height = text_surface.get_size()

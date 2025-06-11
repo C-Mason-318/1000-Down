@@ -3,8 +3,8 @@ from room_types import Room
 from OpenGL.GL import *
 
 class ShrineRoom(Room):
-    def __init__(self, width, height, floor_textures,  center):
-        super().__init__(width, height, floor_textures, center)
+    def __init__(self, width, height, floor_textures, wall_textures, grid_position):
+        super().__init__(width, height, floor_textures, wall_textures, grid_position)
         self.type = "shrine"
         self.has_shrine = True  # Logic flag for interaction/FX
         self.shrine_texture = self.load_shrine_sprite()
@@ -30,6 +30,10 @@ class ShrineRoom(Room):
 
         return tex_id
 
+    def draw(self):
+        super().draw()
+        self.draw_shrine()
+        
     def draw_shrine(self):
         
         if self.has_shrine and self.shrine_texture:

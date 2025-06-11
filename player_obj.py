@@ -218,8 +218,23 @@ class Player:
         self.chestwear_roll_texture = textures["roll"]
         self.chestwear_walking_texture = textures["walk"]
         self.chestwear_attack_texture = textures["attack"]
-                
-                
+        
+    def clear_equipment_textures(self):
+        # Remove any equipped visual overlays (like helmets and armor)
+        self.headwear_idle_texture = {}
+        self.headwear_roll_texture = {}
+        self.headwear_walking_texture = {}
+        self.headwear_attack_texture = {}
+
+        self.chestwear_idle_texture = {}
+        self.chestwear_roll_texture = {}
+        self.chestwear_walking_texture = {}
+        self.chestwear_attack_texture = {}
+
+        # Also clear record of equipped textures
+        self.equipped_headwear_texture = {}
+        self.equipped_chest_texture = {}
+            
     def load_texture(self, path):
 
         texture_surface = Image.open(path).transpose(Image.FLIP_TOP_BOTTOM)
@@ -280,17 +295,6 @@ class Player:
             self.health = 0
             self.exploding = True
             self.explode_frame = 0
-            
-            # ✅ Reset all textures to None /// needs work
-            self.headwear_idle_texture = {}
-            self.headwear_attack_texture = {}
-            self.headwear_roll_texture = {}
-            self.headwear_walking_texture = {}
-
-            self.chestwear_idle_texture = {}
-            self.chestwear_attack_texture = {}
-            self.chestwear_roll_texture = {}
-            self.chestwear_walking_texture = {}
             
             # ✅ UNEQUIP EVERYTHING ON DEATH
             for item in self.inventory:

@@ -22,3 +22,12 @@ def load_floor_textures():
         load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\floor tiles\dungeon tiles\Dungeon tile3.png"),
         load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\floor tiles\dungeon tiles\Dungeon tile4.png"),
     ]
+    
+def load_wall_textures():
+    return [
+        load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\wall tiles\walls_actual_1.png"),
+        load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\wall tiles\walls_actual_2.png"),
+        load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\wall tiles\walls_actual_3.png"),
+        load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\wall tiles\walls_actual_4.png"),
+        load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\wall tiles\walls_actual_5.png"),
+    ]

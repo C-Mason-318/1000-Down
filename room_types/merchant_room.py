@@ -6,8 +6,8 @@ from PIL import Image
 import math
 
 class MerchantRoom(Room):
-    def __init__(self, width, height, floor_textures, center):
-        super().__init__(width, height, floor_textures, center)
+    def __init__(self, width, height, floor_textures, wall_textures, grid_position):
+        super().__init__(width, height, floor_textures, wall_textures, grid_position)
         self.type = "merchant"
         self.has_merchant = True
         self.load_merchant_sprite()
@@ -22,7 +22,8 @@ class MerchantRoom(Room):
         # Add merchant logic: chest, stall, NPC placement, etc.
 
     def draw(self):
-        self.draw_merchant(self.dt)
+        super().draw()            # ✅ draw the VBO geometry
+        self.draw_merchant(self.dt) 
     
     def distance_from_camera(self, cam_x, cam_y, cam_z):
         dx = self.cx - cam_x

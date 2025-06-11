@@ -99,6 +99,38 @@ HEADWEAR_TYPES = {
                 "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Pirate Hat\Piratehat_staffing_actual.png"
             }
         }
+    },
+    "The Wiazrd Hat": {
+        "display_name": "The Wizard Hat",
+        "icon_path": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Wizard\the wizard standing actual final.png",
+        "textures": {
+            "idle": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Wizard\the wizard standing actual final.png",
+            "roll": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Wizard\the wizard rolling.png",
+            "walk": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Wizard\the wizard running actual.png",
+            "attack": {  # ✅ attack is now a dictionary by weapon
+                "sword": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Wizard\the wizard swording.png",
+                "axe": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Wizard\the wizard axing.png",
+                "daggers": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Wizard\the wizard daggering.png",
+                "bow": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Wizard\the wizard shooting.png",
+                "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Wizard\the wizard staffing.png"
+            }
+        }
+    },
+    "The Knight Helmet": {
+        "display_name": "The Kinght Helmet",
+        "icon_path": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Knight Helmet\The knight helmet.png",
+        "textures": {
+            "idle": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Knight Helmet\The knight helmet.png",
+            "roll": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Knight Helmet\The knight helmet rolling.png",
+            "walk": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Knight Helmet\The knight helmet running.png",
+            "attack": {  # ✅ attack is now a dictionary by weapon
+                "sword": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Knight Helmet\The knight helmet swording.png",
+                "axe": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Knight Helmet\The knight helmet axing.png",
+                "daggers": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Knight Helmet\The knight helmet daggering.png",
+                "bow": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Knight Helmet\The knight helmet shooting.png",
+                "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Knight Helmet\The knight helmet staffing.png"
+            }
+        }
     }
 }
 

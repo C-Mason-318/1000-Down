@@ -75,11 +75,14 @@ def skill_tree_loop(screen, player, readonly=True):
         glPopMatrix()
         
         description = skill_tree_nodes.get(current_node_key, {}).get("description", "[No Description]")
-        text_surface = font.render(description, True, (255, 255, 255))
+        cost = skill_tree_nodes.get(current_node_key, {}).get("exp_cost", "[No Cost]")
+
+        full_text = f"{description}  (Cost: {cost})"
+        text_surface = font.render(full_text, True, (255, 255, 255))
         text_width = text_surface.get_width()
         x_pos = (screen_width - text_width) // 2
 
-        draw_text_overlay(description, font, x_pos, screen_height - 60, screen_width, screen_height)
+        draw_text_overlay(full_text, font, x_pos, screen_height - 60, screen_width, screen_height)
 
         pygame.display.flip()
 

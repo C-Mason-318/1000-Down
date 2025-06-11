@@ -1,18 +1,31 @@
 from utils import load_texture_from_image
+import time
 
 skill_textures = {}  # Holds both normal and hover textures by node key
 
-def preload_skill_textures():
-    global skill_textures
-    skill_textures.clear()
-
+# Build a loading queue before the loop starts
+def build_skill_texture_queue():
+    queue = []
     for node_key, node in skill_tree_nodes.items():
-        tex_normal = load_texture_from_image(node["image"])
-        tex_hover = load_texture_from_image(node["hover_image"])
-        skill_textures[node_key] = {
-            "image": tex_normal,
-            "hover": tex_hover
-        }
+        queue.append((node_key, node["image"], node["hover_image"]))
+    return queue
+
+# Call this incrementally each frame
+# Returns True if done loading
+# Otherwise loads 1 texture pair per call
+def preload_skill_textures_incrementally(queue, delay=0.15):
+    if not queue:
+        return True  # Done
+
+    node_key, image_path, hover_path = queue.pop(0)
+    tex_normal = load_texture_from_image(image_path)
+    tex_hover = load_texture_from_image(hover_path)
+    skill_textures[node_key] = {
+        "image": tex_normal,
+        "hover": tex_hover
+    }
+    time.sleep(delay)
+    return False  # Still loading
 
 skill_tree_nodes = {
     "Center Node": {

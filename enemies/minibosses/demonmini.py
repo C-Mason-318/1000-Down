@@ -18,6 +18,7 @@ class DemonMini(BaseEnemy):
     def __init__(self, pos):
         super().__init__(pos, color=(1.0, 0.3, 0.3), speed=18, health=250)  # Red-tinted, slower but tankier
         self.size = 4.0  # Bigger size than goblin
+        self.name = "Demon Mini"
         self.anim_timer = 0
         self.anim_speed = 0.08  # slightly faster animation
         self.frame = 0
@@ -27,6 +28,7 @@ class DemonMini(BaseEnemy):
         self.pending_coin = None # Coin drop on death
         self.pending_health_orb = None # Health orb drop on death
         self.pending_exp_orbs = [] # EXP orb drop on death
+        self.max_hp = 250
 
         # Animation state
         self.is_moving = False

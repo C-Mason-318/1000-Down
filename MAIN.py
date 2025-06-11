@@ -5,6 +5,7 @@ import pygame
 import random
 import math
 import time
+import threading
 from pygame.locals import *
 from OpenGL.GL import *
 from OpenGL.GLU import *
@@ -24,6 +25,7 @@ from room_types import TreasureRoom
 from hud import draw_group_hud
 from level_tracker import reset_level, get_current_level
 from textures import load_floor_textures
+from textures import load_wall_textures
 
 # Importing the game objects
 from room_types.merchant_room import MerchantRoom
@@ -31,6 +33,7 @@ from room_types.shrine_room import ShrineRoom
 from room_types.miniboss_room import MiniBossRoom
 from room_types.enemy_room import EnemyRoom
 from room_types.skill_tree_room import SkillTreeRoom
+from room_types.hallway_room import HallwayRoom
 
 
 # Enemy imports
@@ -39,7 +42,10 @@ from enemies.enemies_teir1.bat import Bat
 from enemies.enemies_teir1.slime import Slime
 from enemies.minibosses.demonmini import DemonMini
 
+from boss_hud import draw_boss_bar
+
 # Importing the menus
+from loading_screen import loading_screen
 from menu_screen import menu_loop
 from pausescreen import pause_screen_loop
 from savemenu import save_menu_loop
@@ -49,6 +55,7 @@ from character_selection import character_selection_loop
 from merchant_menu import show_merchant_menu
 from town import town_loop
 from shrine_menu import shrine_loop
+from visual_utils import fade_screen
 
 # Collision checks
 from collision import check_player_enemy_collision, check_goblin_attack_arc
@@ -57,7 +64,6 @@ from collision import check_demonmini_attack_arc, check_demonmini_projectile_hit
 
 # Importing the music and sound effects
 from sound_manager import load_sound_bank, play_music, play_sound, play_random_music_playlist, handle_music_event
-from skill_tree_data import preload_skill_textures
 
 # Initialize the mixer for python
 pygame.mixer.init()
@@ -86,30 +92,93 @@ def load_background_texture(path):
 
     return tex_id
 
+def draw_background_back_wall_and_floor(tex_id, cam_x, cam_y, bg_width, bg_height):
+    background_z = -500   # Z position of the back wall
+    floor_y = -1300        # Y position of the floor
+
+    parallax_factor = 0.1
+    offset_x = cam_x * parallax_factor
+    offset_y = cam_y * parallax_factor
+
+    scale = 1.8
+    world_width = bg_width * scale
+    world_height = bg_height * scale
+
+    left_x = offset_x - 2300
+    right_x = offset_x + world_width
+    top_y = offset_y + world_height
+    bottom_y = offset_y - 3000
+
+    glDisable(GL_DEPTH_TEST)
+    glEnable(GL_TEXTURE_2D)
+    glBindTexture(GL_TEXTURE_2D, tex_id)
+    glColor3f(1.0, 1.0, 1.0)
+
+    # 🟦 DRAW TEXTURED FLOOR FIRST
+    floor_z_start = background_z + 1               # Slightly in front of wall
+    floor_z_end = floor_z_start + world_height     # Extend toward camera
+
+    glBegin(GL_QUADS)
+    glTexCoord2f(0, 1); glVertex3f(left_x, floor_y, floor_z_start)
+    glTexCoord2f(1, 1); glVertex3f(right_x, floor_y, floor_z_start)
+    glTexCoord2f(1, 0); glVertex3f(right_x, floor_y, floor_z_end)
+    glTexCoord2f(0, 0); glVertex3f(left_x, floor_y, floor_z_end)
+    glEnd()
+
+    # 🔵 THEN DRAW BACK WALL
+    glBegin(GL_QUADS)
+    glTexCoord2f(0, 1); glVertex3f(left_x, bottom_y - 500, background_z)
+    glTexCoord2f(1, 1); glVertex3f(right_x, bottom_y - 500, background_z)
+    glTexCoord2f(1, 0); glVertex3f(right_x, top_y, background_z - 800)
+    glTexCoord2f(0, 0); glVertex3f(left_x, top_y, background_z - 800)
+    glEnd()
+
+    glDisable(GL_TEXTURE_2D)
+    glEnable(GL_DEPTH_TEST)
 
 # function to initialize the display for the game
 def init_display():
-    info = pygame.display.Info()
-    width, height = info.current_w, info.current_h
+    pygame.display.gl_set_attribute(pygame.GL_DOUBLEBUFFER, 1)
+    screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN | pygame.DOUBLEBUF | pygame.OPENGL)
+    
 
-    screen = pygame.display.set_mode((width, height), pygame.FULLSCREEN | pygame.DOUBLEBUF | pygame.OPENGL)
+    # Get actual OpenGL-renderable size
+    viewport = glGetIntegerv(GL_VIEWPORT)
+    width = viewport[2]
+    height = viewport[3]
 
-    glViewport(0, 0, width, height)  # <-- Also useful to ensure OpenGL uses the full area
+    # Set full viewport
+    glViewport(0, 0, width, height)
+
     glMatrixMode(GL_PROJECTION)
-    gluPerspective(50, (width / height), 0.1, 500.0)
+    glLoadIdentity()
+    gluPerspective(60, width / height, 10, 2000.0)
+    
+    info = pygame.display.Info()
+    print("pygame.display.Info():", info.current_w, info.current_h)
+
+    viewport = glGetIntegerv(GL_VIEWPORT)
+    print("OpenGL viewport:", viewport)
+
+    screen_size = pygame.display.get_surface().get_size()
+    print("Pygame surface size:", screen_size)
+
     glMatrixMode(GL_MODELVIEW)
+    glLoadIdentity()
+
     glEnable(GL_DEPTH_TEST)
     glEnable(GL_BLEND)
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
     return screen
 
+
 #for 3D rendering
 def set_perspective(width, height):
     glViewport(0, 0, width, height)
     glMatrixMode(GL_PROJECTION)
     glLoadIdentity()
-    gluPerspective(60, (width / height), 0.1, 500.0)
+    gluPerspective(60, (width / height), 0.1, 3000.0)
     glMatrixMode(GL_MODELVIEW)
     glLoadIdentity()
     glEnable(GL_DEPTH_TEST)
@@ -201,34 +270,6 @@ def enemy_distance_from_camera(enemy, cam_x, cam_y, cam_z):
     dy = enemy.y - cam_y
     dz = enemy.z - cam_z
     return math.sqrt(dx * dx + dy * dy + dz * dz)
-
-# function to draw the background
-def draw_background(camera_x, camera_z, parallax_factor=0.0005):
-    glPushAttrib(GL_ALL_ATTRIB_BITS)
-    glPushMatrix()
-
-    glDisable(GL_DEPTH_TEST)
-    glDisable(GL_LIGHTING)
-    glEnable(GL_TEXTURE_2D)
-
-    glBindTexture(GL_TEXTURE_2D, background_texture_id)
-
-    # Shift texture coordinates based on camera
-    offset_x = camera_x * parallax_factor
-    offset_z = camera_z * parallax_factor
-
-    size = 10000  # very large quad to cover visible area
-    y_level = -50  # place it far down so nothing clips it
-
-    glBegin(GL_QUADS)
-    glTexCoord2f(0 + offset_x, 0 + offset_z); glVertex3f(-size, y_level, -size)
-    glTexCoord2f(1 + offset_x, 0 + offset_z); glVertex3f(size, y_level, -size)
-    glTexCoord2f(1 + offset_x, 1 + offset_z); glVertex3f(size, y_level, size)
-    glTexCoord2f(0 + offset_x, 1 + offset_z); glVertex3f(-size, y_level, size)
-    glEnd()
-
-    glPopMatrix()
-    glPopAttrib()
 
 # function to draw the health HUD
 def draw_health_hud(players, screen, font):
@@ -350,6 +391,13 @@ def draw_health_hud(players, screen, font):
     glMatrixMode(GL_PROJECTION)
     glPopMatrix()
     glMatrixMode(GL_MODELVIEW)
+    
+############################### prepare to set up assets ##############################
+def start_music_with_delay(name, delay=0.5):
+    def music_thread():
+        time.sleep(delay)  # Small buffer to let pygame.mixer settle
+        play_music(name)
+    threading.Thread(target=music_thread, daemon=True).start()
 
 ################################# begin the main loop #################################
 ########################## organize game states between menus and gameplay ##########################
@@ -359,14 +407,23 @@ def main():
     # set the initial state of the game
     # preload assets
     pygame.init()
-    pygame.mixer.pre_init(44100, -16, 2, 2048)
-    pygame.joystick.init()
-    screen = init_display()
-    preload_skill_textures()
+    pygame.mixer.pre_init(44100, -16, 2, 4096)  # Pre-initialize mixer for better performance
+    pygame.mixer.music.set_endevent(pygame.USEREVENT + 1)
     load_sound_bank()
-    global background_texture_id
-    background_texture_id = load_background_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\level_1 background.png")
+    time.sleep(3.0)
+    pygame.joystick.init()
     
+    screen = init_display()
+    set_ortho(screen.get_width(), screen.get_height())
+    
+    global background_texture_id
+    background_texture_id = load_background_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\background_level_1-10.png")
+    
+    loading_screen(screen)
+    fade_screen(screen, fade_in=False, speed=10)
+    
+    start_music_with_delay("Sweet-Solstice-Dream", delay=2.0)
+    fade_screen(screen, fade_in=True, speed=1)
     players = []
     game_map = None
     
@@ -392,7 +449,6 @@ def main():
     while current_state != GameState.QUIT:
         if current_state == GameState.MENU:
             players = []  # Reset players for new game
-            play_music("Sweet-Solstice-Dream")
             set_menu_render_state(screen.get_width(), screen.get_height())
             result = menu_loop(screen)
             if result == "start":
@@ -424,7 +480,8 @@ def main():
 ######################### Setup Game Loop #####################                
         elif current_state == GameState.SETUP_GAME:
             floor_textures = load_floor_textures()
-            game_map = Game_Map(floor_textures, level=get_current_level())  # create the map first!
+            wall_textures = load_wall_textures()
+            game_map = Game_Map(floor_textures, wall_textures, level=get_current_level())  # create the map first!
             game_map.build_geometry()  # Build the geometry for the map
             spawn_x, spawn_z = game_map.get_spawn_point()
             for i, player in enumerate(players):
@@ -475,7 +532,7 @@ def main():
             elif result == "next_level":
             # Recreate a fresh map with the new level /////// CHECK THIS
                 current_level = get_current_level() # ////// LOGIC BROCKEN?
-                game_map = Game_Map(floor_textures, level=current_level)
+                game_map = Game_Map(floor_textures, wall_textures, level=current_level)
                 game_map.build_geometry()
                 current_state = GameState.PLAYING
             if result == "menu":
@@ -540,7 +597,6 @@ def start_game(screen, GameState, players, game_map):
 #function to check if all players are dead   
     def all_players_dead(players):
         if all(p.dead for p in players):
-            print("💀 All players are dead! Returning to town...")
         
             # Clear player inventories and wallets
             for player in players:
@@ -559,6 +615,9 @@ def start_game(screen, GameState, players, game_map):
                 player.exploding = False
                 player.explode_frame = 0
                 player.invulnerable_timer = 2.0  # brief invulnerability on respawn
+                player.clear_equipment_textures()
+                player.x = 0  # Reset position
+                player.z = 0
             reset_level()  # Reset the level tracker
 
             # Change game state to town
@@ -592,14 +651,33 @@ def start_game(screen, GameState, players, game_map):
 ############# Update the camera and clear the screen #############
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
         cam_x, cam_y, cam_z = update_camera(players)
-        update_camera(players)
-        
+        # removed camera update redundancy
         glColor3f(1.0, 1.0, 1.0)
-
-################ Draw the background and the game map ################        
-        draw_background(cam_x, cam_z)
         
-        game_map.draw(players)
+############## Culling rooms by visibility ######################
+        visibility_radius = 45  # radius in units
+        visibility_radius_sq = visibility_radius * visibility_radius
+
+        visible_rooms = set()
+
+        for player in players:
+            if player.dead:
+                continue
+            px, pz = player.x, player.z
+
+            for room in game_map.rooms:
+                dx = px - room.cx
+                dz = pz - room.cz
+                dist_sq = dx * dx + dz * dz
+
+                if dist_sq <= visibility_radius_sq:
+                    visible_rooms.add(room)
+
+################ Draw the background and the game map ################ 
+     
+        draw_background_back_wall_and_floor(background_texture_id, cam_x, cam_y, 1280, 720)
+        game_map.draw(players, visible_rooms) 
+        
 
 ################ Check for player deaths ################       
         result = all_players_dead(players)
@@ -693,13 +771,13 @@ def start_game(screen, GameState, players, game_map):
                 return ("pause", player)
             
 ################# portal checks #######################
-            for room in game_map.rooms:
+            for room in visible_rooms:
                 if room.has_portal:
                     dx = player.x - room.cx
                     dz = player.z - room.cz
                     dist = math.sqrt(dx**2 + dz**2)
 
-                    if not player.dead and dist < 2.0 and player.joystick.get_button(0):
+                    if not player.dead and dist < 2.0 and player.joystick.get_button(3):
                         from level_tracker import advance_level
                         advance_level()
                         for p in players:
@@ -714,7 +792,7 @@ def start_game(screen, GameState, players, game_map):
                     dz = player.z - room.cz
                     dist = math.sqrt(dx**2 + dz**2)
 
-                    if not player.dead and dist < 3.0 and player.joystick.get_button(0):
+                    if not player.dead and dist < 3.0 and player.joystick.get_button(3):
                         return "shrine_menu"
             
 ########################### merchant room interaction #######################                           
@@ -723,7 +801,7 @@ def start_game(screen, GameState, players, game_map):
                     dz = player.z - room.cz
                     dist = math.sqrt(dx**2 + dz**2)
 
-                    if not player.dead and dist < 3.0 and player.joystick.get_button(0):
+                    if not player.dead and dist < 3.0 and player.joystick.get_button(3):
                         return "merchant_menu"
                     
 ####################### skill tree room interaction #######################
@@ -733,7 +811,7 @@ def start_game(screen, GameState, players, game_map):
                     dz = player.z - room.cz
                     dist = math.sqrt(dx**2 + dz**2)
 
-                    if not player.dead and dist < 3.0 and player.joystick.get_button(0):
+                    if not player.dead and dist < 3.0 and player.joystick.get_button(3):
                         return ("skill_tree", player)
                     
 ####################### treasure room interaction #######################                    
@@ -741,10 +819,8 @@ def start_game(screen, GameState, players, game_map):
                     dx = player.x - room.cx
                     dz = player.z - room.cz
                     dist = math.sqrt(dx**2 + dz**2)
-                    
-                    
 
-                    if not player.dead and dist < 5.0 and player.joystick.get_button(0):
+                    if not player.dead and dist < 5.0 and player.joystick.get_button(3):
                         room.open_treasure()
                     
 ################# Append treasure coins directly to main coin_drops ######################
@@ -755,19 +831,7 @@ def start_game(screen, GameState, players, game_map):
                             drop_x = room.cx + math.cos(angle) * radius
                             drop_z = room.cz + math.sin(angle) * radius
                             coin_drops.append(CoinDrop(drop_x, drop_z, value = 1))  # reusing CoinDrop for visual
-
-
-                        # 🟢 Optionally spawn placeholder "item" as CoinDrop for now
-                        # This is a placeholder for actual item drops // need to add loot
-                        num_items = random.randint(0, 2)
-                        for _ in range(num_items):
-                            angle = random.uniform(0, 2 * math.pi)
-                            radius = random.uniform(1.0, 3.0)
-                            drop_x = room.cx + math.cos(angle) * radius
-                            drop_z = room.cz + math.sin(angle) * radius
-                            item_drop = CoinDrop(drop_x, drop_z, value=0)  # reusing CoinDrop for visual
-                            item_drop.is_item = True  # optional flag if you want to distinguish
-                            coin_drops.append(item_drop)    
+  
                             
     ################# drawing individual huds ########################
         
@@ -779,21 +843,7 @@ def start_game(screen, GameState, players, game_map):
         render_queue = []
         render_queue.extend(players)
         render_queue.extend(visible_enemies)
-        
-    ############### draw objects by room type ###############
-        for room in game_map.rooms:
-            if isinstance(room, MerchantRoom) and room.discovered:
-                room.dt = dt
-                render_queue.append(room)
-                
-            if isinstance(room, SkillTreeRoom) and room.discovered:
-                room.dt = dt
-                render_queue.append(room)
-                
-                
-            if hasattr(room, 'miniboss') and room.miniboss and room.discovered:
-                render_queue.append(room.miniboss)
-        
+         
         
         render_queue.sort(key=lambda obj: obj.distance_from_camera(cam_x, cam_y, cam_z), reverse=True)
             
@@ -806,30 +856,6 @@ def start_game(screen, GameState, players, game_map):
             
         glDepthMask(GL_TRUE)
         glDisable(GL_BLEND)
-        
-############################ Draw physical rooms by discovered state ########################
-        
-        for room in game_map.rooms:
-            if not getattr(room, 'discovered', False):
-                continue  # 🚫 Skip rooms not yet discovered
-            
-            elif hasattr(room, 'draw_treasure'):
-                if not getattr(room, 'discovered', False):
-                    continue  # 🚫 Skip rooms not yet discovered
-                if room.treasure_opened == False:
-                    room.draw_treasure(dt)
-                elif room.treasure_opened == True:
-                    room.draw_treasure(dt)
-                    
-            elif hasattr(room, 'has_shrine') and room.has_shrine:
-                if not getattr(room, 'discovered', False):
-                    continue
-                room.draw_shrine()
-             
-            elif room.has_portal:
-                if not getattr(room, 'discovered', False):
-                    continue
-                room.draw_portal()
         
         
 ############################## Draw / pickup coins ##############################        
@@ -868,6 +894,19 @@ def start_game(screen, GameState, players, game_map):
         
 ################################ Draw group HUD ###############################
         draw_group_hud(screen, get_current_level(), game_map.rooms, players)
+        
+############################## Draw the boss health bar ##############################
+        # 🩸 Draw miniboss HUD bar if any alive
+        for room in visible_rooms:
+            if hasattr(room, 'miniboss') and room.miniboss and not room.miniboss.dead and room.discovered:
+                draw_boss_bar(
+                    screen,
+                    name=room.miniboss.name,
+                    current_hp=room.miniboss.health,
+                    max_hp=room.miniboss.max_hp,
+                    font=font
+                )
+                break  # ✅ Only draw one boss bar per frame
 
 ############################ flip the display ##############################       
         pygame.display.flip()

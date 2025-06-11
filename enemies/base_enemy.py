@@ -33,6 +33,9 @@ class BaseEnemy:
         self.current_frame = 0
         self.frame_timer = 0.0
         
+        self.aggro_start_range = random.randint(10,15)
+        self.aggro_end_range = random.randint(30,40)
+        
         self.hit_sounds = [
             sound_bank[f"Gobblin Alt ouch {i}"] for i in range(1, 8)
         ]
@@ -52,8 +55,8 @@ class BaseEnemy:
         if getattr(self, "following_door_timer", 0) > 0:
             # Currently navigating toward door → continue
             self.following_door_timer -= 0.016  # Assuming ~60 FPS
-            dx = self.target_door[0] - self.x
-            dz = self.target_door[1] - self.z
+            dx = self.target_door['x'] - self.x
+            dz = self.target_door['z'] - self.z
             dist = math.hypot(dx, dz)
             if dist > 0.1:
                 dx /= dist
@@ -72,11 +75,11 @@ class BaseEnemy:
                 return  # No doors found → fallback
 
             # Pick closest door
-            closest_door = min(current_room.doors, key=lambda d: math.hypot(player_pos[0]-d[0], player_pos[2]-d[1]))
+            closest_door = min(current_room.doors, key=lambda d: math.hypot(player_pos[0]-d['x'], player_pos[2]-d['z']))
             self.target_door = closest_door
             self.following_door_timer = 0.4  # Start the 2-second navigation window
 
-    def update(self, dt, target_pos, game_map):
+    def update(self, dt, target_pos, game_map, aggro_start_range=10, aggro_end_range=30):
         self.frame_timer += dt
         if self.frame_timer >= self.frame_duration:
             self.frame_timer -= self.frame_duration
@@ -111,9 +114,6 @@ class BaseEnemy:
         dz = tz - self.z
         dist = math.sqrt(dx ** 2 + dz ** 2)
 
-        aggro_start_range = random.randint(10,15)
-        aggro_end_range = random.randint(30,40)
-
         if not hasattr(self, "aggro"):
             self.aggro = False  # initialize on first update
 
@@ -126,9 +126,7 @@ class BaseEnemy:
             dx /= dist
             dz /= dist
             self.x += dx * self.speed * dt
-            self.z += dz * self.speed * dt
-
-            
+            self.z += dz * self.speed * dt     
             
     def take_damage(self, amount, knockback_dir=(0, 0), knockback_strength=5, knockback_duration=0.2, coin_drops=None):
         self.health -= amount
