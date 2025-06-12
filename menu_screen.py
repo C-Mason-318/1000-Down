@@ -20,9 +20,9 @@ def menu_loop(screen):
 
     # Load textures once
     menu_textures = [
-        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\start_menu_start_actual.png"),
-        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\start_menu_options_actual.png"),
-        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\start_menu_exit_actual.png")
+        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\start_menu_start_actual.png"),
+        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\start_menu_options_actual.png"),
+        load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\start_menu_exit_actual.png")
     ]
 
     selected_index = 0

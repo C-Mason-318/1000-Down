@@ -52,11 +52,29 @@ class Room:
             positions.add((right_x, z))
 
         for (x, z) in positions:
+            is_south_edge = (z == bottom_z)
             self.wall_tiles.add((x, z))
             self.wall_tile_textures[(x, z)] = {
-                'faces': [random.randint(0, 3) for _ in range(4)],  # random side textures
-                'top': 4  # top texture index
+                'faces': [random.randint(0, 3) for _ in range(4)],
+                'top': 4,
+                'conditional_invisible': is_south_edge  # ✅ add this flag
             }
+            
+    def is_any_entity_near_wall(self, wall_x, wall_z, entities, radius=1):
+        cell_size = 5
+        gx = int(wall_x // cell_size)
+        gz = int(wall_z // cell_size)
+
+        for e in entities:
+            ex = e.x
+            ez = e.z
+            egx = int(ex // cell_size)
+            egz = int(ez // cell_size)
+
+            if abs(egx - gx) <= radius and abs(egz - gz) <= radius:
+                return True
+        return False
+    
     def build_geometry_vbo(self):
         self.floor_vertex_count = 0
         self.wall_vertex_count = 0
@@ -101,6 +119,8 @@ class Room:
         # 🧱 WALLS: build wall faces per tile (just front/back/left/right/top quads)
         index = 0
         for (x, z) in self.wall_tiles:
+            #if self.wall_tile_textures.get((x, z), {}).get('invisible', False):
+               #continue  # ✅ Skip rendering south walls
             # 5 faces → 20 vertices total (4 per face)
             # Front (+Z)
             wall_vertices.extend([
@@ -225,6 +245,7 @@ class Room:
         
     def draw(self):
         # ================= FLOOR PASS =================
+        glColor3f(1.0, 1.0, 1.0)
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, self.floor_textures[0])
 

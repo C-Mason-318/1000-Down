@@ -78,6 +78,7 @@ class Goblin(BaseEnemy):
         
         glEnable(GL_BLEND)  # ✅ Make sure blending is enabled
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        glDisable(GL_DEPTH_TEST)
         
         if self.attack_timer > 0.7 and self.chop_sound == False:
             play_sound("Axe Swing")
@@ -101,6 +102,8 @@ class Goblin(BaseEnemy):
             z = math.sin(angle) * radius
             glVertex3f(x, 0, z)
         glEnd()
+        glEnable(GL_DEPTH_TEST)
+        glDisable(GL_BLEND)
 
         glPopMatrix()
                 
@@ -234,11 +237,15 @@ class Goblin(BaseEnemy):
         glTranslatef(self.x, self.y - 1.5, self.z)
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, texture)
-        glColor3f(1.0, 1.0, 1.0)
+        glColor3f(1, 1, 1)
+        
+        glEnable(GL_POLYGON_OFFSET_FILL)
+        glPolygonOffset(-self.z * 0.001, -self.z * 0.001)
 
         size = self.size
         glEnable(GL_BLEND)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        glDisable(GL_DEPTH_TEST)
         glBegin(GL_QUADS)
         if self.facing_left:
             glTexCoord2f(u1, 0); glVertex3f(-size, 0, 0)
@@ -252,4 +259,7 @@ class Goblin(BaseEnemy):
             glTexCoord2f(u0, 1); glVertex3f(-size, size * 2, 0)
             
         glEnd()
+        glEnable(GL_DEPTH_TEST)
+        glDisable(GL_BLEND)
+        glDisable(GL_POLYGON_OFFSET_FILL)
         glPopMatrix()

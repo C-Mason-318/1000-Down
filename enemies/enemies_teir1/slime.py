@@ -18,6 +18,7 @@ class Slime(BaseEnemy):
             )
       
     def draw(self):
+        self.draw_shadow_circle()
         if not self.sprite_texture:
             return
 
@@ -25,10 +26,11 @@ class Slime(BaseEnemy):
         # 🟢 Shift slime down slightly (e.g., sitting on the ground)
         glTranslatef(self.x, self.y - 3.0, self.z)  # Adjust this offset as needed
         glEnable(GL_BLEND)
+        glDisable(GL_DEPTH_TEST)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, self.sprite_texture)
-        glColor4f(1.0, 1.0, 1.0, 1.0)
+        glColor3f(1, 1, 1)
 
         frame_width = 1.0 / self.frame_count
         u0 = self.current_frame * frame_width
@@ -42,5 +44,7 @@ class Slime(BaseEnemy):
         glTexCoord2f(u0, 0.0); glVertex3f(-size, size * 2, 0)
         glEnd()
 
+        glEnable(GL_DEPTH_TEST)
+        glDisable(GL_BLEND)
         glDisable(GL_TEXTURE_2D)
         glPopMatrix()

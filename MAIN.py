@@ -16,6 +16,7 @@ from health_orbs import HealthOrb
 
 # Importing the player object
 from player_obj import Player
+from health_hud import draw_health_hud
 
 # Importing the game map and room types
 from world import Game_Map
@@ -152,7 +153,7 @@ def init_display():
 
     glMatrixMode(GL_PROJECTION)
     glLoadIdentity()
-    gluPerspective(60, width / height, 10, 2000.0)
+    gluPerspective(60, width / height, 0.1, 2000.0)
     
     info = pygame.display.Info()
     print("pygame.display.Info():", info.current_w, info.current_h)
@@ -270,127 +271,6 @@ def enemy_distance_from_camera(enemy, cam_x, cam_y, cam_z):
     dy = enemy.y - cam_y
     dz = enemy.z - cam_z
     return math.sqrt(dx * dx + dy * dy + dz * dz)
-
-# function to draw the health HUD
-def draw_health_hud(players, screen, font):
-    screen_width, screen_height = screen.get_width(), screen.get_height()
-
-    glMatrixMode(GL_PROJECTION)
-    glPushMatrix()
-    glLoadIdentity()
-    glOrtho(0, screen_width, screen_height, 0, -1, 1)
-    glMatrixMode(GL_MODELVIEW)
-    glPushMatrix()
-    glLoadIdentity()
-
-    glDisable(GL_DEPTH_TEST)
-    glDisable(GL_TEXTURE_2D)
-    
-    coin_image = pygame.image.load(r"C:\Users\dream\OneDrive\Desktop\1000 Down\money.png").convert_alpha()
-    coin_image = pygame.transform.scale(coin_image, (24, 24))
-    
-    exp_image = pygame.image.load(r"C:\Users\dream\OneDrive\Desktop\1000 Down\exp_orb.png").convert_alpha()
-    exp_image = pygame.transform.scale(exp_image, (24, 24))
-
-    bar_width = screen_width // 6
-    bar_height = screen_height // 30
-    padding = 10
-    name_height = 20
-
-    for i, player in enumerate(players):
-        name = player.name
-        current = int(player.health)
-        maximum = int(getattr(player, "max_hp", 0))
-        ratio = max(0, min(current / maximum, 1.0))
-
-        # Positioning by player index
-        if i == 0:
-            x = padding
-            y = padding
-        elif i == 1:
-            x = screen_width - bar_width - padding - 30
-            y = padding
-        elif i == 2:
-            x = padding
-            y = screen_height - bar_height - name_height - padding
-        elif i == 3:
-            x = screen_width - bar_width - padding - 30
-            y = screen_height - bar_height - name_height - padding
-        else:
-            continue
-
-        # Background bar
-        glColor3f(0.2, 0.2, 0.2)
-        glBegin(GL_QUADS)
-        glVertex2f(x, y)
-        glVertex2f(x + bar_width, y)
-        glVertex2f(x + bar_width, y + bar_height)
-        glVertex2f(x, y + bar_height)
-        glEnd()
-
-        # Health bar
-        glColor3f(0.8, 0.2, 0.2)
-        glBegin(GL_QUADS)
-        glVertex2f(x, y)
-        glVertex2f(x + bar_width * ratio, y)
-        glVertex2f(x + bar_width * ratio, y + bar_height)
-        glVertex2f(x, y + bar_height)
-        glEnd()
-
-        # Text overlays via Pygame
-        name_surf = font.render(name, True, (255, 255, 255))
-        hp_surf = font.render(f"{current} / {maximum}", True, (255, 255, 255))
-
-        # Convert to textures with alpha (pygame -> OpenGL safe)
-        name_tex = pygame.image.tostring(name_surf, "RGBA", True)
-        hp_tex = pygame.image.tostring(hp_surf, "RGBA", True)
-
-        glEnable(GL_BLEND)
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        glRasterPos2f(x, y - 5)
-        glDrawPixels(name_surf.get_width(), name_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, name_tex)
-        glRasterPos2f(x + 4, y + bar_height + 2)
-        glDrawPixels(hp_surf.get_width(), hp_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, hp_tex)
-        
-        # Wallet amount (bigger font, centered right of the bar)
-        wallet_font = pygame.font.SysFont(None, 26)  # slightly bigger than regular font
-        wallet_surf = wallet_font.render(f"{player.wallet}", True, (255, 255, 0))  # yellow text
-        wallet_tex = pygame.image.tostring(wallet_surf, "RGBA", True)
-
-        # Position for coin + wallet
-        wallet_x = x + bar_width + 30
-        wallet_y = y + bar_height // 2 - 10
-
-        # Draw coin icon
-        coin_tex = pygame.image.tostring(coin_image, "RGBA", True)
-        glRasterPos2f(wallet_x - 28, wallet_y)
-        glDrawPixels(24, 24, GL_RGBA, GL_UNSIGNED_BYTE, coin_tex)
-
-        # Draw wallet amount
-        glRasterPos2f(wallet_x, wallet_y + 4)
-        glDrawPixels(wallet_surf.get_width(), wallet_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, wallet_tex)
-        
-        # EXP amount (purple)
-        exp_font = pygame.font.SysFont(None, 24)
-        exp_surf = exp_font.render(f"{player.exp}", True, (204, 102, 255))  # light purple
-        exp_tex = pygame.image.tostring(exp_surf, "RGBA", True)
-
-        exp_tex_icon = pygame.image.tostring(exp_image, "RGBA", True)
-        exp_x = wallet_x
-        exp_y = wallet_y + 28  # stacked below coin
-
-        glRasterPos2f(exp_x - 28, exp_y)
-        glDrawPixels(24, 24, GL_RGBA, GL_UNSIGNED_BYTE, exp_tex_icon)
-
-        glRasterPos2f(exp_x, exp_y + 4)
-        glDrawPixels(exp_surf.get_width(), exp_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, exp_tex)
-
-
-    glEnable(GL_DEPTH_TEST)
-    glPopMatrix()
-    glMatrixMode(GL_PROJECTION)
-    glPopMatrix()
-    glMatrixMode(GL_MODELVIEW)
     
 ############################### prepare to set up assets ##############################
 def start_music_with_delay(name, delay=0.5):
@@ -398,9 +278,14 @@ def start_music_with_delay(name, delay=0.5):
         time.sleep(delay)  # Small buffer to let pygame.mixer settle
         play_music(name)
     threading.Thread(target=music_thread, daemon=True).start()
+    
+    
 
 ################################# begin the main loop #################################
-########################## organize game states between menus and gameplay ##########################
+
+                        # runs as the program starts
+                        
+#######################################################################################
 
 def main():
     
@@ -417,7 +302,7 @@ def main():
     set_ortho(screen.get_width(), screen.get_height())
     
     global background_texture_id
-    background_texture_id = load_background_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\background_level_1-10.png")
+    background_texture_id = load_background_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\background_level_1-10.png")
     
     loading_screen(screen)
     fade_screen(screen, fade_in=False, speed=10)
@@ -651,7 +536,6 @@ def start_game(screen, GameState, players, game_map):
 ############# Update the camera and clear the screen #############
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
         cam_x, cam_y, cam_z = update_camera(players)
-        # removed camera update redundancy
         glColor3f(1.0, 1.0, 1.0)
         
 ############## Culling rooms by visibility ######################
@@ -672,11 +556,6 @@ def start_game(screen, GameState, players, game_map):
 
                 if dist_sq <= visibility_radius_sq:
                     visible_rooms.add(room)
-
-################ Draw the background and the game map ################ 
-     
-        draw_background_back_wall_and_floor(background_texture_id, cam_x, cam_y, 1280, 720)
-        game_map.draw(players, visible_rooms) 
         
 
 ################ Check for player deaths ################       
@@ -769,6 +648,13 @@ def start_game(screen, GameState, players, game_map):
                 player.request_pause = False
 
                 return ("pause", player)
+
+
+############################################### INTERACTIONS ####################################################
+
+                                # each interactable room will be checked for interaction
+
+#################################################################################################################
             
 ################# portal checks #######################
             for room in visible_rooms:
@@ -831,57 +717,40 @@ def start_game(screen, GameState, players, game_map):
                             drop_x = room.cx + math.cos(angle) * radius
                             drop_z = room.cz + math.sin(angle) * radius
                             coin_drops.append(CoinDrop(drop_x, drop_z, value = 1))  # reusing CoinDrop for visual
-  
                             
-    ################# drawing individual huds ########################
-        
-        draw_health_hud(players, screen, font)
-        
-    ################## Rendering Queue ######################
-    ################## eventually all objects will be drawn here ######################
-        # Sort render queue by distance from camera
-        render_queue = []
-        render_queue.extend(players)
-        render_queue.extend(visible_enemies)
-         
-        
-        render_queue.sort(key=lambda obj: obj.distance_from_camera(cam_x, cam_y, cam_z), reverse=True)
-            
-        glEnable(GL_BLEND)
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        glDepthMask(GL_FALSE)
 
-        for obj in render_queue:
-            obj.draw()
-            
-        glDepthMask(GL_TRUE)
-        glDisable(GL_BLEND)
-        
-        
-############################## Draw / pickup coins ##############################        
-        for coin in coin_drops:
-            for player in players:
-                if not player.dead:
-                    coin.check_pickup(player)
-        
-            coin.draw()
-        # 🧹 Remove collected coins
-        coin_drops[:] = [coin for coin in coin_drops if not coin.collected]
-        
-        
-############################## Draw / pickup health orbs ##############################
+####################################### DRAWING ###################################################################
+
+                # organize the render queue and apply correct gl functions and states
+                
+###################################################################################################################
+
+                            
+        render_queue = []
+                            
+        ############################## Draw / pickup health orbs ##############################
 
         for orb in health_orbs:
             for player in players:
                 if not player.dead:
                     if orb.check_pickup(player):
                         break  # One player picks it up, stop checking
-            orb.draw()
+            render_queue.append(orb)  # Add to render queue for drawing
 
         # 🧹 Remove collected orbs
         health_orbs[:] = [orb for orb in health_orbs if not orb.collected]
         
-############################## Draw / pickup exp orbs ##############################
+        ############################## Draw / pickup coins ##############################        
+        for coin in coin_drops:
+            for player in players:
+                if not player.dead:
+                    coin.check_pickup(player)
+        
+            render_queue.append(coin)  # Add to render queue for drawing
+        # 🧹 Remove collected coins
+        coin_drops[:] = [coin for coin in coin_drops if not coin.collected]
+        
+        ############################## Draw / pickup exp orbs ##############################
         for exp in exp_drops:
             for player in players:
                 if not player.dead:
@@ -891,7 +760,49 @@ def start_game(screen, GameState, players, game_map):
         # 🧹 Remove collected EXP orbs
         exp_drops[:] = [exp for exp in exp_drops if not exp.collected]
         
+        ############################### room objects ###############################
+        for room in visible_rooms:
+            if hasattr(room, "merchant") and room.merchant and room.discovered:
+                render_queue.append(room.merchant)
+                
+            if hasattr(room, 'shrine') and room.shrine and room.discovered:
+                render_queue.append(room.shrine)
+                
+            if hasattr(room, "skill_tree_terminal") and room.skill_tree_terminal and room.discovered:
+                render_queue.append(room.skill_tree_terminal)
+            
+            if hasattr(room, "treasure_sprite") and room.treasure_sprite and room.discovered:
+                render_queue.append(room.treasure_sprite)
         
+        ################## Rendering Queue ######################
+        ################## eventually all objects will be drawn here ######################
+        ################ Draw the background and the game map ################
+        draw_background_back_wall_and_floor(background_texture_id, cam_x, cam_y, 1280, 720)
+        game_map.draw(players, visible_rooms)
+        draw_health_hud(players, screen, font)
+        glDepthMask(GL_TRUE)
+        glDisable(GL_BLEND)
+        glEnable(GL_DEPTH_TEST)
+        # Sort render queue by distance from camera
+        
+        render_queue.extend(players)
+        render_queue.extend(visible_enemies)
+         
+        
+        render_queue.sort(key=lambda obj: obj.distance_from_camera(cam_x, cam_y, cam_z), reverse=True)
+            
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        glDepthMask(GL_FALSE)
+        
+
+        for obj in render_queue:
+            obj.draw()
+        render_queue.clear()  # Clear the render queue after drawing
+        glDepthMask(GL_TRUE)  # Re-enable depth mask for subsequent draws
+        glDisable(GL_BLEND)
+        glDisable(GL_DEPTH_TEST)
+               
 ################################ Draw group HUD ###############################
         draw_group_hud(screen, get_current_level(), game_map.rooms, players)
         

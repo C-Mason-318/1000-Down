@@ -24,6 +24,3 @@ class EnemyRoom(Room):
 
     def draw(self):
         super().draw()
-        for enemy in self.enemies:
-            enemy.draw()
-            enemy.draw_shadow_circle()

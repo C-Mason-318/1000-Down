@@ -2,7 +2,8 @@ from room_types import Room
 from OpenGL.GL import *
 from PIL import Image
 import os
-import math 
+import math
+from Special_Room_Sprite_Objects.skill_tree_sprite_object import SkillTreeTerminalSpriteObject
 
 class SkillTreeRoom(Room):
     def __init__(self, width, height, floor_textures, wall_textures, grid_position):
@@ -10,10 +11,11 @@ class SkillTreeRoom(Room):
         self.type = "skill_tree"
         self.has_terminal = True
         self.skill_tree = True
-        self.terminal_texture = self.load_terminal_sprite()
+        tex_id = self.load_terminal_sprite()
+        self.skill_tree_terminal = SkillTreeTerminalSpriteObject(self.cx, self.cz, tex_id)
 
     def load_terminal_sprite(self):
-        path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\The_skill_tree.png"
+        path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\The_skill_tree.png"
 
         if not os.path.exists(path):
             print(f"Skill tree texture not found at {path}")
@@ -32,41 +34,5 @@ class SkillTreeRoom(Room):
 
         return tex_id
     
-    def distance_from_camera(self, cam_x, cam_y, cam_z):
-        dx = self.cx - cam_x
-        dz = self.cz - cam_z
-        return math.sqrt(dx * dx + dz * dz)
-    
     def draw(self):
         super().draw()
-        self.draw_terminal()
-
-    def draw_terminal(self):
-        if self.has_terminal and self.terminal_texture:
-            glPushAttrib(GL_ALL_ATTRIB_BITS)
-            glPushMatrix()
-
-            glEnable(GL_DEPTH_TEST)
-            glEnable(GL_BLEND)
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-            glEnable(GL_TEXTURE_2D)
-            glBindTexture(GL_TEXTURE_2D, self.terminal_texture)
-
-            glColor4f(1.0, 1.0, 1.0, 1.0)
-
-            size = 2.0
-            x, z = self.cx, self.cz
-
-            glBegin(GL_QUADS)
-            glTexCoord2f(0.0, 0.0); glVertex3f(x - size, 0.1, z - size)
-            glTexCoord2f(1.0, 0.0); glVertex3f(x + size, 0.1, z - size)
-            glTexCoord2f(1.0, 1.0); glVertex3f(x + size, 3.5, z - size)
-            glTexCoord2f(0.0, 1.0); glVertex3f(x - size, 3.5, z - size)
-            glEnd()
-
-            glBindTexture(GL_TEXTURE_2D, 0)
-            glDisable(GL_TEXTURE_2D)
-            glDisable(GL_BLEND)
-
-            glPopMatrix()
-            glPopAttrib()

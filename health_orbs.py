@@ -1,7 +1,10 @@
+
+from math import sqrt
 class HealthOrb:
     def __init__(self, x, z, heal_amount=10):
         self.x = x
         self.z = z
+        self.y = 0.00
         self.heal_amount = heal_amount
         self.collected = False
 
@@ -12,6 +15,12 @@ class HealthOrb:
             self.collected = True
             return True
         return False
+    
+    def distance_from_camera(self, cam_x, cam_y, cam_z):
+        dx = self.x - cam_x
+        dz = self.z - cam_z
+        dy = self.y - cam_y
+        return sqrt(dx*dx + dy*dy + dz*dz)
 
     def draw(self):
         from OpenGL.GL import glPushMatrix, glPopMatrix, glTranslatef, glBegin, glEnd, glVertex3f, glColor3f, GL_POLYGON

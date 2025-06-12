@@ -8,7 +8,7 @@ class TownMap:
         self.rooms = []  # Optional if you want modular town parts
         self.portal_zone = (10, 10)  # Coordinates of dungeon portal
         self.portal_radius = 3.5
-        self.ground_texture = load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\Town.png")
+        self.ground_texture = load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\Town.png")
         
     def is_blocked_by_wall(self, x, z):
     # Later you can add buildings, trees, fences etc.

@@ -38,17 +38,17 @@ CHESTWEAR_TYPES = {
     },
     "The Tux": {
         "display_name": "The Tux",
-        "icon_path": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_standing_actual_FINAL.png",
+        "icon_path": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Tux\Tux_standing_actual_FINAL.png",
         "textures": {
-            "idle": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_standing_actual_FINAL.png",
-            "roll": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_rolling.png",
-            "walk": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_running (1).png",
+            "idle": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Tux\Tux_standing_actual_FINAL.png",
+            "roll": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Tux\Tux_rolling.png",
+            "walk": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Tux\Tux_running (1).png",
             "attack": {  # ✅ attack is now a dictionary by weapon
-                "sword": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_swording.png",
-                "axe": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_standing_axing.png",
-                "daggers": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_daggering.png",
-                "bow": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_standing_shooting_actual.png",
-                "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Tux_staffing.png"
+                "sword": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Tux\Tux_swording.png",
+                "axe": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Tux\Tux_standing_axing.png",
+                "daggers": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Tux\Tux_daggering.png",
+                "bow": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Tux\Tux_standing_shooting_actual.png",
+                "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Tux\Tux_staffing.png"
             }
         },
     },

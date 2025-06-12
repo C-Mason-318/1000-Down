@@ -1,7 +1,10 @@
+
+from math import sqrt
 class CoinDrop:
     def __init__(self, x, z, value=1):
         self.x = x
         self.z = z
+        self.y = 0.00
         self.value = value
         self.collected = False
 
@@ -12,6 +15,12 @@ class CoinDrop:
             self.collected = True
             return True
         return False
+    
+    def distance_from_camera(self, cam_x, cam_y, cam_z):
+        dx = self.x - cam_x
+        dz = self.z - cam_z
+        dy = self.y - cam_y
+        return sqrt(dx*dx + dy*dy + dz*dz)
 
     def draw(self):
         
