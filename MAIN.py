@@ -7,12 +7,15 @@ import math
 import time
 import threading
 from pygame.locals import *
+from pygame import image, transform
 from OpenGL.GL import *
 from OpenGL.GLU import *
 from math import sqrt
 from enum import Enum
 from coin_drop import CoinDrop
 from health_orbs import HealthOrb
+from collections import Counter
+
 
 # Importing the player object
 from player_obj import Player
@@ -262,7 +265,7 @@ def distance_from_camera(player, cam_x, cam_y, cam_z):
     dx = player.x - cam_x
     dy = player.y - cam_y
     dz = player.z - cam_z
-    return sqrt(dx*dx + dy*dy + dz*dz)
+    return (dx*dx + dy*dy + dz*dz)
 
 # function to calculate the distance from the camera to the enemy
 # used for organizing enemies in the render queue
@@ -270,7 +273,7 @@ def enemy_distance_from_camera(enemy, cam_x, cam_y, cam_z):
     dx = enemy.x - cam_x
     dy = enemy.y - cam_y
     dz = enemy.z - cam_z
-    return math.sqrt(dx * dx + dy * dy + dz * dz)
+    return (dx * dx + dy * dy + dz * dz)
     
 ############################### prepare to set up assets ##############################
 def start_music_with_delay(name, delay=0.5):
@@ -303,6 +306,7 @@ def main():
     
     global background_texture_id
     background_texture_id = load_background_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\background_level_1-10.png")
+    #add to loading screen
     
     loading_screen(screen)
     fade_screen(screen, fade_in=False, speed=10)
@@ -375,7 +379,7 @@ def main():
                 offset_x = math.cos(angle) * 2
                 offset_z = math.sin(angle) * 2
                 player.x = spawn_x + offset_x
-                player.y = 1
+                player.y = 1 #CHECK
                 player.z = spawn_z + offset_z
             current_state = GameState.PLAYING
 
@@ -507,7 +511,16 @@ def start_game(screen, GameState, players, game_map):
 
             # Change game state to town
             return "town"
+################################## Asset loading and initialization ##################################
 
+    COIN_IMAGE = transform.scale(
+            image.load(r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\money.png").convert_alpha(),
+            (24, 24)
+            )
+    EXP_IMAGE = transform.scale(
+            image.load(r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\exp_orb.png").convert_alpha(),
+            (24, 24)
+            )
 
 ################################## The main game loop starts here ##################################
     if not pygame.mixer.music.get_busy():
@@ -518,25 +531,51 @@ def start_game(screen, GameState, players, game_map):
     exp_drops = []
     coin_drops = []
     health_orbs = []
+    enemies_to_process = []
+    visible_enemies = []
     render_queue = []  # 🔥 unified draw list
     
-################### Main game loop #######################
+    clock = pygame.time.Clock()
     while running:
-        clock = pygame.time.Clock()
-        dt = clock.tick(60) / 1000  # delta time in seconds
+        
+        frame_start = time.perf_counter()
+        section_timings = {}
+        def mark(label):
+            section_timings[label] = time.perf_counter()
+        mark("start")
+        
+        
+        # Target: ~45–60 FPS
+        raw_dt = clock.tick(45) / 1000.0
+        if raw_dt > 0.1:  # If dt exceeds 100ms, log and clamp it
+            print(f"⚠️ Frame spike! raw_dt = {raw_dt:.3f}s — clamping to 0.033")
+            raw_dt = 0.033
+
+        alpha = 0.12  # Less reactive = smoother; tweak between 0.1 and 0.2
+        if 'dt_smoothed' not in globals():
+            dt_smoothed = raw_dt
+        else:
+            dt_smoothed = (1 - alpha) * dt_smoothed + alpha * raw_dt
+
+        # Clamp to keep logic in the 16.7–22 ms range (45–60 FPS)
+        dt = max(min(dt_smoothed, 1/45), 1/45)
+        
 
         for event in pygame.event.get():
             
             # music handler for track shuffling
-            handle_music_event(event)
+            #handle_music_event(event)
             
             if event.type == pygame.QUIT:
                     running = False
-
+        mark("event handling")
 ############# Update the camera and clear the screen #############
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+        mark("clear screen")
         cam_x, cam_y, cam_z = update_camera(players)
+        mark("camera update")
         glColor3f(1.0, 1.0, 1.0)
+        
         
 ############## Culling rooms by visibility ######################
         visibility_radius = 45  # radius in units
@@ -556,6 +595,7 @@ def start_game(screen, GameState, players, game_map):
 
                 if dist_sq <= visibility_radius_sq:
                     visible_rooms.add(room)
+        mark("visibility")
         
 
 ################ Check for player deaths ################       
@@ -564,83 +604,88 @@ def start_game(screen, GameState, players, game_map):
             return result
         
 ################### enemy checking by room #######################
-
-        visible_enemies = []
-
+        enemies_to_process.clear()        
+        visible_enemies.clear()
         for room in game_map.rooms:
             if not getattr(room, 'discovered', False):
                 continue  # 🚫 Skip undiscovered rooms
 
-            enemies_to_process = []
+            room_enemies = []
 
             # Collect alive enemies
             if hasattr(room, 'enemies'):
-                enemies_to_process.extend([enemy for enemy in room.enemies if not (enemy.dead and enemy.pending_coin is None)])
+                alive_enemies = [enemy for enemy in room.enemies if not (enemy.dead and enemy.pending_coin is None)]
+                enemies_to_process.extend(alive_enemies)
+                room_enemies.extend(alive_enemies)
 
             # Add miniboss if alive
             if hasattr(room, 'miniboss') and room.miniboss:
                 if not room.miniboss.dead or room.miniboss.pending_coin:
                     enemies_to_process.append(room.miniboss)
+                    room_enemies.append(room.miniboss)
 
-            # Add to visible_enemies list
-            visible_enemies.extend(enemies_to_process)
+            # ✅ Add only *this room's* enemies to visible list
+            visible_enemies.extend(room_enemies)
 
-            # ✅ --- process each enemy ---
-            for enemy in enemies_to_process:
-                closest_player = min(
-                    (p for p in players if not p.dead),
-                    key=lambda p: math.sqrt((enemy.x - p.x)**2 + (enemy.z - p.z)**2),
-                    default=None
-                )
+        # ✅ --- process each enemy ---
+        for enemy in enemies_to_process:
+            closest_player = min(
+                (p for p in players if not p.dead),
+                key=lambda p: math.sqrt((enemy.x - p.x)**2 + (enemy.z - p.z)**2),
+                default=None
+            )
 
-                # enemy targeting logic
-                if closest_player:
-                    enemy.update(dt, (closest_player.x, closest_player.y, closest_player.z), game_map)
+            # enemy targeting logic
+            if closest_player:
+                enemy.update(dt, (closest_player.x, closest_player.y, closest_player.z), game_map)
 
-                # ✅ process pending coins before removing enemy
-                if enemy.pending_coin:
-                    if isinstance(enemy.pending_coin, list):
-                        for coin in enemy.pending_coin:
+            # ✅ process pending coins before removing enemy
+            if enemy.pending_coin:
+                if isinstance(enemy.pending_coin, list):
+                    for coin in enemy.pending_coin:
                             
-                            coin_drops.append(coin)
-                    else:
-                        coin_drops.append(enemy.pending_coin)
+                        coin_drops.append(coin)
+                else:
+                    coin_drops.append(enemy.pending_coin)
+                    
+                enemy.pending_coin = None
                         
-                # process health orbs
-                if hasattr(enemy, 'pending_health_orbs') and enemy.pending_health_orbs:
-                    health_orbs.extend(enemy.pending_health_orbs)
-                    enemy.pending_health_orbs = []
+            # process health orbs
+            if hasattr(enemy, 'pending_health_orbs') and enemy.pending_health_orbs:
+                health_orbs.extend(enemy.pending_health_orbs)
+                enemy.pending_health_orbs = []
                     
-                # ✅ process regular enemy single orb
-                if hasattr(enemy, 'pending_health_orb') and enemy.pending_health_orb:
-                    health_orbs.append(enemy.pending_health_orb)
-                    enemy.pending_health_orb = None
+            # ✅ process regular enemy single orb
+            if hasattr(enemy, 'pending_health_orb') and enemy.pending_health_orb:
+                health_orbs.append(enemy.pending_health_orb)
+                enemy.pending_health_orb = None
                     
-                # ✅ process exp orbs
-                if hasattr(enemy, 'pending_exp_orbs') and enemy.pending_exp_orbs:
-                    exp_drops.extend(enemy.pending_exp_orbs)
-                    enemy.pending_exp_orbs = []
+            # ✅ process exp orbs
+            if hasattr(enemy, 'pending_exp_orbs') and enemy.pending_exp_orbs:
+                exp_drops.extend(enemy.pending_exp_orbs)
+                enemy.pending_exp_orbs = []
 
-                # ✅ per-player collision checks
-                for player in players:
-                    if isinstance(enemy, Slime):
-                        check_player_enemy_collision(player, enemy)
-                    elif isinstance(enemy, Goblin):
-                        check_goblin_attack_arc(player, enemy)
-                    elif isinstance(enemy, Bat):
-                        check_bat_projectiles(player, enemy)
-                    elif isinstance(enemy, DemonMini):
-                        check_demonmini_attack_arc(player, enemy)
-                        check_demonmini_projectile_hits(player, enemy)
+            # ✅ per-player collision checks
+            for player in players:
+                if isinstance(enemy, Slime):
+                    check_player_enemy_collision(player, enemy)
+                elif isinstance(enemy, Goblin):
+                    check_goblin_attack_arc(player, enemy)
+                elif isinstance(enemy, Bat):
+                    check_bat_projectiles(player, enemy)
+                elif isinstance(enemy, DemonMini):
+                    check_demonmini_attack_arc(player, enemy)
+                    check_demonmini_projectile_hits(player, enemy)
 
-############### cleanup dead enemies AFTER processing ###############
+############### cleanup dead enemies AFTER processing ############### ------------------This must be moved to the for ROOM loop above---------
             if hasattr(room, 'miniboss') and room.miniboss and room.miniboss.dead:
                 room.miniboss = None
 
             if hasattr(room, 'enemies'):
                 room.enemies = [e for e in room.enemies if not e.dead]
+        mark("enemy logic")
                         
-################## pause requesting #######################
+################## pause requesting and player updates #######################
 
         for player in players:
             player.update(dt, game_map, visible_enemies)
@@ -661,9 +706,9 @@ def start_game(screen, GameState, players, game_map):
                 if room.has_portal:
                     dx = player.x - room.cx
                     dz = player.z - room.cz
-                    dist = math.sqrt(dx**2 + dz**2)
+                    dist_squared = (dx**2 + dz**2)
 
-                    if not player.dead and dist < 2.0 and player.joystick.get_button(3):
+                    if not player.dead and dist_squared < 4.0 and player.joystick.get_button(3):
                         from level_tracker import advance_level
                         advance_level()
                         for p in players:
@@ -673,40 +718,40 @@ def start_game(screen, GameState, players, game_map):
                         return "next_level"
                     
 ########################### shrine interaction #######################
-                if hasattr(room, 'has_shrine') and room.has_shrine:
+                if room.type == "shrine":
                     dx = player.x - room.cx
                     dz = player.z - room.cz
-                    dist = math.sqrt(dx**2 + dz**2)
+                    dist_squared = (dx**2 + dz**2)
 
-                    if not player.dead and dist < 3.0 and player.joystick.get_button(3):
+                    if not player.dead and dist_squared < 9.0 and player.joystick.get_button(3):
                         return "shrine_menu"
             
 ########################### merchant room interaction #######################                           
-                if hasattr(room, 'has_merchant') and room.has_merchant:
+                if room.type == "merchant":
                     dx = player.x - room.cx
                     dz = player.z - room.cz
-                    dist = math.sqrt(dx**2 + dz**2)
+                    dist_squared = (dx**2 + dz**2)
 
-                    if not player.dead and dist < 3.0 and player.joystick.get_button(3):
+                    if not player.dead and dist_squared < 9.0 and player.joystick.get_button(3):
                         return "merchant_menu"
                     
 ####################### skill tree room interaction #######################
 
-                if hasattr(room, "has_terminal") and room.skill_tree:
+                if room.type == "skill_tree":
                     dx = player.x - room.cx
                     dz = player.z - room.cz
-                    dist = math.sqrt(dx**2 + dz**2)
+                    dist_squared = (dx**2 + dz**2)
 
-                    if not player.dead and dist < 3.0 and player.joystick.get_button(3):
+                    if not player.dead and dist_squared < 9.0 and player.joystick.get_button(3):
                         return ("skill_tree", player)
                     
 ####################### treasure room interaction #######################                    
-                if hasattr(room, 'treasure_opened') and room.treasure_opened == False:
+                if room.type == "treasure" and room.treasure_opened == False:
                     dx = player.x - room.cx
                     dz = player.z - room.cz
-                    dist = math.sqrt(dx**2 + dz**2)
+                    dist_squared = (dx**2 + dz**2)
 
-                    if not player.dead and dist < 5.0 and player.joystick.get_button(3):
+                    if not player.dead and dist_squared < 25.0 and player.joystick.get_button(3):
                         room.open_treasure()
                     
 ################# Append treasure coins directly to main coin_drops ######################
@@ -717,16 +762,14 @@ def start_game(screen, GameState, players, game_map):
                             drop_x = room.cx + math.cos(angle) * radius
                             drop_z = room.cz + math.sin(angle) * radius
                             coin_drops.append(CoinDrop(drop_x, drop_z, value = 1))  # reusing CoinDrop for visual
-                            
+                
+        mark("player updates")                 
 
 ####################################### DRAWING ###################################################################
 
                 # organize the render queue and apply correct gl functions and states
                 
 ###################################################################################################################
-
-                            
-        render_queue = []
                             
         ############################## Draw / pickup health orbs ##############################
 
@@ -756,55 +799,72 @@ def start_game(screen, GameState, players, game_map):
                 if not player.dead:
                     if exp.check_pickup(player):
                         break
-            exp.draw()
+            render_queue.append(exp)
         # 🧹 Remove collected EXP orbs
         exp_drops[:] = [exp for exp in exp_drops if not exp.collected]
         
+        mark("orb and coin pickup")
+        
         ############################### room objects ###############################
+         
         for room in visible_rooms:
-            if hasattr(room, "merchant") and room.merchant and room.discovered:
+            if room.type == "merchant" and room.discovered:
                 render_queue.append(room.merchant)
                 
-            if hasattr(room, 'shrine') and room.shrine and room.discovered:
+            if room.type == "shrine" and room.discovered:
                 render_queue.append(room.shrine)
                 
-            if hasattr(room, "skill_tree_terminal") and room.skill_tree_terminal and room.discovered:
+            if room.type == "skill_tree" and room.discovered:
                 render_queue.append(room.skill_tree_terminal)
             
-            if hasattr(room, "treasure_sprite") and room.treasure_sprite and room.discovered:
+            if room.type == "treasure" and room.discovered:
                 render_queue.append(room.treasure_sprite)
         
+        mark("room objects")
         ################## Rendering Queue ######################
         ################## eventually all objects will be drawn here ######################
         ################ Draw the background and the game map ################
+        
         draw_background_back_wall_and_floor(background_texture_id, cam_x, cam_y, 1280, 720)
+        mark("background")
         game_map.draw(players, visible_rooms)
-        draw_health_hud(players, screen, font)
-        glDepthMask(GL_TRUE)
-        glDisable(GL_BLEND)
-        glEnable(GL_DEPTH_TEST)
+        mark("map draw")
+        draw_health_hud(players, screen, font, COIN_IMAGE, EXP_IMAGE)
+        mark("health hud")
+        
+        
+        #glDepthMask(GL_TRUE)
+        #glDisable(GL_BLEND)
+        #glEnable(GL_DEPTH_TEST)
+        
         # Sort render queue by distance from camera
         
         render_queue.extend(players)
         render_queue.extend(visible_enemies)
-         
-        
         render_queue.sort(key=lambda obj: obj.distance_from_camera(cam_x, cam_y, cam_z), reverse=True)
             
         glEnable(GL_BLEND)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
         glDepthMask(GL_FALSE)
         
+        # Count types of objects
+        #type_counts = Counter(type(obj).__name__ for obj in render_queue)
 
+        #print(f"\n🧮 Render Queue Analysis — Total: {len(render_queue)} objects")
+        #for obj_type, count in type_counts.most_common():
+            #print(f"• {obj_type}: {count}")
         for obj in render_queue:
             obj.draw()
+        
+        mark("draw")
         render_queue.clear()  # Clear the render queue after drawing
+        
         glDepthMask(GL_TRUE)  # Re-enable depth mask for subsequent draws
         glDisable(GL_BLEND)
         glDisable(GL_DEPTH_TEST)
                
 ################################ Draw group HUD ###############################
-        draw_group_hud(screen, get_current_level(), game_map.rooms, players)
+        #draw_group_hud(screen, get_current_level(), game_map.rooms, players)
         
 ############################## Draw the boss health bar ##############################
         # 🩸 Draw miniboss HUD bar if any alive
@@ -819,9 +879,21 @@ def start_game(screen, GameState, players, game_map):
                 )
                 break  # ✅ Only draw one boss bar per frame
 
-############################ flip the display ##############################       
+############################ flip the display ##############################
+        mark("hud")      
         pygame.display.flip()
+        mark("display flip")
 
+        frame_end = time.perf_counter()
+        labels = list(section_timings.keys())
+        #print("📊 Frame Breakdown:")
+        #for i in range(1, len(labels)):
+        #    delta = (section_timings[labels[i]] - section_timings[labels[i - 1]]) * 1000
+        #    print(f"  {labels[i - 1]} → {labels[i]}: {delta:.2f} ms")
+
+        #total = (frame_end - frame_start) * 1000
+        #print(f"🕒 Total Frame Time: {total:.2f} ms\n")
+        
     pygame.quit()
     
  

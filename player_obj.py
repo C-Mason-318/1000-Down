@@ -511,8 +511,6 @@ class Player:
             size = 1.5
             glColor3f(1, 1, 1)
 
-            glEnable(GL_BLEND)
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
             glBegin(GL_QUADS)
             facing = self.locked_facing_left if self.locked_facing_left is not None else self.facing_left
             if facing:
@@ -648,8 +646,6 @@ class Player:
         glColor3f(1, 1, 1)
         size = 1.5
 
-        glEnable(GL_BLEND)
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
         glBegin(GL_QUADS)
         facing = self.locked_facing_left if self.locked_facing_left is not None else self.facing_left
         if facing:
@@ -669,9 +665,6 @@ class Player:
         # ✅ --- DRAW CHESTWEAR OVERLAY ---
         if chestwear_texture:
             glEnable(GL_TEXTURE_2D)
-            glEnable(GL_BLEND)
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-            glDisable(GL_DEPTH_TEST)
             glBindTexture(GL_TEXTURE_2D, chestwear_texture)
             
 
@@ -694,9 +687,6 @@ class Player:
         # ✅ --- DRAW HEADWEAR OVERLAY ---
         if headwear_texture:
             glEnable(GL_TEXTURE_2D)
-            glEnable(GL_BLEND)
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-            glDisable(GL_DEPTH_TEST)
             glBindTexture(GL_TEXTURE_2D, headwear_texture)
 
             glColor3f(1, 1, 1)
@@ -705,15 +695,15 @@ class Player:
             
             glBegin(GL_QUADS)
             if facing:
-                glTexCoord2f(headwear_u1, 1); glVertex3f(-size, 0, 0.01)
-                glTexCoord2f(headwear_u0, 1); glVertex3f( size, 0, 0.01)
-                glTexCoord2f(headwear_u0, 0); glVertex3f( size, size * 2, 0.01)
-                glTexCoord2f(headwear_u1, 0); glVertex3f(-size, size * 2, 0.01)
+                glTexCoord2f(headwear_u1, 1); glVertex3f(-size, 0, 0.03)
+                glTexCoord2f(headwear_u0, 1); glVertex3f( size, 0, 0.03)
+                glTexCoord2f(headwear_u0, 0); glVertex3f( size, size * 2, 0.03)
+                glTexCoord2f(headwear_u1, 0); glVertex3f(-size, size * 2, 0.03)
             else:
-                glTexCoord2f(headwear_u0, 1); glVertex3f(-size, 0, 0.01)
-                glTexCoord2f(headwear_u1, 1); glVertex3f( size, 0, 0.01)
-                glTexCoord2f(headwear_u1, 0); glVertex3f( size, size * 2, 0.01)
-                glTexCoord2f(headwear_u0, 0); glVertex3f(-size, size * 2, 0.01)
+                glTexCoord2f(headwear_u0, 1); glVertex3f(-size, 0, 0.03)
+                glTexCoord2f(headwear_u1, 1); glVertex3f( size, 0, 0.03)
+                glTexCoord2f(headwear_u1, 0); glVertex3f( size, size * 2, 0.03)
+                glTexCoord2f(headwear_u0, 0); glVertex3f(-size, size * 2, 0.03)
             glEnd()
             
         glDisable(GL_TEXTURE_2D)

@@ -8,15 +8,16 @@ from sound_manager import play_sound, sound_bank
 
 class Goblin(BaseEnemy):
     def __init__(self, pos):
-        super().__init__(pos, color=(0.2, 0.8, 1.0),speed = 12, health = 100)  # Light blue square
+        super().__init__(pos, color=(0.2, 0.8, 1.0),speed = 10, health = 100)  # Light blue square
         self.size = 3.0
         self.anim_timer = 0
         self.anim_speed = 0.1  # seconds per frame
         self.frame = 0
         self.facing_left = False
-        self.speed = 12.0
+        self.speed = 10.0
         self.attack_timer = 0  # Duration since attack started
         self.attack_hit_applied = False
+        self.attack_cooldown = 0.0  # Time until the goblin can attack again
         
         # Sound initializers
         self.chop_sound = False
@@ -75,11 +76,6 @@ class Goblin(BaseEnemy):
         if not self.is_attacking:
             return
         
-        
-        glEnable(GL_BLEND)  # ✅ Make sure blending is enabled
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        glDisable(GL_DEPTH_TEST)
-        
         if self.attack_timer > 0.7 and self.chop_sound == False:
             play_sound("Axe Swing")
             self.chop_sound = True
@@ -102,14 +98,17 @@ class Goblin(BaseEnemy):
             z = math.sin(angle) * radius
             glVertex3f(x, 0, z)
         glEnd()
-        glEnable(GL_DEPTH_TEST)
-        glDisable(GL_BLEND)
 
         glPopMatrix()
                 
     def update(self, dt, target_pos, game_map):
+        
         if self.dead:
             return
+        # Tick down cooldown whether attacking or not
+        if self.attack_cooldown > 0:
+            self.attack_cooldown -= dt
+            
 # 🧱 1. If in knockback, move and return
         if self.knockback_timer > 0:
             self.knockback_timer -= dt
@@ -179,13 +178,14 @@ class Goblin(BaseEnemy):
             self.facing_left = False
 
         # 🗡️ 4. Start attack if close
-        if self.aggro and dist < 5.0:
+        if self.aggro and dist < 5.0 and self.attack_cooldown <= 0:
             play_sound("Dagger Swing")
             self.is_attacking = True
             self.attack_hit_applied = False
             self.frame = 0
             self.anim_timer = 0
             self.update_animation(dt)
+            self.attack_cooldown = 6.0  # ❗wait some seconds before next attack
             dx = target_pos[0] - self.x
             dz = target_pos[2] - self.z
             self.attack_angle = math.atan2(dz, dx)
@@ -196,11 +196,7 @@ class Goblin(BaseEnemy):
         # 🏃 5. Otherwise chase the player
         speed = self.speed
         if dist > 0.5 and self.aggro:
-            self.navigate_toward_player_through_doors(target_pos, game_map)
-            dx /= dist
-            dz /= dist
-            self.x += dx * speed * dt
-            self.z += dz * speed * dt
+            self.navigate_toward_player_through_doors(target_pos, dt, game_map)
             self.is_moving = True
         else:
             self.is_moving = False
@@ -243,9 +239,9 @@ class Goblin(BaseEnemy):
         glPolygonOffset(-self.z * 0.001, -self.z * 0.001)
 
         size = self.size
-        glEnable(GL_BLEND)
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        glDisable(GL_DEPTH_TEST)
+        #glEnable(GL_BLEND)
+        #glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        #glDisable(GL_DEPTH_TEST)
         glBegin(GL_QUADS)
         if self.facing_left:
             glTexCoord2f(u1, 0); glVertex3f(-size, 0, 0)
@@ -259,7 +255,7 @@ class Goblin(BaseEnemy):
             glTexCoord2f(u0, 1); glVertex3f(-size, size * 2, 0)
             
         glEnd()
-        glEnable(GL_DEPTH_TEST)
-        glDisable(GL_BLEND)
+        #glEnable(GL_DEPTH_TEST)
+        #glDisable(GL_BLEND)
         glDisable(GL_POLYGON_OFFSET_FILL)
         glPopMatrix()

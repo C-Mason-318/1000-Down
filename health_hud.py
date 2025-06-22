@@ -1,9 +1,7 @@
-
 import pygame
 from OpenGL.GL import *
 
-# function to draw the health HUD
-def draw_health_hud(players, screen, font):
+def draw_health_hud(players, screen, font, coin_image, exp_image):
     screen_width, screen_height = screen.get_width(), screen.get_height()
 
     glMatrixMode(GL_PROJECTION)
@@ -16,12 +14,6 @@ def draw_health_hud(players, screen, font):
 
     glDisable(GL_DEPTH_TEST)
     glDisable(GL_TEXTURE_2D)
-    
-    coin_image = pygame.image.load(r"C:\Users\dream\OneDrive\Desktop\1000 Down\money.png").convert_alpha()
-    coin_image = pygame.transform.scale(coin_image, (24, 24))
-    
-    exp_image = pygame.image.load(r"C:\Users\dream\OneDrive\Desktop\1000 Down\exp_orb.png").convert_alpha()
-    exp_image = pygame.transform.scale(exp_image, (24, 24))
 
     bar_width = screen_width // 6
     bar_height = screen_height // 30
@@ -34,23 +26,18 @@ def draw_health_hud(players, screen, font):
         maximum = int(getattr(player, "max_hp", 0))
         ratio = max(0, min(current / maximum, 1.0))
 
-        # Positioning by player index
         if i == 0:
-            x = padding
-            y = padding
+            x, y = padding, padding
         elif i == 1:
-            x = screen_width - bar_width - padding - 30
-            y = padding
+            x, y = screen_width - bar_width - padding - 30, padding
         elif i == 2:
-            x = padding
-            y = screen_height - bar_height - name_height - padding
+            x, y = padding, screen_height - bar_height - name_height - padding
         elif i == 3:
-            x = screen_width - bar_width - padding - 30
-            y = screen_height - bar_height - name_height - padding
+            x, y = screen_width - bar_width - padding - 30, screen_height - bar_height - name_height - padding
         else:
             continue
 
-        # Background bar
+        # Draw background bar
         glColor3f(0.2, 0.2, 0.2)
         glBegin(GL_QUADS)
         glVertex2f(x, y)
@@ -59,7 +46,7 @@ def draw_health_hud(players, screen, font):
         glVertex2f(x, y + bar_height)
         glEnd()
 
-        # Health bar
+        # Draw health bar
         glColor3f(0.8, 0.2, 0.2)
         glBegin(GL_QUADS)
         glVertex2f(x, y)
@@ -68,54 +55,47 @@ def draw_health_hud(players, screen, font):
         glVertex2f(x, y + bar_height)
         glEnd()
 
-        # Text overlays via Pygame
-        name_surf = font.render(name, True, (255, 255, 255))
-        hp_surf = font.render(f"{current} / {maximum}", True, (255, 255, 255))
-
-        # Convert to textures with alpha (pygame -> OpenGL safe)
-        name_tex = pygame.image.tostring(name_surf, "RGBA", True)
-        hp_tex = pygame.image.tostring(hp_surf, "RGBA", True)
-
         glEnable(GL_BLEND)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+
+        # Name and HP
+        name_surf = font.render(name, True, (255, 255, 255))
+        name_tex = pygame.image.tostring(name_surf, "RGBA", True)
         glRasterPos2f(x, y - 5)
         glDrawPixels(name_surf.get_width(), name_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, name_tex)
+
+        hp_surf = font.render(f"{current} / {maximum}", True, (255, 255, 255))
+        hp_tex = pygame.image.tostring(hp_surf, "RGBA", True)
         glRasterPos2f(x + 4, y + bar_height + 2)
         glDrawPixels(hp_surf.get_width(), hp_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, hp_tex)
-        
-        # Wallet amount (bigger font, centered right of the bar)
-        wallet_font = pygame.font.SysFont(None, 26)  # slightly bigger than regular font
-        wallet_surf = wallet_font.render(f"{player.wallet}", True, (255, 255, 0))  # yellow text
-        wallet_tex = pygame.image.tostring(wallet_surf, "RGBA", True)
 
-        # Position for coin + wallet
+        # Coin + wallet
+        wallet_surf = font.render(f"{player.wallet}", True, (255, 255, 0))
+        wallet_tex = pygame.image.tostring(wallet_surf, "RGBA", True)
+        coin_tex = pygame.image.tostring(coin_image, "RGBA", True)
+
         wallet_x = x + bar_width + 30
         wallet_y = y + bar_height // 2 - 10
 
-        # Draw coin icon
-        coin_tex = pygame.image.tostring(coin_image, "RGBA", True)
         glRasterPos2f(wallet_x - 28, wallet_y)
         glDrawPixels(24, 24, GL_RGBA, GL_UNSIGNED_BYTE, coin_tex)
 
-        # Draw wallet amount
         glRasterPos2f(wallet_x, wallet_y + 4)
         glDrawPixels(wallet_surf.get_width(), wallet_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, wallet_tex)
-        
-        # EXP amount (purple)
-        exp_font = pygame.font.SysFont(None, 24)
-        exp_surf = exp_font.render(f"{player.exp}", True, (204, 102, 255))  # light purple
-        exp_tex = pygame.image.tostring(exp_surf, "RGBA", True)
 
-        exp_tex_icon = pygame.image.tostring(exp_image, "RGBA", True)
+        # EXP + orb
+        exp_surf = font.render(f"{player.exp}", True, (204, 102, 255))
+        exp_tex = pygame.image.tostring(exp_surf, "RGBA", True)
+        exp_icon_tex = pygame.image.tostring(exp_image, "RGBA", True)
+
         exp_x = wallet_x
-        exp_y = wallet_y + 28  # stacked below coin
+        exp_y = wallet_y + 28
 
         glRasterPos2f(exp_x - 28, exp_y)
-        glDrawPixels(24, 24, GL_RGBA, GL_UNSIGNED_BYTE, exp_tex_icon)
+        glDrawPixels(24, 24, GL_RGBA, GL_UNSIGNED_BYTE, exp_icon_tex)
 
         glRasterPos2f(exp_x, exp_y + 4)
         glDrawPixels(exp_surf.get_width(), exp_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, exp_tex)
-
 
     glEnable(GL_DEPTH_TEST)
     glPopMatrix()

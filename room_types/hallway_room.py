@@ -8,8 +8,8 @@ class HallwayRoom(Room):
         self.wall_textures = wall_textures
         self.type = "hallway"
 
-        self.width = width
-        self.height = height
+        self.width = width + 2
+        self.height = height + 2
         self.cx = world_cx  # Direct world coordinate
         self.cz = world_cz
         self.direction = direction
@@ -17,7 +17,7 @@ class HallwayRoom(Room):
         self.doors = []
         self.display_list = None
         self.has_portal = False
-        self.discovered = False
+        self.discovered = True
 
         self.wall_tiles = set()
         self.wall_tile_textures = {}  # Same per-tile texture structure
@@ -34,24 +34,24 @@ class HallwayRoom(Room):
         self.wall_tiles.clear()
         self.wall_tile_textures.clear()
 
-        half_width = (self.width + 1) // 2
-        half_height = (self.height + 1) // 2
+        half_width = (self.width) // 2
+        half_height = (self.height) // 2
 
         left_x = self.cx - half_width
-        right_x = self.cx + half_width - 1
+        right_x = self.cx + half_width
         top_z = self.cz - half_height
-        bottom_z = self.cz + half_height - 1
+        bottom_z = self.cz + half_height
 
         positions = set()
 
         if self.direction == "EW":
-            for x in range(left_x, right_x + 1):
-                positions.add((x, top_z))
+            for x in range(left_x, right_x):
+                positions.add((x, top_z - 1))
                 positions.add((x, bottom_z))
 
         elif self.direction == "NS":
-            for z in range(top_z + 1, bottom_z):
-                positions.add((left_x, z))
+            for z in range(top_z, bottom_z):
+                positions.add((left_x -1, z))
                 positions.add((right_x, z))
 
         for (x, z) in positions:

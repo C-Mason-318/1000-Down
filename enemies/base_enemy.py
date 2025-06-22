@@ -9,7 +9,7 @@ from sound_manager import play_sound, sound_bank
 
 
 class BaseEnemy:
-    def __init__(self, pos=(0, 1, 0), color=(1.0, 0.2, 0.2), speed=6, health=30, texture_path=None, frame_count=6, frame_duration=0.2, size=1.5):
+    def __init__(self, pos=(0, 1, 0), color=(1.0, 0.2, 0.2), speed=9, health=30, texture_path=None, frame_count=6, frame_duration=0.2, size=1.5):
         self.x, self.y, self.z = pos
         self.vx = 0
         self.vz = 0
@@ -49,35 +49,49 @@ class BaseEnemy:
         dx = self.x - cam_x
         dy = self.y - cam_y
         dz = self.z - cam_z
-        return math.sqrt(dx*dx + dy*dy + dz*dz)
+        return (dx*dx + dy*dy + dz*dz)
            
-    def navigate_toward_player_through_doors(self, player_pos, game_map):
+    def navigate_toward_player_through_doors(self, player_pos, dt, game_map):
+        # 1. If currently following a door, move toward it
         if getattr(self, "following_door_timer", 0) > 0:
-            # Currently navigating toward door → continue
-            self.following_door_timer -= 0.016  # Assuming ~60 FPS
+            self.following_door_timer -= dt
             dx = self.target_door['x'] - self.x
             dz = self.target_door['z'] - self.z
             dist = math.hypot(dx, dz)
             if dist > 0.1:
                 dx /= dist
                 dz /= dist
-                self.x += dx * self.speed * 0.016
-                self.z += dz * self.speed * 0.016
+                self.x += dx * self.speed * dt
+                self.z += dz * self.speed * dt
             else:
-                # Reached door
-                self.following_door_timer = 0
+                self.following_door_timer = 0  # reached door
             return
 
-        # Not currently following door → check if colliding
-        if game_map.is_blocked_by_wall(self.x + self.vx, self.z + self.vz):
-            current_room = next((room for room in game_map.rooms if room.contains(self.x, self.z)), None)
-            if not current_room or not current_room.doors:
-                return  # No doors found → fallback
+        # 2. Check if blocked and initiate door pathfinding
+        tx, _, tz = player_pos
+        dx = tx - self.x
+        dz = tz - self.z
+        dist = math.hypot(dx, dz)
 
-            # Pick closest door
-            closest_door = min(current_room.doors, key=lambda d: math.hypot(player_pos[0]-d['x'], player_pos[2]-d['z']))
-            self.target_door = closest_door
-            self.following_door_timer = 0.4  # Start the 2-second navigation window
+        if dist > 0:
+            dx /= dist
+            dz /= dist
+            next_x = self.x + dx * self.speed * dt
+            next_z = self.z + dz * self.speed * dt
+
+            if game_map.is_blocked_by_wall(next_x, next_z):
+                current_room = next((room for room in game_map.rooms if room.contains(self.x, self.z)), None)
+                if not current_room or not current_room.doors:
+                    return  # 🚫 No way to pathfind
+
+                closest_door = min(current_room.doors, key=lambda d: math.hypot(tx - d['x'], tz - d['z']))
+                self.target_door = closest_door
+                self.following_door_timer = 0.4  # 🧭 begin door-following
+                return
+
+        # 3. ✅ Fallback — just move directly toward the player
+        self.x += dx * self.speed * dt
+        self.z += dz * self.speed * dt
 
     def update(self, dt, target_pos, game_map, aggro_start_range=10, aggro_end_range=30):
         self.frame_timer += dt

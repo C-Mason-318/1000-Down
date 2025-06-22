@@ -16,7 +16,7 @@ from sound_manager import play_sound, sound_bank
 
 class DemonMini(BaseEnemy):
     def __init__(self, pos):
-        super().__init__(pos, color=(1.0, 0.3, 0.3), speed=18, health=250)  # Red-tinted, slower but tankier
+        super().__init__(pos, color=(1.0, 0.3, 0.3), speed=10, health=250)  # Red-tinted, slower but tankier
         self.size = 4.0  # Bigger size than goblin
         self.name = "Demon Mini"
         self.anim_timer = 0
@@ -186,6 +186,7 @@ class DemonMini(BaseEnemy):
         self.knockback_timer = knockback_duration
 
     def update(self, dt, target_pos, game_map):
+        
         if self.dead:
             return
         
@@ -254,7 +255,7 @@ class DemonMini(BaseEnemy):
                     "x": self.x,
                     "z": self.z,
                     "angle": angle,
-                    "speed": 20.0,
+                    "speed": 16.0,
                     "lifetime": 3.0
                 })
                 play_sound("-boulder-impact-smash-multiple-(1)")
@@ -310,7 +311,7 @@ class DemonMini(BaseEnemy):
         # ✅ DECIDE attack type ONLY once per cooldown
         if self.aggro and self.attack_cooldown_timer <= 0 and not self.attack_choice:
             self.attack_choice = "melee" if random.random() < 0.5 else "ranged"
-            self.attack_cooldown_timer = 2.0
+            self.attack_cooldown_timer = 5.0 # CHECK FOR COOLDOWNS!!!!!!!!!!!!!!!!!!!!!!!!
             if self.attack_choice == "ranged":
                 self.attack_mode = "ranged"
                 self.ranged_windup_timer = 0.5  # windup time
@@ -335,7 +336,7 @@ class DemonMini(BaseEnemy):
         # - not winding up ranged
         # - not melee already attacking
         if dist > 0.5 and self.aggro and (self.attack_choice == "melee" or self.attack_choice is None):
-            self.navigate_toward_player_through_doors(target_pos, game_map)
+            self.navigate_toward_player_through_doors(target_pos, dt, game_map)
             dx /= dist
             dz /= dist
             self.x += dx * self.speed * dt

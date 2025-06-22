@@ -15,8 +15,8 @@ class Room:
         self.height = height
         self.grid_position = grid_position
         self.grid_x, self.grid_y = grid_position 
-        self.cx = self.grid_x * 65  # Center x in world coordinates
-        self.cz = self.grid_y * 65  # Center z in world coordinates
+        self.cx = self.grid_x * 64  # Center x in world coordinates
+        self.cz = self.grid_y * 64  # Center z in world coordinates
         self.doors = []  # list of (x, z) tuples
         self.display_list = None  # Add this to store individual display list
         self.has_portal = False
@@ -34,8 +34,8 @@ class Room:
         self.wall_tiles.clear()
         self.wall_tile_textures.clear()
 
-        half_width = (self.width + 1) // 2
-        half_height = (self.height + 1) // 2
+        half_width = (self.width) // 2
+        half_height = (self.height) // 2
 
         left_x = self.cx - half_width
         right_x = self.cx + half_width - 1
@@ -115,7 +115,75 @@ class Room:
                     index, index + 2, index + 3
                 ])
                 index += 4
+                
+                floor_depth = -1.5  # or -1.0 if you want deeper
 
+                # Bottom face
+                floor_vertices.extend([
+                    [x, floor_depth, z, 0, 0],
+                    [x + 1, floor_depth, z, 1, 0],
+                    [x + 1, floor_depth, z + 1, 1, 1],
+                    [x, floor_depth, z + 1, 0, 1]
+                ])
+                floor_indices.extend([
+                    index, index + 1, index + 2,
+                    index, index + 2, index + 3
+                ])
+                index += 4
+
+                # Front face (Z)
+                floor_vertices.extend([
+                    [x, floor_depth, z, 0, 0],
+                    [x + 1, floor_depth, z, 1, 0],
+                    [x + 1, 0, z, 1, 1],
+                    [x, 0, z, 0, 1]
+                ])
+                floor_indices.extend([
+                    index, index + 1, index + 2,
+                    index, index + 2, index + 3
+                ])
+                index += 4
+
+                # Back face (Z + 1)
+                floor_vertices.extend([
+                    [x, floor_depth, z + 1, 0, 0],
+                    [x + 1, floor_depth, z + 1, 1, 0],
+                    [x + 1, 0, z + 1, 1, 1],
+                    [x, 0, z + 1, 0, 1]
+                ])
+                floor_indices.extend([
+                    index, index + 1, index + 2,
+                    index, index + 2, index + 3
+                ])
+                index += 4
+
+                # Left face (X)
+                floor_vertices.extend([
+                    [x, floor_depth, z, 0, 0],
+                    [x, floor_depth, z + 1, 1, 0],
+                    [x, 0, z + 1, 1, 1],
+                    [x, 0, z, 0, 1]
+                ])
+                floor_indices.extend([
+                    index, index + 1, index + 2,
+                    index, index + 2, index + 3
+                ])
+                index += 4
+
+                # Right face (X + 1)
+                floor_vertices.extend([
+                    [x + 1, floor_depth, z, 0, 0],
+                    [x + 1, floor_depth, z + 1, 1, 0],
+                    [x + 1, 0, z + 1, 1, 1],
+                    [x + 1, 0, z, 0, 1]
+                ])
+                floor_indices.extend([
+                    index, index + 1, index + 2,
+                    index, index + 2, index + 3
+                ])
+                index += 4
+
+        '''
         # 🧱 WALLS: build wall faces per tile (just front/back/left/right/top quads)
         index = 0
         for (x, z) in self.wall_tiles:
@@ -186,7 +254,7 @@ class Room:
                 index, index + 2, index + 3
             ])
             index += 4
-
+            '''
         floor_vertices_np = np.array(floor_vertices, dtype=np.float32)
         floor_indices_np = np.array(floor_indices, dtype=np.uint32)
         wall_vertices_np = np.array(wall_vertices, dtype=np.float32)

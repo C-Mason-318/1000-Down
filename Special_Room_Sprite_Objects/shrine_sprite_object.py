@@ -15,13 +15,13 @@ class ShrineSpriteObject:
         dx = self.cx - cam_x
         dz = self.cz - cam_z
         dy = self.cy - cam_y
-        return sqrt(dx*dx + dy*dy + dz*dz)
+        return (dx*dx + dy*dy + dz*dz)
 
     def draw(self):
 
-        glEnable(GL_BLEND)
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        glDepthMask(GL_FALSE)
+        #glEnable(GL_BLEND)
+        #glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        #glDepthMask(GL_FALSE)
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, self.texture_id)
 
@@ -39,5 +39,5 @@ class ShrineSpriteObject:
 
         glBindTexture(GL_TEXTURE_2D, 0)
         glDisable(GL_TEXTURE_2D)
-        glDepthMask(GL_TRUE)
-        glDisable(GL_BLEND)
+        #glDepthMask(GL_TRUE)
+        #glDisable(GL_BLEND)

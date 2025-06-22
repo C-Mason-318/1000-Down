@@ -11,6 +11,7 @@ import random
 from room_types.room_factory import RoomFactory
 from portal import Portal
 from level_tracker import current_level
+import time
 
 # Directions for room expansion
 DIRS = {
@@ -42,11 +43,11 @@ class Game_Map:
         RoomFactory.reset_flags()
         
         grid_x, grid_y = 0, 0  # Start at center of grid
-        world_cx = grid_x * 65
-        world_cz = grid_y * 65
+        world_cx = grid_x * 64
+        world_cz = grid_y * 64
 
-        width = self.random_odd_size()
-        height = self.random_odd_size()
+        width = self.random_even_size()
+        height = self.random_even_size()
 
         initial_room = RoomFactory.spawn_random(
             width, height, floor_textures, wall_textures,
@@ -90,8 +91,8 @@ class Game_Map:
                     continue  # No neighbor in this direction
 
                 # Room midpoint offsets
-                mid_x = (room.width + 1) // 2
-                mid_z = (room.height + 1) // 2
+                mid_x = (room.width) // 2
+                mid_z = (room.height) // 2
 
                 # Determine local wall position to carve door
                 if direction == 'N':
@@ -99,35 +100,35 @@ class Game_Map:
                     tile_z = 0
                 elif direction == 'S':
                     tile_x = mid_x
-                    tile_z = room.height - 1
+                    tile_z = room.height
                 elif direction == 'E':
-                    tile_x = room.width - 1
+                    tile_x = room.width
                     tile_z = mid_z
                 elif direction == 'W':
                     tile_x = 0
                     tile_z = mid_z
 
                 if direction in ['N', 'S']:
-                    for dx in [-2, -1, 0, 1, 2]:
+                    for dx in [-3, -2, -1, 0, 1, 2]:
                         for dz in [-1, 0, 1]:
                             local_x = tile_x + dx
                             local_z = tile_z + dz
-                            world_x = room.cx - ((room.width + 1) // 2) + local_x
-                            world_z = room.cz - ((room.height + 1) // 2) + local_z
+                            world_x = room.cx - ((room.width) // 2) + local_x
+                            world_z = room.cz - ((room.height) // 2) + local_z
                             room.wall_tiles.discard((world_x, world_z))
 
                 elif direction in ['E', 'W']:
                     for dx in [-1, 0, 1]:
-                        for dz in [-2, -1, 0, 1, 2]:
+                        for dz in [-3, -2, -1, 0, 1, 2]:
                             local_x = tile_x + dx
                             local_z = tile_z + dz
-                            world_x = room.cx - ((room.width + 1) // 2) + local_x
-                            world_z = room.cz - ((room.height + 1) // 2) + local_z
+                            world_x = room.cx - ((room.width) // 2) + local_x
+                            world_z = room.cz - ((room.height) // 2) + local_z
                             room.wall_tiles.discard((world_x, world_z))
 
                 # Compute world coordinates of central door tile
-                world_door_x = room.cx - ((room.width + 1) // 2) + tile_x
-                world_door_z = room.cz - ((room.height + 1) // 2) + tile_z
+                world_door_x = room.cx - ((room.width) // 2) + tile_x
+                world_door_z = room.cz - ((room.height) // 2) + tile_z
 
                 door_info = {
                     'x': world_door_x,
@@ -137,12 +138,12 @@ class Game_Map:
                 }
 
                                 # Compute actual reverse door position on neighbor wall:
-                neighbor_mid_x = (neighbor.width + 1) // 2
-                neighbor_mid_z = (neighbor.height + 1) // 2
+                neighbor_mid_x = (neighbor.width) // 2
+                neighbor_mid_z = (neighbor.height) // 2
 
                 if direction == 'N':  # then neighbor is south of room
                     n_tile_x = neighbor_mid_x
-                    n_tile_z = neighbor.height - 1
+                    n_tile_z = neighbor.height
                 elif direction == 'S':
                     n_tile_x = neighbor_mid_x
                     n_tile_z = 0
@@ -150,11 +151,11 @@ class Game_Map:
                     n_tile_x = 0
                     n_tile_z = neighbor_mid_z
                 elif direction == 'W':
-                    n_tile_x = neighbor.width - 1
+                    n_tile_x = neighbor.width
                     n_tile_z = neighbor_mid_z
 
-                n_world_x = neighbor.cx - ((neighbor.width + 1) // 2) + n_tile_x
-                n_world_z = neighbor.cz - ((neighbor.height + 1) // 2) + n_tile_z
+                n_world_x = neighbor.cx - ((neighbor.width) // 2) + n_tile_x
+                n_world_z = neighbor.cz - ((neighbor.height) // 2) + n_tile_z
 
                 reverse_door_info = {
                     'x': n_world_x,
@@ -166,8 +167,8 @@ class Game_Map:
                 room.doors.append(door_info)
                 neighbor.doors.append(reverse_door_info)
                 
-    def random_odd_size(self):
-        return random.choice(range(25, 64, 2))  # 25, 27, ..., 63
+    def random_even_size(self):
+        return random.choice(range(24, 62, 2))  # 25, 27, ..., 63
         
     def is_position_walkable(self, x, z):
         for room in self.rooms:
@@ -175,10 +176,11 @@ class Game_Map:
                 return True
         return False
     
-    def is_blocked_by_wall(self, x, z):
+    def is_blocked_by_wall(self, x, z, debug= False):
+        start = time.perf_counter()  # ⏱️ Start timing
+
         margin = 1.0
         cell_size = 5
-
         gx = int(x // cell_size)
         gz = int(z // cell_size)
 
@@ -195,9 +197,16 @@ class Game_Map:
                     max_z = max(z1, z2) + margin
 
                     if min_x <= x <= max_x and min_z <= z <= max_z:
+                        if debug:
+                            elapsed = (time.perf_counter() - start) * 1000
+                            print(f"[is_blocked_by_wall] Blocked ✅ in {elapsed:.3f} ms")
                         return True
 
+        if debug:
+            elapsed = (time.perf_counter() - start) * 1000
+            print(f"[is_blocked_by_wall] Not blocked ❌ in {elapsed:.3f} ms")
         return False
+
 
     
     def compile_wall_segments(self):
@@ -246,15 +255,15 @@ class Game_Map:
                 neighbor_x, neighbor_z = neighbor_door['x'], neighbor_door['z']
 
                 # Compute center position between the two doors
-                hallway_cx = ((door_x + neighbor_x) + 1) // 2
-                hallway_cz = ((door_z + neighbor_z) + 1) // 2
+                hallway_cx = ((door_x + neighbor_x)) // 2
+                hallway_cz = ((door_z + neighbor_z)) // 2
 
                 # Determine hallway dimensions
                 if direction in ['E', 'W']:
                     hallway_width = abs(neighbor_x - door_x)
-                    hallway_height = 5
+                    hallway_height = 4
                 else:
-                    hallway_width = 5
+                    hallway_width = 4
                     hallway_height = abs(neighbor_z - door_z)
                     
                 hallway_dir = "EW" if direction in ['E', 'W'] else "NS"
@@ -265,8 +274,8 @@ class Game_Map:
                     height=hallway_height,
                     floor_textures=self.floor_textures,
                     wall_textures = self.wall_textures,  # Hallways may not need wall textures
-                    world_cx=hallway_cx + 1,
-                    world_cz=hallway_cz + 1,
+                    world_cx=hallway_cx,
+                    world_cz=hallway_cz,
                     direction= hallway_dir
                     )
                 
@@ -303,12 +312,12 @@ class Game_Map:
 
 
     def create_connected_room(self, base_room, direction, grid_x, grid_y, floor_textures, wall_textures):
-        new_width = self.random_odd_size()
-        new_height = self.random_odd_size()
+        new_width = self.random_even_size()
+        new_height = self.random_even_size()
 
         # Convert grid position to world position
-        new_cx = grid_x * 65
-        new_cz = grid_y * 65
+        new_cx = grid_x * 64
+        new_cz = grid_y * 64
 
         new_room = RoomFactory.spawn_random(
             width=new_width,

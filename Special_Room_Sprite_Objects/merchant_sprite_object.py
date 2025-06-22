@@ -32,9 +32,9 @@ class MerchantSpriteObject:
             self.frame_timer = 0
             self.current_frame = (self.current_frame + 1) % self.frame_count
 
-        glEnable(GL_BLEND)
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        glDepthMask(GL_FALSE)
+        #glEnable(GL_BLEND)
+        #glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        #glDepthMask(GL_FALSE)
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, self.merchant_texture)
         glColor3f(1, 1, 1)
@@ -53,6 +53,6 @@ class MerchantSpriteObject:
         glTexCoord2f(u0, 0.0); glVertex3f(x - size, y + size * 2, z)
         glEnd()
 
-        glDepthMask(GL_TRUE)
+        #glDepthMask(GL_TRUE)
         glDisable(GL_TEXTURE_2D)
-        glDisable(GL_BLEND)
+        #glDisable(GL_BLEND)

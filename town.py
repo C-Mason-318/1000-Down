@@ -35,8 +35,15 @@ def town_loop(screen, players):
         town_map.draw()
 
         # 🧍 Draw players
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        glDepthMask(GL_FALSE)
         for player in players:
             player.draw()
+            
+        glDepthMask(GL_TRUE)  # Re-enable depth mask for subsequent draws
+        glDisable(GL_BLEND)
+        glDepthMask(GL_TRUE)
 
         # 🔄 Portal transition
         if town_map.is_all_players_in_portal(players):

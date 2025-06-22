@@ -14,7 +14,7 @@ class SkillTreeTerminalSpriteObject:
         dx = self.x - cam_x
         dz = self.z - cam_z
         dy = self.y - cam_y
-        return sqrt(dx*dx + dy*dy + dz*dz)
+        return (dx*dx + dy*dy + dz*dz)
 
     def draw(self):
         if not self.texture_id:
@@ -23,9 +23,9 @@ class SkillTreeTerminalSpriteObject:
         glPushAttrib(GL_ALL_ATTRIB_BITS)
         glPushMatrix()
 
-        glEnable(GL_BLEND)
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        glDepthMask(GL_FALSE)
+        #glEnable(GL_BLEND)
+        #glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        #glDepthMask(GL_FALSE)
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, self.texture_id)
 
@@ -43,8 +43,8 @@ class SkillTreeTerminalSpriteObject:
 
         glBindTexture(GL_TEXTURE_2D, 0)
         glDisable(GL_TEXTURE_2D)
-        glDisable(GL_BLEND)
-        glDepthMask(GL_TRUE)
+        #glDisable(GL_BLEND)
+        #glDepthMask(GL_TRUE)
 
         glPopMatrix()
         glPopAttrib()

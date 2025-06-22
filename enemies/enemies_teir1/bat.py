@@ -15,7 +15,7 @@ class Bat(BaseEnemy):
         self.attack_cooldown = 1.5  # seconds
         self.last_attack_time = 0.0
         self.attack_distance = 6.0  # fixed travel before firing
-        self.attack_speed = 15.0
+        self.attack_speed = 10.0
         self.traveling = False
         self.travel_dir = [0, 0]  # (dx, dz)
         self.travel_remaining = 0.0
@@ -60,6 +60,7 @@ class Bat(BaseEnemy):
             self.frame = (self.frame + 1) % self.frame_count
 
     def update(self, dt, target_pos, game_map):
+        
         if self.dead:
             return
         
@@ -130,7 +131,7 @@ class Bat(BaseEnemy):
             if current_time - self.last_attack_time >= self.attack_cooldown:
                 if dist > 6.0:
                     # Walk toward the player
-                    speed = 6.0  # units per second
+                    speed = 10.0  # units per second
                     dir_x = dx / dist
                     dir_z = dz / dist
                     self.x += dir_x * speed * dt
@@ -186,9 +187,9 @@ class Bat(BaseEnemy):
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, self.fly_texture)
         glColor3f(1, 1, 1)
-        glEnable(GL_BLEND)
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        glDisable(GL_DEPTH_TEST)
+        #glEnable(GL_BLEND)
+        #glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        #glDisable(GL_DEPTH_TEST)
         size = self.size
         glBegin(GL_QUADS)
         if self.facing_left:
@@ -203,7 +204,7 @@ class Bat(BaseEnemy):
             glTexCoord2f(u1, 1); glVertex3f(-size, size * 2, 0)
         glEnd()
 
-        glEnable(GL_DEPTH_TEST)
-        glDisable(GL_BLEND)
+        #glEnable(GL_DEPTH_TEST)
+        #glDisable(GL_BLEND)
         glDisable(GL_TEXTURE_2D)
         glPopMatrix()

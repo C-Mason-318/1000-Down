@@ -16,19 +16,19 @@ class TreasureSpriteObject:
         self.treasure_opened = True
 
     def distance_from_camera(self, cam_x, cam_y, cam_z):
-        dx = self.cx - cam_x
-        dz = self.cz - cam_z
-        dy = self.cy - cam_y
-        return sqrt(dx*dx + dy*dy + dz*dz)
+        dx = self.x - cam_x
+        dz = self.z - cam_z
+        dy = self.y - cam_y
+        return (dx*dx + dy*dy + dz*dz)
 
     def draw(self):
         texture = self.opened_texture if self.treasure_opened else self.unopened_texture
         if not texture:
             return
 
-        glEnable(GL_BLEND)
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        glDepthMask(GL_FALSE)
+        #glEnable(GL_BLEND)
+        #glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        #glDepthMask(GL_FALSE)
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, texture)
         glColor4f(1, 1, 1, 1)
@@ -45,5 +45,5 @@ class TreasureSpriteObject:
 
         glBindTexture(GL_TEXTURE_2D, 0)
         glDisable(GL_TEXTURE_2D)
-        glDisable(GL_BLEND)
-        glDepthMask(GL_TRUE)
+        #glDisable(GL_BLEND)
+        #glDepthMask(GL_TRUE)
