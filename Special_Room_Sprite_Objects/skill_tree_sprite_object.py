@@ -12,9 +12,9 @@ class SkillTreeTerminalSpriteObject:
 
     def distance_from_camera(self, cam_x, cam_y, cam_z):
         dx = self.x - cam_x
+        dy = self.y - cam_y  # assuming you want the midpoint
         dz = self.z - cam_z
-        dy = self.y - cam_y
-        return (dx*dx + dy*dy + dz*dz)
+        return sqrt(dx*dx + dy*dy + dz*dz)
 
     def draw(self):
         if not self.texture_id:
@@ -32,16 +32,15 @@ class SkillTreeTerminalSpriteObject:
         glColor4f(1.0, 1.0, 1.0, 1.0)
 
         size = 2.0
-        x, y, z = self.x, 0.1, self.z
+        x, y, z = self.x, 0, self.z - 1
 
         glBegin(GL_QUADS)
-        glTexCoord2f(0.0, 0.0); glVertex3f(x - size, y, z - size)
-        glTexCoord2f(1.0, 0.0); glVertex3f(x + size, y, z - size)
-        glTexCoord2f(1.0, 1.0); glVertex3f(x + size, y + 3.5, z - size)
-        glTexCoord2f(0.0, 1.0); glVertex3f(x - size, y + 3.5, z - size)
+        glTexCoord2f(0.0, 0.0); glVertex3f(x - size, y, z)
+        glTexCoord2f(1.0, 0.0); glVertex3f(x + size, y, z)
+        glTexCoord2f(1.0, 1.0); glVertex3f(x + size, y + size * 2, z)
+        glTexCoord2f(0.0, 1.0); glVertex3f(x - size, y + size * 2, z)
         glEnd()
 
-        glBindTexture(GL_TEXTURE_2D, 0)
         glDisable(GL_TEXTURE_2D)
         #glDisable(GL_BLEND)
         #glDepthMask(GL_TRUE)

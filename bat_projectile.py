@@ -2,7 +2,7 @@ import math
 from OpenGL.GL import glColor3f, glBegin, glEnd, glVertex3f, GL_QUADS
 
 class BatProjectile:
-    def __init__(self, x, y, z, target_pos, speed=4.0):
+    def __init__(self, x, y, z, target_pos, speed=6.0):
         self.x = x
         self.y = y
         self.z = z

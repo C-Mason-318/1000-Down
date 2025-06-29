@@ -63,6 +63,7 @@ class Game_Map:
         self.expand_from_room(initial_room, 0.9, floor_textures, wall_textures)
         if self.rooms:
             self.rooms[-1].has_portal = True
+            self.rooms[-1].set_portal()
         self.carve_doors_to_neighbors()
         self.connect_adjacent_rooms()
         self.compile_wall_segments()
@@ -308,7 +309,7 @@ class Game_Map:
                     self.room_grid[(new_grid_x, new_grid_y)] = new_room
 
                     # Recursively expand from new room
-                    self.expand_from_room(new_room, base_chance - 0.15, floor_textures, wall_textures)
+                    self.expand_from_room(new_room, base_chance - 0.25, floor_textures, wall_textures)
 
 
     def create_connected_room(self, base_room, direction, grid_x, grid_y, floor_textures, wall_textures):

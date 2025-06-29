@@ -9,7 +9,7 @@ class Slime(BaseEnemy):
     def __init__(self, pos=(0, 1, 0)):
         super().__init__(
             pos=pos,
-            texture_path=r"C:\Users\dream\OneDrive\Desktop\1000 Down\Slime.png",
+            texture_path=r"C:\Users\dream\OneDrive\Desktop\1000 Down\enemy_sprites\Slime.png",
             health=70,
             speed=12.0,
             frame_count=3,

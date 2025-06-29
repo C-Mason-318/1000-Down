@@ -175,23 +175,23 @@ class Player:
         self.exploding = False
         self.explode_frame = 0
         self.explode_frame_count = 10
-        default_explode_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_burn.png"
+        default_explode_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\Monkey_burn.png"
         swapped_explode = swap_color(default_explode_image, original_color=(210, 117, 218), new_color=self.color)
         self.explode_texture = self.load_texture(swapped_explode)
         
-        default_ghost_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_ghost.png"
+        default_ghost_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\Monkey_ghost.png"
         swapped_ghost = swap_color(default_ghost_image, original_color=(210, 117, 218), new_color=self.color)
         self.ghost_texture = self.load_texture(swapped_ghost)
         self.ghost_frame = 0
         self.ghost_frame_count = 10 
         
-        default_idle_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_walk.png"
+        default_idle_image = r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\Monkey_walk.png"
         swapped_idle = swap_color(default_idle_image, original_color=(210, 117, 218), new_color=color)
         self.idle_texture = self.load_texture(swapped_idle)
 
         # ✅ Default texture path if none provided
         if texture_path is None:
-            texture_path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\Monkey_run.png"
+            texture_path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\player_sprites\Monkey_run.png"
         swapped_default_texture = swap_color(texture_path, original_color=(210, 117, 218), new_color=color)
         self.texture = self.load_texture(swapped_default_texture)
     

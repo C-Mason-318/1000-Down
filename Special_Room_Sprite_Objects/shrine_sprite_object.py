@@ -15,7 +15,7 @@ class ShrineSpriteObject:
         dx = self.cx - cam_x
         dz = self.cz - cam_z
         dy = self.cy - cam_y
-        return (dx*dx + dy*dy + dz*dz)
+        return sqrt(dx*dx + dy*dy + dz*dz)
 
     def draw(self):
 

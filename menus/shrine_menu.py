@@ -1,6 +1,6 @@
 
 import pygame
-from inventory import draw_player_inventory, clear_screen, render_text
+from menus.inventory import draw_player_inventory, clear_screen, render_text
 
 def shrine_loop(players, screen):
     font = pygame.font.SysFont("arial", 20)

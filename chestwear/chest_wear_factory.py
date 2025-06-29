@@ -20,8 +20,8 @@ CHESTWEAR_TYPES = {
             }
         },
     },
-    "Knight Armor": {
-        "display_name": "Knight Armor",
+    "The Knight Armor": {
+        "display_name": "The Knight Armor",
         "icon_path": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Knight Armor\Knightarmorstanding.png",
         "textures": {
             "idle": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\Knight Armor\Knightarmorstanding.png",
@@ -81,6 +81,38 @@ CHESTWEAR_TYPES = {
                 "daggers": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Overalls\The overalls daggering.png",
                 "bow": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Overalls\The overalls shooting.png",
                 "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Overalls\The overalls staffing.png"
+            }
+        },
+    },
+    "The Wizard Robes": {
+        "display_name": "The Wizard Robes",
+        "icon_path": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Wizard\the wizard.png",
+        "textures": {
+            "idle": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Wizard\the wizard.png",
+            "roll": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Wizard\the wizard rolling.png",
+            "walk": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Wizard\the wizard running.png",
+            "attack": {  # ✅ attack is now a dictionary by weapon
+                "sword": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Wizard\the wizard swording.png",
+                "axe": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Wizard\the wizard axing.png",
+                "daggers": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Wizard\the wizard daggering.png",
+                "bow": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Wizard\the wizard shooting.png",
+                "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Wizard\the wizard staffing.png"
+            }
+        },
+    },
+    "The Bear": {
+        "display_name": "The Bear",
+        "icon_path": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Bear\The Bear.png",
+        "textures": {
+            "idle": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Bear\The Bear.png",
+            "roll": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Bear\The Bear rolling.png",
+            "walk": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Bear\The Bear running actual.png",
+            "attack": {  # ✅ attack is now a dictionary by weapon
+                "sword": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Bear\The Bear swording.png",
+                "axe": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Bear\The Bear axing.png",
+                "daggers": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Bear\The Bear daggering.png",
+                "bow": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Bear\The Bear shooting.png",
+                "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Bear\The Bear staffing.png"
             }
         },
     }

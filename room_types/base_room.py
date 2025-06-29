@@ -1,9 +1,12 @@
 # base_room.py
 from OpenGL.GL import *
+import os
 import math
 import random
 import numpy as np
 from OpenGL.arrays import vbo
+from Special_Room_Sprite_Objects import PortalSpriteObject
+from PIL import Image
 
 class Room:
     def __init__(self, width, height, floor_textures, wall_textures, grid_position):
@@ -20,6 +23,7 @@ class Room:
         self.doors = []  # list of (x, z) tuples
         self.display_list = None  # Add this to store individual display list
         self.has_portal = False
+        self.portal = None
         self.discovered = False
 
         self.wall_tiles = set()  # Maintain compatibility
@@ -27,9 +31,34 @@ class Room:
 
         self.generate_wall_tiles()
 
+    def set_portal(self):
+        
+        portal_sprite_path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\portal_sprite.png"
+        portal_texture = self.load_texture(portal_sprite_path)
+
+        self.portal = PortalSpriteObject(self.cx, self.cz, portal_texture)
+        self.has_portal = True
+    
     def contains_player(self, player):
         return self.x1 <= player.x <= self.x2 and self.z1 <= player.z <= self.z2
 
+    def load_texture(self, path):
+        if not os.path.exists(path):
+            print(f"[Room] Texture not found: {path}")
+            return 0
+
+        img = Image.open(path)
+        img_data = img.convert("RGBA").tobytes()
+        width, height = img.size
+
+        tex_id = glGenTextures(1)
+        glBindTexture(GL_TEXTURE_2D, tex_id)
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, img_data)
+        glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
+        glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
+
+        return tex_id
+    
     def generate_wall_tiles(self):
         self.wall_tiles.clear()
         self.wall_tile_textures.clear()
@@ -289,27 +318,6 @@ class Room:
             self.cx - self.width / 2 <= x <= self.cx + self.width / 2 and
             self.cz - self.height / 2 <= z <= self.cz + self.height / 2
         )
-
-    def draw_portal(self):
-        if not self.has_portal:
-            return  # No portal in this room
-
-        glPushAttrib(GL_ALL_ATTRIB_BITS)
-        glPushMatrix()
-
-        glColor3f(0.5, 0.8, 1.0)  # Light blue color
-        glBegin(GL_TRIANGLE_FAN)
-        glVertex3f(self.cx, 0.05, self.cz)
-        radius = 1.5
-        for i in range(32):
-            angle = 2 * math.pi * i / 32
-            x = self.cx + math.cos(angle) * radius
-            z = self.cz + math.sin(angle) * radius
-            glVertex3f(x, 0.05, z)
-        glEnd()
-
-        glPopMatrix()
-        glPopAttrib()
         
     def draw(self):
         # ================= FLOOR PASS =================

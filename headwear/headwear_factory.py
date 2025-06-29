@@ -117,7 +117,7 @@ HEADWEAR_TYPES = {
         }
     },
     "The Knight Helmet": {
-        "display_name": "The Kinght Helmet",
+        "display_name": "The Knight Helmet",
         "icon_path": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Knight Helmet\The knight helmet.png",
         "textures": {
             "idle": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Knight Helmet\The knight helmet.png",
@@ -129,6 +129,38 @@ HEADWEAR_TYPES = {
                 "daggers": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Knight Helmet\The knight helmet daggering.png",
                 "bow": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Knight Helmet\The knight helmet shooting.png",
                 "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Knight Helmet\The knight helmet staffing.png"
+            }
+        }
+    },
+    "The Bear Head": {
+        "display_name": "The Bear Head",
+        "icon_path": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Bear Head\The Bead Head.png",
+        "textures": {
+            "idle": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Bear Head\The Bead Head.png",
+            "roll": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Bear Head\The Bear Head rolling.png",
+            "walk": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Bear Head\The Bear Head running.png",
+            "attack": {  # ✅ attack is now a dictionary by weapon
+                "sword": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Bear Head\The Bear Head swording actual.png",
+                "axe": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Bear Head\The Bear Head axing.png",
+                "daggers": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Bear Head\The Bear Head daggering.png",
+                "bow": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Bear Head\The Bear Head shooting.png",
+                "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Bear Head\The Bear Head staffing.png"
+            }
+        }
+    },
+    "The Shades": {
+        "display_name": "The Shades",
+        "icon_path": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Shades\The Shades.png",
+        "textures": {
+            "idle": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Shades\The Shades.png",
+            "roll": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Shades\The Shades rolling.png",
+            "walk": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Shades\The Shades running.png",
+            "attack": {  # ✅ attack is now a dictionary by weapon
+                "sword": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Shades\The Shades swording.png",
+                "axe": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Shades\The Shades axing.png",
+                "daggers": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Shades\The Shades daggering.png",
+                "bow": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Shades\The Shades shooting.png",
+                "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\head_wear_sprites\The Shades\The Shades staffing.png"
             }
         }
     }

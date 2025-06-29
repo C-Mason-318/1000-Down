@@ -49,16 +49,16 @@ from enemies.minibosses.demonmini import DemonMini
 from boss_hud import draw_boss_bar
 
 # Importing the menus
-from loading_screen import loading_screen
-from menu_screen import menu_loop
-from pausescreen import pause_screen_loop
-from savemenu import save_menu_loop
-from skilltree import skill_tree_loop
-from inventory import inventory_loop
-from character_selection import character_selection_loop
-from merchant_menu import show_merchant_menu
+from menus.loading_screen import loading_screen
+from menus.menu_screen import menu_loop
+from menus.pausescreen import pause_screen_loop
+from menus.savemenu import save_menu_loop
+from menus.skilltree import skill_tree_loop
+from menus.character_selection import character_selection_loop
+from menus.merchant_menu import show_merchant_menu
 from town import town_loop
-from shrine_menu import shrine_loop
+from menus.shrine_menu import shrine_loop
+from menus.inventory import inventory_loop
 from visual_utils import fade_screen
 
 # Collision checks
@@ -578,7 +578,7 @@ def start_game(screen, GameState, players, game_map):
         
         
 ############## Culling rooms by visibility ######################
-        visibility_radius = 45  # radius in units
+        visibility_radius = 34  # radius in units
         visibility_radius_sq = visibility_radius * visibility_radius
 
         visible_rooms = set()
@@ -718,8 +718,8 @@ def start_game(screen, GameState, players, game_map):
                         return "next_level"
                     
 ########################### shrine interaction #######################
-                if room.type == "shrine":
-                    dx = player.x - room.cx
+                if room.type == "home":
+                    dx = player.x - (room.cx + 7)
                     dz = player.z - room.cz
                     dist_squared = (dx**2 + dz**2)
 
@@ -727,8 +727,8 @@ def start_game(screen, GameState, players, game_map):
                         return "shrine_menu"
             
 ########################### merchant room interaction #######################                           
-                if room.type == "merchant":
-                    dx = player.x - room.cx
+                if room.type == "home":
+                    dx = player.x - (room.cx - 7)
                     dz = player.z - room.cz
                     dist_squared = (dx**2 + dz**2)
 
@@ -737,9 +737,9 @@ def start_game(screen, GameState, players, game_map):
                     
 ####################### skill tree room interaction #######################
 
-                if room.type == "skill_tree":
+                if room.type == "home":
                     dx = player.x - room.cx
-                    dz = player.z - room.cz
+                    dz = player.z - (room.cz + 7)
                     dist_squared = (dx**2 + dz**2)
 
                     if not player.dead and dist_squared < 9.0 and player.joystick.get_button(3):
@@ -808,17 +808,16 @@ def start_game(screen, GameState, players, game_map):
         ############################### room objects ###############################
          
         for room in visible_rooms:
-            if room.type == "merchant" and room.discovered:
+            if room.type == "home" and room.discovered:
                 render_queue.append(room.merchant)
-                
-            if room.type == "shrine" and room.discovered:
                 render_queue.append(room.shrine)
-                
-            if room.type == "skill_tree" and room.discovered:
                 render_queue.append(room.skill_tree_terminal)
             
             if room.type == "treasure" and room.discovered:
                 render_queue.append(room.treasure_sprite)
+                
+            if room.has_portal == True and room.discovered:
+                render_queue.append(room.portal)
         
         mark("room objects")
         ################## Rendering Queue ######################
