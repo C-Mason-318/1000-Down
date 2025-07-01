@@ -1,4 +1,8 @@
+import math
 from math import sqrt
+from OpenGL.GL import *
+from utils import load_texture_from_image
+
 class ExpOrb:
     def __init__(self, x, z, exp_amount=1):
         self.x = x
@@ -6,6 +10,7 @@ class ExpOrb:
         self.y = 0.00
         self.exp_amount = exp_amount
         self.collected = False
+        self.texture_id = load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\exp orb in game.png")
 
     def check_pickup(self, player):
         dist = ((player.x - self.x)**2 + (player.z - self.z)**2)**0.5
@@ -19,18 +24,33 @@ class ExpOrb:
         dx = self.x - cam_x
         dz = self.z - cam_z
         dy = self.y - cam_y
-        return sqrt(dx*dx + dy*dy + dz*dz)
+        return (dx*dx + dy*dy + dz*dz)
 
     def draw(self):
-        from OpenGL.GL import glPushMatrix, glPopMatrix, glTranslatef, glBegin, glEnd, glVertex3f, glColor3f, GL_POLYGON
-        import math
-
         glPushMatrix()
-        glTranslatef(self.x, 0.05, self.z)
-        glColor3f(0.6, 0.2, 0.8)  # purple orb
-        glBegin(GL_POLYGON)
-        for i in range(20):
-            angle = 2 * math.pi * i / 20
-            glVertex3f(math.cos(angle) * 0.3, 0, math.sin(angle) * 0.3)
+        glTranslatef(self.x, 2.05, self.z)
+
+        glEnable(GL_TEXTURE_2D)
+        glBindTexture(GL_TEXTURE_2D, self.texture_id)  # make sure you assigned self.texture_id earlier
+
+        glColor3f(1, 1, 1)  # set to white to show true texture color
+
+        size = 2.0  # adjust size as needed
+
+        glBegin(GL_QUADS)
+        glTexCoord2f(0, 1)
+        glVertex3f(-size, -size, 0)  # left bottom
+
+        glTexCoord2f(1, 1)
+        glVertex3f(size, -size, 0)   # right bottom
+
+        glTexCoord2f(1, 0)
+        glVertex3f(size, size, 0)    # right top
+
+        glTexCoord2f(0, 0)
+        glVertex3f(-size, size, 0)   # left top
         glEnd()
+
+        glDisable(GL_TEXTURE_2D)
+
         glPopMatrix()

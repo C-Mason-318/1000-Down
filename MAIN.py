@@ -578,7 +578,7 @@ def start_game(screen, GameState, players, game_map):
         
         
 ############## Culling rooms by visibility ######################
-        visibility_radius = 34  # radius in units
+        visibility_radius = 36  # radius in units
         visibility_radius_sq = visibility_radius * visibility_radius
 
         visible_rooms = set()
@@ -785,6 +785,7 @@ def start_game(screen, GameState, players, game_map):
         
         ############################## Draw / pickup coins ##############################        
         for coin in coin_drops:
+            coin.update()  # Update coin position if needed
             for player in players:
                 if not player.dead:
                     coin.check_pickup(player)
@@ -863,7 +864,7 @@ def start_game(screen, GameState, players, game_map):
         glDisable(GL_DEPTH_TEST)
                
 ################################ Draw group HUD ###############################
-        #draw_group_hud(screen, get_current_level(), game_map.rooms, players)
+        draw_group_hud(screen, get_current_level(), game_map.rooms, players)
         
 ############################## Draw the boss health bar ##############################
         # 🩸 Draw miniboss HUD bar if any alive

@@ -147,6 +147,22 @@ CHESTWEAR_TYPES = {
                 "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Bling\The Bling staffing.png"
             }
         },
+    },
+    "The Backpack": {
+        "display_name": "The Backpack",
+        "icon_path": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Backpack\The Backpack.png",
+        "textures": {
+            "idle": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Backpack\The Backpack.png",
+            "roll": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Backpack\The Backpack rolling.png",
+            "walk": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Backpack\The Backpack running.png",
+            "attack": {  # ✅ attack is now a dictionary by weapon
+                "sword": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Backpack\The Backpack swording.png",
+                "axe": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Backpack\The Backpack axing.png",
+                "daggers": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Backpack\The Backpack daggering.png",
+                "bow": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Backpack\The Backpack shooting.png",
+                "staff": r"C:\Users\dream\OneDrive\Desktop\1000 Down\chest_wear_sprites\The Backpack\The Backpack staffing.png"
+            }
+        },
     }
 }
 

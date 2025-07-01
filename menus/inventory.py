@@ -89,6 +89,13 @@ def inventory_loop(players, screen):
 
     message = "Inventory (press B or ESC to return)"
     text_surface = font.render(message, True, (255, 255, 150))
+    
+    input_cooldowns = {}
+    cooldown_duration = 0.2  # seconds, adjust for your desired responsiveness
+
+    # Initialize cooldown timers per player
+    for player in players:
+        input_cooldowns[player] = 0.0
 
     BUTTON_B = 1
     BUTTON_START = 7
@@ -188,5 +195,37 @@ def inventory_loop(players, screen):
                     if event.joy == player.joystick.get_id():
                         dx, dy = event.value
                         handle_inventory_nav(player, dx, dy)
+                        
+            elif event.type == pygame.JOYAXISMOTION:
+                for player in players:
+                    if event.joy == player.joystick.get_id():
+                        if input_cooldowns[player] <= 0:
+                            triggered = False
 
-        clock.tick(60)
+                            # Horizontal stick
+                            if event.axis == 0:
+                                if event.value < -0.5:
+                                    handle_inventory_nav(player, -1, 0)
+                                    triggered = True
+                                elif event.value > 0.5:
+                                    handle_inventory_nav(player, 1, 0)
+                                    triggered = True
+
+                            # Vertical stick
+                            if event.axis == 1:
+                                if event.value < -0.5:
+                                    handle_inventory_nav(player, 0, 1)
+                                    triggered = True
+                                elif event.value > 0.5:
+                                    handle_inventory_nav(player, 0, -1)
+                                    triggered = True
+
+                            if triggered:
+                                input_cooldowns[player] = cooldown_duration
+                                
+        dt = clock.tick(60) / 1000.0  # delta time in seconds
+
+        # Update cooldown timers
+        for player in players:
+            if input_cooldowns[player] > 0:
+                input_cooldowns[player] -= dt

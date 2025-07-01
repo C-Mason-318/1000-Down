@@ -49,7 +49,7 @@ class BaseEnemy:
         dx = self.x - cam_x
         dy = self.y - cam_y
         dz = self.z - cam_z
-        return (dx*dx + dy*dy + dz*dz)
+        return math.sqrt(dx*dx + dy*dy + dz*dz)
            
     def navigate_toward_player_through_doors(self, player_pos, dt, game_map):
         # 1. If currently following a door, move toward it
@@ -167,14 +167,14 @@ class BaseEnemy:
         if self.pending_health_orb is None:
             if random.randint(1, 100) <= 20:
                 angle = random.uniform(0, 2 * math.pi)
-                radius = random.uniform(0.3, 1.0)
+                radius = random.uniform(0.3, 1.5)
                 offset_x = math.cos(angle) * radius
                 offset_z = math.sin(angle) * radius
                 self.pending_health_orb = HealthOrb(self.x + offset_x, self.z + offset_z)
                 
         if not self.pending_exp_orbs:
             angle = random.uniform(0, 2 * math.pi)
-            radius = random.uniform(0.2, 1.0)
+            radius = random.uniform(0.2, 1.5)
             offset_x = math.cos(angle) * radius
             offset_z = math.sin(angle) * radius
             orb = ExpOrb(self.x + offset_x, self.z + offset_z)
