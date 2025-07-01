@@ -745,6 +745,15 @@ def start_game(screen, GameState, players, game_map):
                     if not player.dead and dist_squared < 9.0 and player.joystick.get_button(3):
                         return ("skill_tree", player)
                     
+####################### health shrine interaction #######################
+                if room.type == "health room":
+                    dx = player.x - room.cx
+                    dz = player.z - room.cz
+                    dist_squared = (dx**2 + dz**2)
+
+                    if not player.dead and dist_squared < 25.0 and player.joystick.get_button(3):
+                        room.healthshrine.mass_heal(players)
+                                          
 ####################### treasure room interaction #######################                    
                 if room.type == "treasure" and room.treasure_opened == False:
                     dx = player.x - room.cx
@@ -816,6 +825,9 @@ def start_game(screen, GameState, players, game_map):
             
             if room.type == "treasure" and room.discovered:
                 render_queue.append(room.treasure_sprite)
+                
+            if room.type == "health room" and room.discovered:
+                render_queue.append(room.healthshrine)
                 
             if room.has_portal == True and room.discovered:
                 render_queue.append(room.portal)

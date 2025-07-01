@@ -6,3 +6,4 @@ from .miniboss_room import MiniBossRoom
 from .skill_tree_room import SkillTreeRoom
 from .hallway_room import HallwayRoom
 from .homeroom import HomeRoom
+from .health_room import HealthRoom

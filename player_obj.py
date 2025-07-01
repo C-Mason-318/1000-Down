@@ -165,8 +165,6 @@ class Player:
             "staff": self.staff_attack_texture
         }
         
-        
-        
         self.is_attacking = False
         self.attack_frame = 0
         self.attack_frame_count = 10  # or however many frames
@@ -315,7 +313,10 @@ class Player:
             elif move_x > 0.1:
                 self.facing_left = False
         move_z = self.joystick.get_axis(1)
-        if self.joystick.get_button(0) and not self.dead:
+        
+        
+        roll_button_pressed = self.joystick.get_button(0) or self.joystick.get_button(4)
+        if roll_button_pressed and not self.dead:
             if not self.is_rolling and current_time - self.last_roll_time >= self.roll_cooldown:
                 if abs(move_x) > 0.1 or abs(move_z) > 0.1:
                     self.is_rolling = True
@@ -358,8 +359,13 @@ class Player:
 
 
 ###################### Handle attack input #######################
+        # Check multiple attack buttons
+        attack_pressed = (
+            self.joystick.get_button(2) or  # X button
+            self.joystick.get_button(5)     # R1 button
+        )
         
-        if self.joystick.get_button(2) and not self.dead:
+        if attack_pressed and not self.dead:
             if current_time - self.last_attack_time >= self.attack_cooldown:
                 # 🆕 Update cooldown based on equipped weapon and attack speed bonus
                 equipped = next(
@@ -368,7 +374,6 @@ class Player:
                     None
                 )
                 if equipped:
-                    (print(f"Equipped weapon: {equipped['name']}"))
                     weapon_type = equipped.get("type")
                     base_cd = self.weapon_base_cooldowns.get(weapon_type, 0.2)
                     self.attack_cooldown = base_cd * max(0.1, (1.0 - self.attack_speed_bonus))  # bonus of 0.2 → 80% cooldown
@@ -395,17 +400,30 @@ class Player:
                 else:
                     self.attack_texture = self.sword_attack_texture  # fallback
                     
+                # Use right joystick for attack direction
+                axis_x = self.joystick.get_axis(2)  # right stick horizontal
+                axis_y = self.joystick.get_axis(3)  # right stick vertical
 
-                axis_x = self.joystick.get_axis(0)
-                axis_y = self.joystick.get_axis(1)
+                stick_x = axis_x
+                stick_z = axis_y
 
-                magnitude = math.sqrt(axis_x**2 + axis_y**2)
-                if magnitude > 0.2:  # Deadzone
-                    angle = math.atan2(axis_y, axis_x)  # -axis_y if up is negative
+                magnitude = math.sqrt(stick_x**2 + stick_z**2)
+                if magnitude > 0.2:
+                    angle = math.atan2(stick_z, stick_x)
                 else:
-                    dir_x = -1 if self.facing_left else 1
-                    dir_z = 0
-                    angle = math.atan2(dir_z, dir_x)
+                    # Fallback to left stick if right stick neutral
+                    move_x = self.joystick.get_axis(0)
+                    move_y = self.joystick.get_axis(1)
+                    move_mag = math.sqrt(move_x**2 + move_y**2)
+                    if move_mag > 0.2:
+                        move_stick_x = move_x
+                        move_stick_z = move_y
+                        angle = math.atan2(move_stick_z, move_stick_x)
+                    else:
+                        # Final fallback to facing direction
+                        dir_x = -1 if self.facing_left else 1
+                        dir_z = 0
+                        angle = math.atan2(dir_z, dir_x)
 
                 effect_class = self.weapon_effect_classes.get(weapon_type, SwordSlashEffect)
                 self.slashes.append(effect_class(self.x, self.z, angle, self, radius_bonus=self.range_bonus))

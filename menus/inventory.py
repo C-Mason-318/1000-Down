@@ -34,7 +34,7 @@ def render_text(x, y, surface):
     glDeleteTextures(int(texture_id))
 
 
-def draw_player_inventory(player, screen, section_x, section_y, section_width, section_height, font):
+def draw_player_inventory(player, player_messages, screen, section_x, section_y, section_width, section_height, font):
     slots_per_row = 5
     rows = 4
     slot_size = 40
@@ -82,16 +82,27 @@ def draw_player_inventory(player, screen, section_x, section_y, section_width, s
             desc_x = section_x + 10
             desc_y = section_y + section_height - 30
             render_text(desc_x, desc_y, desc_surface)
+            
+        # Draw player message if any
+        msg_text = player_messages.get(player, "")
+        if msg_text:
+            msg_surface = font.render(msg_text, True, (255, 255, 0))
+            msg_x = section_x + 10
+            msg_y = section_y + section_height - 60  # Above description
+            render_text(msg_x, msg_y, msg_surface)
 
 def inventory_loop(players, screen):
     font = pygame.font.SysFont("arial", 20)
     clock = pygame.time.Clock()
 
-    message = "Inventory (press B or ESC to return)"
+    message = "Inventory | Leave: B, Equip: A, Scrap: Y"
     text_surface = font.render(message, True, (255, 255, 150))
     
     input_cooldowns = {}
     cooldown_duration = 0.2  # seconds, adjust for your desired responsiveness
+    
+    player_messages = {player: "" for player in players}
+    scrap_confirmations = {player: False for player in players}
 
     # Initialize cooldown timers per player
     for player in players:
@@ -126,7 +137,7 @@ def inventory_loop(players, screen):
             row = i // 2
             section_x = col * section_width
             section_y = row * section_height
-            draw_player_inventory(player, screen, section_x, section_y, section_width, section_height, font)
+            draw_player_inventory(player, player_messages, screen, section_x, section_y, section_width, section_height, font)
 
         pygame.display.flip()
 
@@ -134,8 +145,10 @@ def inventory_loop(players, screen):
             if event.type == pygame.QUIT:
                 return "quit"
             elif event.type == pygame.JOYBUTTONDOWN:
+                
                 if event.button == BUTTON_B or event.button == BUTTON_START:
                     return "back"
+                
                 elif event.button == 0:
                     for player in players:
                         if event.joy == player.joystick.get_id():
@@ -144,7 +157,7 @@ def inventory_loop(players, screen):
                                 if selected_item.get("equipped"):
                                     selected_item["equipped"] = False
                                     remove_buff(player, selected_item["buff"]["stat"], selected_item["buff"]["value"])
-                                    print(f"{player.name} unequipped {selected_item['name']}")
+                                    player_messages[player] = (f"{player.name} unequipped {selected_item['name']}")
                                 else:
                                     item_type = selected_item.get("type")
                                     
@@ -167,7 +180,7 @@ def inventory_loop(players, screen):
                                         selected_item["equipped"] = True
                                         apply_buff(player, selected_item["buff"]["stat"], selected_item["buff"]["value"])
                                         player.equip_chestwear(selected_item)
-                                        print(f"{player.name} equipped chestwear: {selected_item['name']}")
+                                        player_messages[player] = (f"{player.name} equipped chestwear: {selected_item['name']}")
                                         
                                     if item_type in {"sword", "axe", "daggers", "bow", "staff"}:
                                         for item in player.inventory:
@@ -177,7 +190,7 @@ def inventory_loop(players, screen):
             
                                         
                                         selected_item["equipped"] = True
-                                        print(f"{player.name} equipped {selected_item['name']}")
+                                        player_messages[player] = (f"{player.name} equipped {selected_item['name']}")
                                         apply_buff(player, selected_item["buff"]["stat"], selected_item["buff"]["value"])
                                         player.current_weapon_item = selected_item
 
@@ -188,7 +201,28 @@ def inventory_loop(players, screen):
                                             apply_buff(player, selected_item["buff"]["stat"], selected_item["buff"]["value"])
         
                                         else:
-                                            print(f"{player.name} cannot equip more than 4 rings.")
+                                            player_messages[player] = (f"{player.name} cannot equip more than 4 rings.")
+                                            
+                elif event.button == 3:  # Y button for scrap
+                    for player in players:
+                        if event.joy == player.joystick.get_id():
+                            selected_item = player.inventory[player.selected_slot]
+                            if selected_item:
+                                if not scrap_confirmations[player]:
+                                    # First press: show warning
+                                    scrap_confirmations[player] = True
+                                    player_messages[player] = (f"{player.name}, you are about to scrap your item. Press Y again to confirm.")
+                                else:
+                                    # Second press: scrap item
+                                    player.wallet += 5
+                                    player.inventory[player.selected_slot] = None
+                                    scrap_confirmations[player] = False
+                                    player_messages[player] = (f"{player.name} scrapped the item and received 5 gold.")
+                                    
+                # Reset scrap confirmations if any other button is pressed
+                for p in players:
+                    if event.button != 3:
+                        scrap_confirmations[p] = False
 
             elif event.type == pygame.JOYHATMOTION:
                 for player in players:
@@ -222,6 +256,8 @@ def inventory_loop(players, screen):
 
                             if triggered:
                                 input_cooldowns[player] = cooldown_duration
+                                
+            
                                 
         dt = clock.tick(60) / 1000.0  # delta time in seconds
 

@@ -1,8 +1,7 @@
 {
     "name": "CDE",
-    "wallet": 500,
-    "exp": 10000000,
-    "health": 100,
+    "wallet": 1126,
+    "health": 34,
     "max_hp": 100,
     "color": [
         255,
@@ -10,20 +9,128 @@
         0
     ],
     "position": [
-        4.760532104492185,
+        61.2312571763903,
         1,
-        0.39159777832031056
+        -123.00794714250131
     ],
     "inventory": [
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
+        {
+            "type": "staff",
+            "subtype": null,
+            "rank": 1,
+            "buff": {
+                "name": "+1 Speed",
+                "stat": "speed",
+                "value": 1
+            },
+            "color": null,
+            "equipped": false,
+            "name": "Rank 1 Staff"
+        },
+        {
+            "type": "daggers",
+            "subtype": null,
+            "rank": 1,
+            "buff": {
+                "name": "+1 Range",
+                "stat": "range",
+                "value": 0.5
+            },
+            "color": null,
+            "equipped": true,
+            "name": "Rank 1 Daggers"
+        },
+        {
+            "type": "sword",
+            "subtype": null,
+            "rank": 1,
+            "buff": {
+                "name": "+1 Attack",
+                "stat": "attack",
+                "value": 5
+            },
+            "color": null,
+            "equipped": false,
+            "name": "Rank 1 Sword"
+        },
+        {
+            "type": "headwear",
+            "subtype": "Plauge Mask",
+            "rank": 1,
+            "buff": {
+                "name": "+1 Crit Chance",
+                "stat": "crit_chance",
+                "value": 3
+            },
+            "color": null,
+            "equipped": true,
+            "name": "Plague Mask"
+        },
+        {
+            "type": "headwear",
+            "subtype": "Plauge Mask",
+            "rank": 1,
+            "buff": {
+                "name": "+1 Crit Chance",
+                "stat": "crit_chance",
+                "value": 3
+            },
+            "color": null,
+            "equipped": false,
+            "name": "Plague Mask"
+        },
+        {
+            "type": "headwear",
+            "subtype": "The Knight Helmet",
+            "rank": 1,
+            "buff": {
+                "name": "+1 Attack",
+                "stat": "attack",
+                "value": 5
+            },
+            "color": null,
+            "equipped": false,
+            "name": "The Knight Helmet"
+        },
+        {
+            "type": "chestwear",
+            "subtype": "The Ninja",
+            "rank": 1,
+            "buff": {
+                "name": "+1 Health Regen",
+                "stat": "regen_rate",
+                "value": 2
+            },
+            "color": null,
+            "equipped": false,
+            "name": "The Ninja"
+        },
+        {
+            "type": "chestwear",
+            "subtype": "The Overalls",
+            "rank": 1,
+            "buff": {
+                "name": "+1 Armor",
+                "stat": "armor",
+                "value": 2
+            },
+            "color": null,
+            "equipped": true,
+            "name": "The Overalls"
+        },
+        {
+            "type": "chestwear",
+            "subtype": "The Tux",
+            "rank": 1,
+            "buff": {
+                "name": "+1 Attack",
+                "stat": "attack",
+                "value": 5
+            },
+            "color": null,
+            "equipped": false,
+            "name": "The Tux"
+        },
         null,
         null,
         null,

@@ -85,7 +85,7 @@ def show_merchant_menu(screen, players, font):
         glDisable(GL_TEXTURE_2D)
 
         # Background
-        glColor4f(0.0, 0.0, 0.0, 0.7)
+        glColor4f(8.0, 8.0, 8.0, 0.7)
         glBegin(GL_QUADS)
         glVertex2f(100, 100)
         glVertex2f(screen_width - 100, 100)
@@ -115,13 +115,13 @@ def show_merchant_menu(screen, players, font):
                 draw_texture_quad(entry["icon"], slot_x + 30, slot_y, 64, 64)
                 
             # Draw name
-            label = font.render(entry["name"], True, (255, 255, 255))
+            label = font.render(entry["name"], True, (0, 0, 0))
             tex_data = pygame.image.tostring(label, "RGBA", True)
             glRasterPos2f(slot_x, slot_y + 68)
             glDrawPixels(label.get_width(), label.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, tex_data)
             
             # Draw description or cost
-            desc_label = font.render(entry["description"], True, (255, 255, 255))
+            desc_label = font.render(entry["description"], True, (0, 0, 0))
             desc_data = pygame.image.tostring(desc_label, "RGBA", True)
             glRasterPos2f(slot_x, slot_y + 88)
             glDrawPixels(desc_label.get_width(), desc_label.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, desc_data)
@@ -131,14 +131,14 @@ def show_merchant_menu(screen, players, font):
             for player_offset, p in enumerate(players):
                 if selected_indices[p] == i:
                     pointer_text = f"[{p.name} | Money: {p.wallet}]"
-                    pointer_label = font.render(pointer_text, True, (0, 255, 0))
+                    pointer_label = font.render(pointer_text, True, (255, 0, 0))
                     pointer_data = pygame.image.tostring(pointer_label, "RGBA", True)
                     glRasterPos2f(slot_x, slot_y - 20 - player_offset * 18)
                     glDrawPixels(pointer_label.get_width(), pointer_label.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, pointer_data)
 
                     confirmation = confirmations.get_message(p)
                     if confirmation:
-                        confirm_surf = font.render(confirmation, True, (255, 255, 255))
+                        confirm_surf = font.render(confirmation, True, (0, 0, 0))
                         confirm_data = pygame.image.tostring(confirm_surf, "RGBA", True)
                         glRasterPos2f(slot_x, slot_y + slot_height + 10 + player_offset * 18)
                         glDrawPixels(confirm_surf.get_width(), confirm_surf.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, confirm_data)

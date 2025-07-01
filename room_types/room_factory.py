@@ -8,6 +8,7 @@ from room_types.enemy_room import EnemyRoom
 from room_types.miniboss_room import MiniBossRoom
 from room_types.skill_tree_room import SkillTreeRoom
 from room_types.homeroom import HomeRoom
+from room_types.health_room import HealthRoom
 
 
 class RoomFactory:
@@ -17,6 +18,7 @@ class RoomFactory:
     miniboss_spawned = False
     skill_tree_spawned = False
     home_room_spawned = False
+    health_room_spawned = False
 
     @staticmethod
     def reset_flags():
@@ -26,6 +28,7 @@ class RoomFactory:
         RoomFactory.miniboss_spawned = False
         RoomFactory.skill_tree_spawned = False
         RoomFactory.home_room_spawned = False
+        RoomFactory.health_room_spawned = False
         
     # determine if a room is a merchant, shrine, or treasure room
     # Merchant and shrine rooms are spawned only once in the game
@@ -53,6 +56,12 @@ class RoomFactory:
             cx = grid_position[0]
             cz = grid_position[1]
             return MiniBossRoom(width, height, floor_textures, wall_textures, (cx, cz), level = level)
+        
+        if random.random() < 1.0 and not RoomFactory.health_room_spawned:
+            RoomFactory.health_room_spawned = True
+            cx = grid_position[0]
+            cz = grid_position[1]
+            return HealthRoom(width, height, floor_textures, wall_textures, (cx, cz))
             
         if random.random() < 0.9:
             cx = grid_position[0]
