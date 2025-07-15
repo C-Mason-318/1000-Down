@@ -65,7 +65,7 @@ class Goblin(BaseEnemy):
                 self.frame += 1
                 # Keep the frame in range for attack animation
                 if self.frame >= self.attack_frames:
-                    self.is_attacking = False
+                    #self.is_attacking = False             ########################################
                     self.frame = 0
             elif self.is_moving:
                 self.frame = (self.frame + 1) % self.run_frames  # Loop through run frames
@@ -73,8 +73,8 @@ class Goblin(BaseEnemy):
                 self.frame = 0  # Only 1 idle frame
                 
     def draw_attack_arc(self, radius=6.0, angle_range=math.pi / 2):
-        if not self.is_attacking:
-            return
+        #if not self.is_attacking:
+        #    return
         
         if self.attack_timer > 0.7 and self.chop_sound == False:
             play_sound("Axe Swing")
@@ -138,6 +138,9 @@ class Goblin(BaseEnemy):
                 self.knockback_timer = 0
 
             self.is_moving = False
+            if self.is_attacking:
+                self.attack_timer += dt
+                
             self.update_animation(dt)
             return  # ✅ Skip normal behavior during knockback
 
@@ -185,17 +188,15 @@ class Goblin(BaseEnemy):
             self.frame = 0
             self.anim_timer = 0
             self.update_animation(dt)
-            self.attack_cooldown = 6.0  # ❗wait some seconds before next attack
+            self.attack_cooldown = 3.0  # ❗wait some seconds before next attack
             dx = target_pos[0] - self.x
             dz = target_pos[2] - self.z
             self.attack_angle = math.atan2(dz, dx)
             return
         
-        
-        
         # 🏃 5. Otherwise chase the player
         speed = self.speed
-        if dist > 0.5 and self.aggro:
+        if dist > 1.0 and self.aggro:
             self.navigate_toward_player_through_doors(target_pos, dt, game_map)
             self.is_moving = True
         else:

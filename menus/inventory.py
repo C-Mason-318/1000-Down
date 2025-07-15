@@ -170,6 +170,7 @@ def inventory_loop(players, screen):
                                         selected_item["equipped"] = True
                                         apply_buff(player, selected_item["buff"]["stat"], selected_item["buff"]["value"])
                                         player.equip_headwear(selected_item)
+                                        player_messages[player] = (f"{player.name} equipped headwear: {selected_item['name']}")
                                         
                                     if item_type == "chestwear":
                                         for item in player.inventory:
@@ -199,6 +200,7 @@ def inventory_loop(players, screen):
                                         if len(equipped_rings) < 4:
                                             selected_item["equipped"] = True
                                             apply_buff(player, selected_item["buff"]["stat"], selected_item["buff"]["value"])
+                                            player_messages[player] = (f"{player.name} equipped: {selected_item['name']}")
         
                                         else:
                                             player_messages[player] = (f"{player.name} cannot equip more than 4 rings.")

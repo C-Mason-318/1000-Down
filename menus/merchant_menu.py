@@ -18,6 +18,11 @@ from level_tracker import get_current_level
 
 SHOP_ITEMS_BY_LEVEL = {}
 
+
+def reset_shop_items_for_level(level):
+    if level in SHOP_ITEMS_BY_LEVEL:
+        del SHOP_ITEMS_BY_LEVEL[level]
+
 class ConfirmationSystem:
     def __init__(self):
         self.messages = {}  # {player_obj: (message, expiry_time)}
@@ -32,7 +37,7 @@ class ConfirmationSystem:
                 return msg
         return None
 
-def show_merchant_menu(screen, players, font):
+def show_merchant_menu(screen, players, font, town_mode=False):
     
     REVIVE_ICON = load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\icons_for_items\revive.png")
 
@@ -43,7 +48,18 @@ def show_merchant_menu(screen, players, font):
     input_cooldown = 0.1
     confirmations = ConfirmationSystem()
     level = get_current_level()
-    if level not in SHOP_ITEMS_BY_LEVEL:
+    
+    if town_mode:
+    
+        # 💡 Generate 15 rank 1 weapons (3 of each type)
+        weapon_types = ["sword", "daggers", "axe", "bow", "staff"]
+        items_for_sale = []
+
+        for wtype in weapon_types:
+            for _ in range(3):
+                items_for_sale.append(generate_weapon(wtype, rank=1))
+                
+    elif level not in SHOP_ITEMS_BY_LEVEL and not town_mode:
         available_types = ["sword", "daggers", "axe", "bow", "staff"]
         random.shuffle(available_types)
         items_for_sale = [generate_weapon(wtype, rank=1) for wtype in available_types[:3]]

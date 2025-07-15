@@ -4,3 +4,4 @@ from .treasure_sprite_object import TreasureSpriteObject
 from .skill_tree_sprite_object import SkillTreeTerminalSpriteObject
 from .portal_sprite_object import PortalSpriteObject
 from .health_shrine_sprite_object import HealthShrineSpriteObject
+from .trap_gate_sprite_object import TrapGateSpriteObject

@@ -5,7 +5,7 @@ import os
 import time
 import math
 import random
-from bat_projectile import BatProjectile
+from enemy_projectiles.bat_projectile import BatProjectile
 
 class Bat(BaseEnemy):
     def __init__(self, pos):

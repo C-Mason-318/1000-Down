@@ -10,6 +10,8 @@ class TreasureSpriteObject:
         self.y = 0
         self.unopened_texture = unopened_texture
         self.opened_texture = opened_texture
+        print("Unopened texture ID:", self.unopened_texture)
+        print("Opened texture ID:", self.opened_texture)
         self.treasure_opened = False
 
     def open_treasure(self):

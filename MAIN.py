@@ -55,7 +55,7 @@ from menus.pausescreen import pause_screen_loop
 from menus.savemenu import save_menu_loop
 from menus.skilltree import skill_tree_loop
 from menus.character_selection import character_selection_loop
-from menus.merchant_menu import show_merchant_menu
+from menus.merchant_menu import show_merchant_menu, reset_shop_items_for_level
 from town import town_loop
 from menus.shrine_menu import shrine_loop
 from menus.inventory import inventory_loop
@@ -304,6 +304,15 @@ def main():
     screen = init_display()
     set_ortho(screen.get_width(), screen.get_height())
     
+    from enemy_projectiles import enemy_projectile_loader, enemy_globals
+
+    # During main initialization
+    bat_projectile_path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\bat_projectile.png"
+    enemy_globals.BAT_PROJECTILE_TEXTURE = enemy_projectile_loader.load_projectile_texture(bat_projectile_path)
+    
+    mini_demon_projectile_path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\mini projectile.png"
+    enemy_globals.MINIDEMON_PROJECTILE_TEXTURE = enemy_projectile_loader.load_projectile_texture(mini_demon_projectile_path)
+    
     global background_texture_id
     background_texture_id = load_background_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\background_level_1-10.png")
     #add to loading screen
@@ -363,6 +372,22 @@ def main():
             result = town_loop(screen, players)
             if result == "enter_dungeon":
                 current_state = GameState.SETUP_GAME
+                
+            elif isinstance(result, tuple) and result[0] == "skill_tree":
+                set_ortho(screen.get_width(), screen.get_height())
+                active_player = result[1]
+                result = skill_tree_loop(screen, active_player, readonly=False)
+
+                if result == "back":
+                    current_state = GameState.TOWN
+                    
+            elif result == "merchant_menu":
+                set_ortho(screen.get_width(), screen.get_height())
+                result = show_merchant_menu(screen, players, font, town_mode=True)
+
+                if result == "playing":
+                    current_state = GameState.TOWN
+                
             elif result == "menu":
                 current_state = GameState.MENU
 
@@ -370,6 +395,7 @@ def main():
         elif current_state == GameState.SETUP_GAME:
             floor_textures = load_floor_textures()
             wall_textures = load_wall_textures()
+            game_map = None
             game_map = Game_Map(floor_textures, wall_textures, level=get_current_level())  # create the map first!
             game_map.build_geometry()  # Build the geometry for the map
             spawn_x, spawn_z = game_map.get_spawn_point()
@@ -507,7 +533,10 @@ def start_game(screen, GameState, players, game_map):
                 player.clear_equipment_textures()
                 player.x = 0  # Reset position
                 player.z = 0
+            reset_shop_items_for_level(get_current_level())  # Reset shop items for new level
             reset_level()  # Reset the level tracker
+            #game_map = None
+            #game_map = Game_Map(floor_textures, wall_textures, level=new_level) update to fix store and traps
 
             # Change game state to town
             return "town"
@@ -753,6 +782,21 @@ def start_game(screen, GameState, players, game_map):
 
                     if not player.dead and dist_squared < 25.0 and player.joystick.get_button(3):
                         room.healthshrine.mass_heal(players)
+                        
+####################### trap room interaction #######################
+                if room.type == "trap":
+                    room.update_gates(dt)
+                    if not player.dead:
+                        if room.trap_skip_update:
+                            continue
+                        elif not room.trap_triggered:
+                            trap_result = room.check_and_trigger_trap(player)
+                            if trap_result:
+                                room.trigger_trap(players)
+                        else:
+                            if (not player.dead and room.trap_triggered):
+                                room.update_trap(dt, level = 1)                  ## WARNING: This is a hardcoded level, change later
+                                
                                           
 ####################### treasure room interaction #######################                    
                 if room.type == "treasure" and room.treasure_opened == False:
@@ -828,6 +872,9 @@ def start_game(screen, GameState, players, game_map):
                 
             if room.type == "health room" and room.discovered:
                 render_queue.append(room.healthshrine)
+                
+            if room.type == "trap" and room.discovered:
+                render_queue.extend(room.gates)
                 
             if room.has_portal == True and room.discovered:
                 render_queue.append(room.portal)

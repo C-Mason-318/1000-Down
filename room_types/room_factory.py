@@ -9,6 +9,7 @@ from room_types.miniboss_room import MiniBossRoom
 from room_types.skill_tree_room import SkillTreeRoom
 from room_types.homeroom import HomeRoom
 from room_types.health_room import HealthRoom
+from room_types.trap_room import TrapRoom
 
 
 class RoomFactory:
@@ -44,14 +45,20 @@ class RoomFactory:
             cx = grid_position[0]
             cz = grid_position[1]
             return HomeRoom(width, height, floor_textures, wall_textures, (cx, cz))
+        
+        if random.random() < 0.1:
+            
+            cx = grid_position[0]
+            cz = grid_position[1]
+            return TrapRoom(width, height, floor_textures, wall_textures, (cx, cz))
 
-        if random.random() < 0.5 and not RoomFactory.treasure_spawned:
+        if random.random() < 0.1 and not RoomFactory.treasure_spawned:
             RoomFactory.treasure_spawned = True
             cx = grid_position[0]
             cz = grid_position[1]
             return TreasureRoom(width, height, floor_textures, wall_textures, (cx, cz))
         
-        if random.random() < 0.7 and not RoomFactory.miniboss_spawned:
+        if random.random() < 0.1 and not RoomFactory.miniboss_spawned:
             RoomFactory.miniboss_spawned = True
             cx = grid_position[0]
             cz = grid_position[1]

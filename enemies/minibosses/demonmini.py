@@ -11,12 +11,14 @@ from coin_drop import CoinDrop
 from health_orbs import HealthOrb
 from exp_orbs import ExpOrb
 from sound_manager import play_sound, sound_bank
+from enemy_projectiles.mini_demon_projectile import MiniDemonProjectile
+from enemy_projectiles import enemy_globals
 
 
 
 class DemonMini(BaseEnemy):
     def __init__(self, pos):
-        super().__init__(pos, color=(1.0, 0.3, 0.3), speed=10, health=250)  # Red-tinted, slower but tankier
+        super().__init__(pos, color=(1.0, 0.3, 0.3), speed=8, health=250)  # Red-tinted, slower but tankier
         self.size = 4.0  # Bigger size than goblin
         self.name = "Demon Mini"
         self.anim_timer = 0
@@ -311,7 +313,7 @@ class DemonMini(BaseEnemy):
         # ✅ DECIDE attack type ONLY once per cooldown
         if self.aggro and self.attack_cooldown_timer <= 0 and not self.attack_choice:
             self.attack_choice = "melee" if random.random() < 0.5 else "ranged"
-            self.attack_cooldown_timer = 5.0 # CHECK FOR COOLDOWNS!!!!!!!!!!!!!!!!!!!!!!!!
+            self.attack_cooldown_timer = 3.0 # CHECK FOR COOLDOWNS!!!!!!!!!!!!!!!!!!!!!!!!
             if self.attack_choice == "ranged":
                 self.attack_mode = "ranged"
                 self.ranged_windup_timer = 0.5  # windup time
@@ -335,7 +337,7 @@ class DemonMini(BaseEnemy):
         # - aggro
         # - not winding up ranged
         # - not melee already attacking
-        if dist > 0.5 and self.aggro and (self.attack_choice == "melee" or self.attack_choice is None):
+        if dist > 1.5 and self.aggro and (self.attack_choice == "melee" or self.attack_choice is None):
             self.navigate_toward_player_through_doors(target_pos, dt, game_map)
             dx /= dist
             dz /= dist
@@ -352,20 +354,27 @@ class DemonMini(BaseEnemy):
         self.draw_shadow_circle()
         
         # draw projectiles
-        glColor4f(0.12, 0.07, 0.03, 1.0)
-        glEnable(GL_BLEND)
-        glDisable(GL_TEXTURE_2D)
+        texture = enemy_globals.MINIDEMON_PROJECTILE_TEXTURE
+        if texture:
+            glEnable(GL_TEXTURE_2D)
+            glBindTexture(GL_TEXTURE_2D, texture)
+            glColor4f(1.0, 1.0, 1.0, 1.0)
+            
+            for proj in self.projectiles:
+                glPushMatrix()
+                glTranslatef(proj["x"], 1.3, proj["z"])
+                size = 3.0  # adjust to match projectile sprite scale
+                
+                glBegin(GL_QUADS)
+                glTexCoord2f(0.0, 0.0); glVertex3f(-size/2, -size/2, 0)  # bottom left
+                glTexCoord2f(1.0, 0.0); glVertex3f(size/2, -size/2, 0)   # bottom right
+                glTexCoord2f(1.0, 1.0); glVertex3f(size/2, size/2, 0)    # top right
+                glTexCoord2f(0.0, 1.0); glVertex3f(-size/2, size/2, 0)   # top left
+                glEnd()
+                glPopMatrix()
 
-        for proj in self.projectiles:
-            glPushMatrix()
-            glTranslatef(proj["x"], 0.7, proj["z"])
-            glBegin(GL_TRIANGLE_FAN)
-            glVertex3f(0, 0, 0)
-            for i in range(32 + 1):
-                angle = 2 * math.pi * i / 32
-                glVertex3f(math.cos(angle) * 1.0, 0, math.sin(angle) * 1.0)
-            glEnd()
-            glPopMatrix()
+            glBindTexture(GL_TEXTURE_2D, 0)
+            glDisable(GL_TEXTURE_2D)
             
         glColor4f(1.0, 1.0, 1.0, 1.0)
 

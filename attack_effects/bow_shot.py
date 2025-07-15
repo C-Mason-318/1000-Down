@@ -51,9 +51,6 @@ class BowShotEffect:
                 base_damage = 10 + int(self.source.attack)
                 is_crit = (random.randint(1, 100) < self.source.crit_chance)
                 final_damage = base_damage * (self.source.crit_damage if is_crit else 1)
-
-                if is_crit:
-                    print(f"Critical hit! Damage: {final_damage}")
                 enemy.take_damage(final_damage,
                                   knockback_dir=(dx, dz),
                                   knockback_strength=8,

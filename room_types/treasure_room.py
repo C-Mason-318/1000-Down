@@ -15,7 +15,7 @@ class TreasureRoom(Room):
         self.treasure_sprite = TreasureSpriteObject(self.cx, self.cz, unopened_texture, opened_texture)
         
     def load_glow_sprite(self):
-        path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\treasure-2.png"
+        path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\treasure-2.png"
         if not os.path.exists(path):
             return 0
 
@@ -32,7 +32,7 @@ class TreasureRoom(Room):
         return tex_id
         
     def load_treasure_sprite(self):
-        path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\treasure-1.png"
+        path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\treasure-1.png"
         if not os.path.exists(path):
             return 0
 

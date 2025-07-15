@@ -4,6 +4,8 @@ import os
 import math
 from enemies import enemies_teir1
 from enemies.base_enemy import BaseEnemy
+from room_types.trap_room import BLOCKED_DOORS
+
 import time
 from utils import load_texture_from_image
 from utils import swap_color
@@ -32,7 +34,7 @@ class Player:
         self.attack_cooldown = 1.8  # seconds
         self.last_attack_time = 0
         self.locked_facing_left = None
-        self.wallet = 0
+        self.wallet = 5
         self.exp = 0
         self.inventory = [None] * 20  # or however many slots you want
         self.selected_slot = 0
@@ -199,6 +201,14 @@ class Player:
         dz = self.z - cam_z
         return math.sqrt(dx*dx + dy*dy + dz*dz)
     
+    def is_blocked_by_door(self, x, z):
+        for door in BLOCKED_DOORS:
+            # Assuming each door is stored as (min_x, min_z, max_x, max_z)
+            min_x, min_z, max_x, max_z = door
+            if min_x <= x <= max_x and min_z <= z <= max_z:
+                return True
+        return False
+    
         # Load the default headwear texture
     def equip_headwear(player, item_dict):
         print(f"Equipping headwear: {item_dict['name']}")
@@ -275,7 +285,10 @@ class Player:
             new_z = self.z + self.knockback_velocity[1] * dt
 
             # Collision check
-            if not game_map.is_blocked_by_wall(new_x, new_z):
+            blocked_by_wall = game_map.is_blocked_by_wall(new_x, new_z)
+            blocked_by_door = self.is_blocked_by_door(new_x, new_z)
+
+            if not blocked_by_wall and not blocked_by_door:
                 self.x = new_x
                 self.z = new_z
             else:
@@ -445,14 +458,14 @@ class Player:
                     
 
 
-        if not game_map.is_blocked_by_wall(new_x, new_z):
+        if not game_map.is_blocked_by_wall(new_x, new_z) and not self.is_blocked_by_door(new_x, new_z):
             self.x = new_x
             self.z = new_z
         else:
             # Try sliding along individual axes
-            if not game_map.is_blocked_by_wall(self.x + dx, self.z):
+            if not game_map.is_blocked_by_wall(self.x + dx, self.z) and not self.is_blocked_by_door(self.x + dx, self.z):
                 self.x += dx
-            elif not game_map.is_blocked_by_wall(self.x, self.z + dz):
+            elif not game_map.is_blocked_by_wall(self.x, self.z + dz) and not self.is_blocked_by_door(self.x, self.z + dz):
                 self.z += dz
             else:
                 # Optional soft bounce back (feels like "bump")

@@ -36,6 +36,8 @@ class BaseEnemy:
         self.aggro_start_range = random.randint(10,15)
         self.aggro_end_range = random.randint(30,40)
         
+        self.temporary_aggro_timer = 0.0
+        
         self.hit_sounds = [
             sound_bank[f"Gobblin Alt ouch {i}"] for i in range(1, 8)
         ]
@@ -94,6 +96,10 @@ class BaseEnemy:
         self.z += dz * self.speed * dt
 
     def update(self, dt, target_pos, game_map, aggro_start_range=10, aggro_end_range=30):
+        
+        if self.temporary_aggro_timer > 0:
+            self.temporary_aggro_timer -= dt
+        
         self.frame_timer += dt
         if self.frame_timer >= self.frame_duration:
             self.frame_timer -= self.frame_duration
@@ -136,11 +142,11 @@ class BaseEnemy:
         elif self.aggro and dist >= aggro_end_range:
             self.aggro = False
 
-        if self.aggro and dist > 0.5:
+        if (self.aggro or self.temporary_aggro_timer > 0) and dist > 0.5:
             dx /= dist
             dz /= dist
             self.x += dx * self.speed * dt
-            self.z += dz * self.speed * dt     
+            self.z += dz * self.speed * dt  
             
     def take_damage(self, amount, knockback_dir=(0, 0), knockback_strength=5, knockback_duration=0.2, coin_drops=None):
         self.health -= amount
@@ -155,6 +161,7 @@ class BaseEnemy:
         dx, dz = knockback_dir
         self.knockback_velocity = [dx * knockback_strength, dz * knockback_strength]
         self.knockback_timer = knockback_duration
+        self.temporary_aggro_timer = 5.0  # Reset temporary aggro timer
         
     def drop_loot(self):
         """Drop coins and potentially a health orb when the enemy dies."""

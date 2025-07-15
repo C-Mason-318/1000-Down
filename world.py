@@ -177,6 +177,11 @@ class Game_Map:
                 return True
         return False
     
+    def block_tile(self, x, z):
+        if not hasattr(self, 'blocked_tiles'):
+            self.blocked_tiles = set()
+        self.blocked_tiles.add((x, z))
+    
     def is_blocked_by_wall(self, x, z, debug= False):
         start = time.perf_counter()  # ⏱️ Start timing
 
