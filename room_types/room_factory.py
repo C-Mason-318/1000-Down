@@ -58,7 +58,7 @@ class RoomFactory:
             cz = grid_position[1]
             return TreasureRoom(width, height, floor_textures, wall_textures, (cx, cz))
         
-        if random.random() < 0.1 and not RoomFactory.miniboss_spawned:
+        if random.random() < 0.9 and not RoomFactory.miniboss_spawned:
             RoomFactory.miniboss_spawned = True
             cx = grid_position[0]
             cz = grid_position[1]

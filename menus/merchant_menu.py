@@ -15,6 +15,23 @@ import pygame
 from OpenGL.GL import *
 import random
 from level_tracker import get_current_level
+from PIL import Image
+from utils import swap_color
+
+def draw_texture_quad_uv(tex_id, x, y, w, h, u0, v0, u1, v1):
+    glEnable(GL_TEXTURE_2D)
+    glBindTexture(GL_TEXTURE_2D, tex_id)
+    glColor4f(1.0, 1.0, 1.0, 1.0)
+
+    glBegin(GL_QUADS)
+    glTexCoord2f(u0, v0); glVertex2f(x,     y)
+    glTexCoord2f(u1, v0); glVertex2f(x + w, y)
+    glTexCoord2f(u1, v1); glVertex2f(x + w, y + h)
+    glTexCoord2f(u0, v1); glVertex2f(x,     y + h)
+    glEnd()
+
+    glBindTexture(GL_TEXTURE_2D, 0)
+    glDisable(GL_TEXTURE_2D)
 
 SHOP_ITEMS_BY_LEVEL = {}
 
@@ -40,6 +57,19 @@ class ConfirmationSystem:
 def show_merchant_menu(screen, players, font, town_mode=False):
     
     REVIVE_ICON = load_texture_from_image(r"C:\Users\dream\OneDrive\Desktop\1000 Down\icons_for_items\revive.png")
+    
+    # 6-frame, single-row spritesheet
+    ARROW_SHEET_PATH = r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\merchant arrow.png"
+    ARROW_TEX = load_texture_from_image(ARROW_SHEET_PATH)
+
+    ARROW_COLS = 6
+    ARROW_ROWS = 1
+    ARROW_FPS  = 10  # adjust speed
+
+    arrow_frame = 0
+    arrow_accum = 0.0
+    
+    clock = pygame.time.Clock()
 
     
     selected_indices = {p: 0 for p in players}
@@ -86,6 +116,14 @@ def show_merchant_menu(screen, players, font, town_mode=False):
         items_for_sale = SHOP_ITEMS_BY_LEVEL[level]
 
     while running:
+        
+        dt = clock.tick(60) / 1000.0  # you already have a clock in this file
+        arrow_accum += dt
+        frame_time = 1.0 / ARROW_FPS
+        while arrow_accum >= frame_time:
+            arrow_accum -= frame_time
+            arrow_frame = (arrow_frame + 1) % (ARROW_COLS * ARROW_ROWS)
+        
         screen_width, screen_height = screen.get_width(), screen.get_height()
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
 
@@ -128,7 +166,7 @@ def show_merchant_menu(screen, players, font, town_mode=False):
 
 
             if entry["icon"]:
-                draw_texture_quad(entry["icon"], slot_x + 30, slot_y, 64, 64)
+                draw_texture_quad(entry["icon"], slot_x + 30, slot_y - 8, 64, 64)
                 
             # Draw name
             label = font.render(entry["name"], True, (0, 0, 0))
@@ -151,6 +189,31 @@ def show_merchant_menu(screen, players, font, town_mode=False):
                     pointer_data = pygame.image.tostring(pointer_label, "RGBA", True)
                     glRasterPos2f(slot_x, slot_y - 20 - player_offset * 18)
                     glDrawPixels(pointer_label.get_width(), pointer_label.get_height(), GL_RGBA, GL_UNSIGNED_BYTE, pointer_data)
+                    
+                    ARROW_W, ARROW_H = 48, 36
+                    ARROW_MARGIN = -20
+
+                    # current frame UVs (single-row sheet)
+                    u_step = 1.0 / ARROW_COLS
+                    v_step = 1.0 / ARROW_ROWS
+                    col_f = arrow_frame % ARROW_COLS
+                    row_f = arrow_frame // ARROW_COLS
+                    u0 = col_f * u_step
+                    u1 = u0 + u_step
+                    v0 = row_f * v_step
+                    v1 = v0 + v_step   # swap v0/v1 if flipped
+                    
+                    FLIP_ARROW_X = True
+                    if FLIP_ARROW_X:
+                        u0, u1 = u1, u0
+
+                    # place the arrow to the right of the text, baseline aligned
+                    pointer_x = slot_x
+                    pointer_y = slot_y - 20 - player_offset * 18
+                    arrow_x = pointer_x + pointer_label.get_width() + ARROW_MARGIN
+                    arrow_y = pointer_y + pointer_label.get_height() - ARROW_H
+
+                    draw_texture_quad_uv(ARROW_TEX, arrow_x, arrow_y, ARROW_W, ARROW_H, u0, v0, u1, v1)
 
                     confirmation = confirmations.get_message(p)
                     if confirmation:

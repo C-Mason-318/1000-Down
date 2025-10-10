@@ -3,11 +3,30 @@ from OpenGL.GL import *
 from OpenGL.GLU import *
 from town_map_generate import TownMap
 import math
+from Town_Objects.chicken import Chicken
 
 
 def town_loop(screen, players):
     clock = pygame.time.Clock()
     town_map = TownMap()
+    
+    chickens = [
+            Chicken(-30, 30),
+            Chicken(-25, 25),
+            Chicken(-25, 25),
+            Chicken(-25, 25),
+            Chicken(-25, 25),
+            Chicken(-25, 25),
+            Chicken(-25, 25),
+            Chicken(-25, 25),
+            Chicken(-25, 25),
+            Chicken(-25, 25),
+            Chicken(-25, 25),
+            Chicken(-25, 25),
+            Chicken(-25, 25),
+            
+        ]
+    
     
     running = True
     while running:
@@ -51,6 +70,11 @@ def town_loop(screen, players):
         # 🚶 Update players
         for player in players:
             player.update(dt, town_map, [])  # Empty enemy list in town
+            
+        # 🐔 Draw chickens
+        for chicken in chickens:
+            chicken.update(town_map, dt)
+            chicken.draw()
 
         # 🧍 Draw players
         glEnable(GL_BLEND)

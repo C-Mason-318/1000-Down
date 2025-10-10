@@ -103,12 +103,16 @@ def inventory_loop(players, screen):
     
     player_messages = {player: "" for player in players}
     scrap_confirmations = {player: False for player in players}
+    
+    moving_item = {player: None for player in players}       # the item being carried
+    moving_from_idx = {player: None for player in players}   # origin slot index
 
     # Initialize cooldown timers per player
     for player in players:
         input_cooldowns[player] = 0.0
 
     BUTTON_B = 1
+    BUTTON_X = 2
     BUTTON_START = 7
 
     screen_w, screen_h = screen.get_size()
@@ -124,6 +128,24 @@ def inventory_loop(players, screen):
         row = (row - dy) % rows
 
         player.selected_slot = row * cols + col
+        
+    def move_or_swap(inventory, src_idx, dst_idx):
+        """Move item from src_idx to dst_idx; if dst occupied, swap. No-ops on bad inputs."""
+        if src_idx is None or dst_idx is None:
+            return
+        if src_idx == dst_idx:
+            return
+        # Nothing to move
+        if inventory[src_idx] is None and inventory[dst_idx] is None:
+            return
+
+        if inventory[dst_idx] is None:
+            # Simple move
+            inventory[dst_idx] = inventory[src_idx]
+            inventory[src_idx] = None
+        else:
+            # Swap
+            inventory[src_idx], inventory[dst_idx] = inventory[dst_idx], inventory[src_idx]
 
     while True:
         clear_screen()
@@ -204,6 +226,28 @@ def inventory_loop(players, screen):
         
                                         else:
                                             player_messages[player] = (f"{player.name} cannot equip more than 4 rings.")
+                                            
+                # --- Move / Drop (X) ---
+                elif event.button == 2:  # X button for move/drop
+                    for player in players:
+                        if event.joy == player.joystick.get_id():
+                            src_idx = moving_from_idx[player]
+                            if moving_item[player] is None:
+                                # try to pick up from current slot
+                                pick = player.inventory[player.selected_slot]
+                                if pick:
+                                    moving_item[player] = pick
+                                    moving_from_idx[player] = player.selected_slot
+                                    player_messages[player] = f"{player.name} picked up {pick.get('name', 'item')}."
+                                else:
+                                    player_messages[player] = f"{player.name} selected an empty slot."
+                            else:
+                                # drop to current slot (swap if occupied)
+                                dst_idx = player.selected_slot
+                                move_or_swap(player.inventory, src_idx, dst_idx)
+                                player_messages[player] = f"{player.name} moved item to slot {dst_idx+1}."
+                                moving_item[player] = None
+                                moving_from_idx[player] = None
                                             
                 elif event.button == 3:  # Y button for scrap
                     for player in players:

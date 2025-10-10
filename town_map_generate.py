@@ -2,6 +2,7 @@ import math
 from OpenGL.GL import *
 from utils import load_texture_from_image
 from Town_Objects.butterfly import Butterfly
+from Town_Objects.chicken import Chicken   
 
 
 class TownMap:
@@ -94,6 +95,7 @@ class TownMap:
             Butterfly(28, 12),
             Butterfly(33, 25),
         ]
+        
         
     def draw_fountain(self):
         glEnable(GL_TEXTURE_2D)

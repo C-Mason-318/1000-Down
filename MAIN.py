@@ -563,6 +563,7 @@ def start_game(screen, GameState, players, game_map):
     enemies_to_process = []
     visible_enemies = []
     render_queue = []  # 🔥 unified draw list
+    active_boss = None
     
     clock = pygame.time.Clock()
     while running:
@@ -927,16 +928,25 @@ def start_game(screen, GameState, players, game_map):
         
 ############################## Draw the boss health bar ##############################
         # 🩸 Draw miniboss HUD bar if any alive
-        for room in visible_rooms:
-            if hasattr(room, 'miniboss') and room.miniboss and not room.miniboss.dead and room.discovered:
-                draw_boss_bar(
-                    screen,
-                    name=room.miniboss.name,
-                    current_hp=room.miniboss.health,
-                    max_hp=room.miniboss.max_hp,
-                    font=font
-                )
-                break  # ✅ Only draw one boss bar per frame
+        # 1) update the active_boss if needed
+        if (active_boss is None) or getattr(active_boss, "dead", False):
+            active_boss = None
+            for room in game_map.rooms:
+                if getattr(room, "discovered", False) and hasattr(room, "miniboss") and room.miniboss:
+                    if not getattr(room.miniboss, "dead", False):
+                        active_boss = room.miniboss
+                        break  # pick the first discovered alive miniboss
+
+        # 2) draw the boss bar if we have an active, alive boss
+        if active_boss and not active_boss.dead:
+            # make sure your miniboss has both .health and .max_hp set in its class init
+            draw_boss_bar(
+                screen,
+                name=getattr(active_boss, "name", "Boss"),
+                current_hp=getattr(active_boss, "health", 0),
+                max_hp=getattr(active_boss, "max_hp", getattr(active_boss, "health", 1)),
+                font=font
+            )
 
 ############################ flip the display ##############################
         mark("hud")      

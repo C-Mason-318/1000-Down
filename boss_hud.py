@@ -3,7 +3,6 @@
 import pygame
 from OpenGL.GL import *
 
-
 def draw_boss_bar(screen, name, current_hp, max_hp, font):
     screen_width, screen_height = screen.get_size()
     bar_width = screen_width * 0.4  # 60% of screen width
