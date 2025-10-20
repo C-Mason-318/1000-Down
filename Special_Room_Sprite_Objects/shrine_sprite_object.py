@@ -19,9 +19,6 @@ class ShrineSpriteObject:
 
     def draw(self):
 
-        #glEnable(GL_BLEND)
-        #glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        #glDepthMask(GL_FALSE)
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, self.texture_id)
 
@@ -39,5 +36,3 @@ class ShrineSpriteObject:
 
         glBindTexture(GL_TEXTURE_2D, 0)
         glDisable(GL_TEXTURE_2D)
-        #glDepthMask(GL_TRUE)
-        #glDisable(GL_BLEND)

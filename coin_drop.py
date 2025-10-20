@@ -29,7 +29,7 @@ class CoinDrop:
         dx = self.x - cam_x
         dz = self.z - cam_z
         dy = self.y - cam_y
-        return (dx*dx + dy*dy + dz*dz)
+        return sqrt(dx*dx + dy*dy + dz*dz)
     
     def update(self):
         now = time.time()

@@ -11,7 +11,7 @@ class Slime(BaseEnemy):
             pos=pos,
             texture_path=r"C:\Users\dream\OneDrive\Desktop\1000 Down\enemy_sprites\Slime.png",
             health=70,
-            speed=12.0,
+            speed=11.0,
             frame_count=3,
             frame_duration=0.2,
             size= 3.0
@@ -25,9 +25,6 @@ class Slime(BaseEnemy):
         glPushMatrix()
         # 🟢 Shift slime down slightly (e.g., sitting on the ground)
         glTranslatef(self.x, self.y - 3.0, self.z)  # Adjust this offset as needed
-        #glEnable(GL_BLEND)
-        #glDisable(GL_DEPTH_TEST)
-        #glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, self.sprite_texture)
         glColor3f(1, 1, 1)
@@ -44,7 +41,5 @@ class Slime(BaseEnemy):
         glTexCoord2f(u0, 0.0); glVertex3f(-size, size * 2, 0)
         glEnd()
 
-        #glEnable(GL_DEPTH_TEST)
-        #glDisable(GL_BLEND)
         glDisable(GL_TEXTURE_2D)
         glPopMatrix()

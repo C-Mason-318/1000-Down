@@ -24,6 +24,7 @@ from health_hud import draw_health_hud
 # Importing the game map and room types
 from world import Game_Map
 from level_tracker import get_current_level
+from level_tracker import set_level
 from room_types import enemy_room
 from room_types import TreasureRoom
 from hud import draw_group_hud
@@ -60,6 +61,7 @@ from town import town_loop
 from menus.shrine_menu import shrine_loop
 from menus.inventory import inventory_loop
 from visual_utils import fade_screen
+from menus.level_crystal_menu import level_crystal_menu
 
 # Collision checks
 from collision import check_player_enemy_collision, check_goblin_attack_arc
@@ -444,6 +446,27 @@ def main():
                 
                 if result == "playing":
                     current_state = GameState.PLAYING
+                    
+            elif result == "level_crystal_menu":
+                # Switch to 2D and open the crystal menu
+                set_ortho(screen.get_width(), screen.get_height())
+                lc_res = level_crystal_menu(screen, players)
+                
+                set_perspective(screen.get_width(), screen.get_height())
+                if isinstance(lc_res, int):
+                    set_level(lc_res)
+                    current_level = get_current_level()
+                    game_map = Game_Map(floor_textures, wall_textures, level=current_level)
+                    game_map.build_geometry()
+                    for p in players:
+                        p.x = 0
+                        p.z = 0
+
+                    current_state = GameState.PLAYING
+                    
+                elif result == "back":
+                    current_state = GameState.PLAYING
+
             elif result == "next_level":
             # Recreate a fresh map with the new level /////// CHECK THIS
                 current_level = get_current_level() # ////// LOGIC BROCKEN?
@@ -605,7 +628,6 @@ def start_game(screen, GameState, players, game_map):
         cam_x, cam_y, cam_z = update_camera(players)
         mark("camera update")
         glColor3f(1.0, 1.0, 1.0)
-        
         
 ############## Culling rooms by visibility ######################
         visibility_radius = 36  # radius in units
@@ -775,6 +797,15 @@ def start_game(screen, GameState, players, game_map):
                     if not player.dead and dist_squared < 9.0 and player.joystick.get_button(3):
                         return ("skill_tree", player)
                     
+####################### level crystal interaction #######################
+                if room.type == "home":
+                    dx = player.x - (room.cx + 9)   # ↘ corner: +X, -Z
+                    dz = player.z - (room.cz - 9)
+                    dist_squared = (dx*dx + dz*dz)
+
+                    if not player.dead and dist_squared < 9.0 and player.joystick.get_button(3):  # Y
+                        return "level_crystal_menu"
+                    
 ####################### health shrine interaction #######################
                 if room.type == "health room":
                     dx = player.x - room.cx
@@ -867,6 +898,7 @@ def start_game(screen, GameState, players, game_map):
                 render_queue.append(room.merchant)
                 render_queue.append(room.shrine)
                 render_queue.append(room.skill_tree_terminal)
+                render_queue.append(room.level_crystal)
             
             if room.type == "treasure" and room.discovered:
                 render_queue.append(room.treasure_sprite)

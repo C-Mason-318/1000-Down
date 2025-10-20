@@ -5,3 +5,4 @@ from .skill_tree_sprite_object import SkillTreeTerminalSpriteObject
 from .portal_sprite_object import PortalSpriteObject
 from .health_shrine_sprite_object import HealthShrineSpriteObject
 from .trap_gate_sprite_object import TrapGateSpriteObject
+from .level_chrystal_sprite_object import LevelCrystalObject

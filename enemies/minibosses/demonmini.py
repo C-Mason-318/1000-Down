@@ -410,8 +410,6 @@ class DemonMini(BaseEnemy):
         glBindTexture(GL_TEXTURE_2D, texture)
         glColor3f(1.0, 1.0, 1.0)
 
-        glEnable(GL_BLEND)
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
         glBegin(GL_QUADS)
         if self.facing_left:
             glTexCoord2f(u1, 0); glVertex3f(-self.size, 0, 0)

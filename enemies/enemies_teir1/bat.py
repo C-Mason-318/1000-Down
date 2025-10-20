@@ -187,9 +187,6 @@ class Bat(BaseEnemy):
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, self.fly_texture)
         glColor3f(1, 1, 1)
-        #glEnable(GL_BLEND)
-        #glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        #glDisable(GL_DEPTH_TEST)
         size = self.size
         glBegin(GL_QUADS)
         if self.facing_left:
@@ -204,7 +201,5 @@ class Bat(BaseEnemy):
             glTexCoord2f(u1, 1); glVertex3f(-size, size * 2, 0)
         glEnd()
 
-        #glEnable(GL_DEPTH_TEST)
-        #glDisable(GL_BLEND)
         glDisable(GL_TEXTURE_2D)
         glPopMatrix()

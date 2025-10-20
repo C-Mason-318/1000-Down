@@ -1,7 +1,7 @@
 import os
 from OpenGL.GL import *
 from PIL import Image
-from Special_Room_Sprite_Objects import MerchantSpriteObject, ShrineSpriteObject, SkillTreeTerminalSpriteObject
+from Special_Room_Sprite_Objects import MerchantSpriteObject, ShrineSpriteObject, SkillTreeTerminalSpriteObject, LevelCrystalObject
 from room_types import Room
 
 class HomeRoom(Room):
@@ -19,9 +19,11 @@ class HomeRoom(Room):
         self.merchant_texture = self.load_merchant_sprite()
         self.skill_tree_terminal_texture = self.load_terminal_sprite()
         self.shrine_texture = self.load_shrine_sprite()
+        self.level_crystal_texture = self.load_level_crystal_sprite()
         
         self.shrine = ShrineSpriteObject(self.cx + 7, self.cz, self.shrine_texture)
         self.skill_tree_terminal = SkillTreeTerminalSpriteObject(self.cx, self.cz + 7, self.skill_tree_terminal_texture)
+        self.level_crystal = LevelCrystalObject(self.cx + 9, self.cz - 9, self.level_crystal_texture)
 
     def load_texture(self, path):
         if not os.path.exists(path):
@@ -80,6 +82,26 @@ class HomeRoom(Room):
         glBindTexture(GL_TEXTURE_2D, int(tex_id))
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
                      GL_RGBA, GL_UNSIGNED_BYTE, img_data)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+
+        return tex_id
+    
+    def load_level_crystal_sprite(self):
+        path = r"C:\Users\dream\OneDrive\Desktop\1000 Down\asset sprites and images\level crystal.png"
+
+        if not os.path.exists(path):
+            print(f"Level crystal texture not found at {path}")
+            return 0
+
+        img = Image.open(path).transpose(Image.FLIP_TOP_BOTTOM)
+        img_data = img.convert("RGBA").tobytes()
+        width, height = img.size
+
+        tex_id = glGenTextures(1)
+        glBindTexture(GL_TEXTURE_2D, int(tex_id))
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
+                    GL_RGBA, GL_UNSIGNED_BYTE, img_data)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
 

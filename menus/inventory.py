@@ -6,6 +6,10 @@ from utils import draw_texture_quad
 from weapons.weapon_factory import remove_buff, apply_buff
 
 
+# --- carry/move state (module scope) ---
+moving_item = {}        # player -> carried item or None
+moving_from_idx = {}    # player -> origin slot index or None
+
 def clear_screen():
     glClearColor(0.16, 0.12, 0.08, 1.0)  # warm brownish background
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
@@ -52,8 +56,11 @@ def draw_player_inventory(player, player_messages, screen, section_x, section_y,
         item = player.inventory[i]
         is_selected = (i == player.selected_slot)
         is_equipped = item and item.get("equipped")
-
-        if is_equipped and is_selected:
+        is_move_origin = (moving_item.get(player) is not None and moving_from_idx.get(player) == i)
+        
+        if is_move_origin:
+            glColor3f(0.0, 0.9, 1.0)
+        elif is_equipped and is_selected:
             glColor3f(1.0, 0.8, 0.2)
         elif is_equipped:
             glColor3f(0.2, 1.0, 0.2)
@@ -95,7 +102,7 @@ def inventory_loop(players, screen):
     font = pygame.font.SysFont("arial", 20)
     clock = pygame.time.Clock()
 
-    message = "Inventory | Leave: B, Equip: A, Scrap: Y"
+    message = "Inventory | Leave: B, Equip: A, Scrap: Y, Move: X"
     text_surface = font.render(message, True, (255, 255, 150))
     
     input_cooldowns = {}
@@ -104,8 +111,11 @@ def inventory_loop(players, screen):
     player_messages = {player: "" for player in players}
     scrap_confirmations = {player: False for player in players}
     
-    moving_item = {player: None for player in players}       # the item being carried
-    moving_from_idx = {player: None for player in players}   # origin slot index
+    moving_item.clear()
+    moving_from_idx.clear()
+    for player in players:
+        moving_item[player] = None
+        moving_from_idx[player] = None
 
     # Initialize cooldown timers per player
     for player in players:

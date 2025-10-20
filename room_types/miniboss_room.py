@@ -20,6 +20,3 @@ class MiniBossRoom(Room):
 
     def draw(self):
         super().draw()
-        if self.miniboss:
-            self.miniboss.draw()
-            self.miniboss.draw_shadow_circle()

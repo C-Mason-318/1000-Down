@@ -23,9 +23,6 @@ class SkillTreeTerminalSpriteObject:
         glPushAttrib(GL_ALL_ATTRIB_BITS)
         glPushMatrix()
 
-        #glEnable(GL_BLEND)
-        #glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-        #glDepthMask(GL_FALSE)
         glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, self.texture_id)
 
@@ -42,8 +39,6 @@ class SkillTreeTerminalSpriteObject:
         glEnd()
 
         glDisable(GL_TEXTURE_2D)
-        #glDisable(GL_BLEND)
-        #glDepthMask(GL_TRUE)
-
+        
         glPopMatrix()
         glPopAttrib()
