@@ -95,16 +95,18 @@ class BaseEnemy:
         self.x += dx * self.speed * dt
         self.z += dz * self.speed * dt
 
-    def update(self, dt, target_pos, game_map, aggro_start_range=10, aggro_end_range=30):
-        
+    def update(self, dt, target_pos, game_map):
+        # --- timers ---
         if self.temporary_aggro_timer > 0:
             self.temporary_aggro_timer -= dt
-        
+
+        # --- animation ---
         self.frame_timer += dt
         if self.frame_timer >= self.frame_duration:
             self.frame_timer -= self.frame_duration
             self.current_frame = (self.current_frame + 1) % self.frame_count
 
+        # --- knockback (early out) ---
         if self.knockback_timer > 0:
             self.knockback_timer -= dt
 
@@ -112,8 +114,7 @@ class BaseEnemy:
             new_z = self.z + self.knockback_velocity[1] * dt
 
             if not game_map.is_blocked_by_wall(new_x, new_z):
-                self.x = new_x
-                self.z = new_z
+                self.x, self.z = new_x, new_z
             else:
                 if not game_map.is_blocked_by_wall(self.x + self.knockback_velocity[0] * dt, self.z):
                     self.x += self.knockback_velocity[0] * dt
@@ -123,31 +124,39 @@ class BaseEnemy:
                     self.knockback_velocity = [0.0, 0.0]
                     self.knockback_timer = 0
 
-            # Apply friction
+            # friction
             self.knockback_velocity[0] *= self.knockback_decay
             self.knockback_velocity[1] *= self.knockback_decay
+            return
 
-            return  # Skip other logic during knockback
-
+        # --- target & distance ---
         tx, _, tz = target_pos
-        dx = tx - self.x
-        dz = tz - self.z
-        dist = math.sqrt(dx ** 2 + dz ** 2)
+        dx, dz = tx - self.x, tz - self.z
+        dist = math.hypot(dx, dz)
 
+        # --- ensure aggro flag exists ---
         if not hasattr(self, "aggro"):
-            self.aggro = False  # initialize on first update
-
-        if not self.aggro and dist <= aggro_start_range:
-            self.aggro = True
-        elif self.aggro and dist >= aggro_end_range:
             self.aggro = False
 
-        if (self.aggro or self.temporary_aggro_timer > 0) and dist > 0.5:
-            dx /= dist
-            dz /= dist
-            self.x += dx * self.speed * dt
-            self.z += dz * self.speed * dt  
-            
+        # --- effective aggro ranges ---
+        if self.temporary_aggro_timer > 0:
+            start_range = 999.0   # extremely large while hit-aggro is active
+            end_range   = 1200.0  # prevents de-aggro during window
+            self.aggro = True     # guarantee aggro ON during the window
+        else:
+            start_range = self.aggro_start_range
+            end_range   = self.aggro_end_range
+
+        # --- aggro state transitions (no de-aggro while timer > 0) ---
+        if not self.aggro and dist <= start_range:
+            self.aggro = True
+        elif self.aggro and dist >= end_range and self.temporary_aggro_timer <= 0:
+            self.aggro = False
+
+        # --- movement ---
+        if self.aggro and dist > 0.5:
+            self.navigate_toward_player_through_doors(target_pos, dt, game_map)
+     
     def take_damage(self, amount, knockback_dir=(0, 0), knockback_strength=5, knockback_duration=0.2, coin_drops=None):
         self.health -= amount
         
@@ -162,6 +171,7 @@ class BaseEnemy:
         self.knockback_velocity = [dx * knockback_strength, dz * knockback_strength]
         self.knockback_timer = knockback_duration
         self.temporary_aggro_timer = 5.0  # Reset temporary aggro timer
+        self.aggro = True
         
     def drop_loot(self):
         """Drop coins and potentially a health orb when the enemy dies."""

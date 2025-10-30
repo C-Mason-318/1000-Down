@@ -32,6 +32,7 @@ from level_tracker import reset_level, get_current_level
 from textures import load_floor_textures
 from textures import load_wall_textures
 
+
 # Importing the game objects
 from room_types.merchant_room import MerchantRoom
 from room_types.shrine_room import ShrineRoom
@@ -529,10 +530,10 @@ def main():
     
 def start_game(screen, GameState, players, game_map):
 
-# Set the perspective for 3D rendering   
+    # Set the perspective for 3D rendering   
     set_perspective(screen.get_width(), screen.get_height())
 
-#function to check if all players are dead   
+    #function to check if all players are dead   
     def all_players_dead(players):
         if all(p.dead for p in players):
         
@@ -558,11 +559,17 @@ def start_game(screen, GameState, players, game_map):
                 player.z = 0
             reset_shop_items_for_level(get_current_level())  # Reset shop items for new level
             reset_level()  # Reset the level tracker
-            #game_map = None
-            #game_map = Game_Map(floor_textures, wall_textures, level=new_level) update to fix store and traps
+            _reset_traps(game_map)  # Reset all traps in the game map
 
             # Change game state to town
             return "town"
+        
+    
+    def _reset_traps(game_map):
+        for room in getattr(game_map, "rooms", []):
+            if getattr(room, "type", None) == "trap":
+                room.unlock_trap()
+
 ################################## Asset loading and initialization ##################################
 
     COIN_IMAGE = transform.scale(
@@ -675,6 +682,13 @@ def start_game(screen, GameState, players, game_map):
                 if not room.miniboss.dead or room.miniboss.pending_coin:
                     enemies_to_process.append(room.miniboss)
                     room_enemies.append(room.miniboss)
+                    
+            # --- NEW: handle boss ---
+            if hasattr(room, 'boss') and room.boss:
+                boss = room.boss
+                if not boss.dead or boss.pending_coin:
+                    enemies_to_process.append(boss)
+                    room_enemies.append(boss)
 
             # ✅ Add only *this room's* enemies to visible list
             visible_enemies.extend(room_enemies)

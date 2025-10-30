@@ -38,24 +38,38 @@ class StaffBlastEffect:
                     self.active = False
                     return False
 
+        # Pass-through: hit every new enemy in radius this frame
+        any_hit = False
         for enemy in enemies:
             if enemy in self.hit_enemies:
                 continue
-            dist = math.sqrt((enemy.x - self.x) ** 2 + (enemy.z - self.z) ** 2)
+
+            dist = math.hypot(enemy.x - self.x, enemy.z - self.z)
             if dist <= self.radius:
                 base_damage = 10 + int(self.source.attack)
                 is_crit = (random.randint(1, 100) < self.source.crit_chance)
                 final_damage = base_damage * (self.source.crit_damage if is_crit else 1)
-                enemy.take_damage(final_damage,
-                                  knockback_dir=(dx, dz),
-                                  knockback_strength=10,
-                                  knockback_duration=0.25)
-                self.source.health += self.source.vampirism
-                self.source.health = min(self.source.health, self.source.max_hp)
-                self.hit_enemies.add(enemy)
-                self.active = False
-                return False
 
+                # use projectile direction for knockback, not step length
+                dir_len = math.hypot(math.cos(self.angle), math.sin(self.angle)) or 1.0
+                kx = math.cos(self.angle) / dir_len
+                kz = math.sin(self.angle) / dir_len
+
+                enemy.take_damage(
+                    final_damage,
+                    knockback_dir=(kx, kz),
+                    knockback_strength=10,
+                    knockback_duration=0.25
+                )
+
+                # lifesteal per hit
+                self.source.health = min(self.source.health + self.source.vampirism, self.source.max_hp)
+
+                # mark so we never hit the same enemy twice
+                self.hit_enemies.add(enemy)
+                any_hit = True
+
+                # keep flying even if we hit; walls/lifetime still end it
         return True
 
     def draw(self):

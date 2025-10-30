@@ -5,6 +5,7 @@ import os
 import time
 import math
 from sound_manager import play_sound, sound_bank
+import random
 
 class Goblin(BaseEnemy):
     def __init__(self, pos):
@@ -38,6 +39,12 @@ class Goblin(BaseEnemy):
         self.run_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\enemy_sprites\goblin_sprites\Goblin.png")       # 6 frames, 1 row
         self.attack_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\enemy_sprites\goblin_sprites\Goblin_swing.png") # 9 frames, 1 row
 
+        #aggro characteristics
+        self.aggro = False
+        self.aggro_start_range = random.randint(10,15)
+        self.aggro_end_range = random.randint(30,40)
+        self.temporary_aggro_timer = 0.0
+        
         self.last_update_time = time.time()
 
     def load_texture(self, path):
@@ -164,16 +171,24 @@ class Goblin(BaseEnemy):
         dz = tz - self.z
         dist = math.sqrt(dx ** 2 + dz ** 2)
         
+        if self.temporary_aggro_timer > 0:
+            self.temporary_aggro_timer -= dt
+        
         if not hasattr(self, "aggro"):
-            self.aggro = False  # initialize if missing
-
-        aggro_start_range = 10
-        aggro_end_range = 30
-
-        if not self.aggro and dist <= aggro_start_range:
-            self.aggro = True
-        elif self.aggro and dist >= aggro_end_range:
             self.aggro = False
+            self.aggro_start_range = random.randint(10, 15)
+            self.aggro_end_range   = random.randint(30, 40)
+            self.temporary_aggro_timer = 0.0
+
+        # sticky timer forces aggro while active
+        if self.temporary_aggro_timer > 0:
+            self.aggro = True
+        else:
+            # plain hysteresis
+            if (not self.aggro) and (dist <= self.aggro_start_range):
+                self.aggro = True
+            elif self.aggro and (dist >= self.aggro_end_range):
+                self.aggro = False
 
         if dx < -0.1:
             self.facing_left = True

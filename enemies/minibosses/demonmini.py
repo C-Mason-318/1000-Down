@@ -54,6 +54,12 @@ class DemonMini(BaseEnemy):
         self.ranged_windup_timer = 0
         self.projectiles = []  # List to hold active projectiles
         self.attack_mode = "melee"  # Default attack mode
+        
+        ## Aggro properties
+        self.aggro = False
+        self.aggro_start_range = random.randint(10, 15)
+        self.aggro_end_range   = random.randint(30, 40)
+        self.temporary_aggro_timer = 0.0
 
         # ✅ Load your demon miniboss sprite textures here:
         self.idle_texture = self.load_texture(r"C:\Users\dream\OneDrive\Desktop\1000 Down\enemy_sprites\demonmini\Demonmini.png")  # Replace path
@@ -178,6 +184,8 @@ class DemonMini(BaseEnemy):
         
         random.choice(self.hit_sounds).play()
         
+        self.temporary_aggro_timer = 5.0
+        
         if self.health <= 0:
             self.dead = True
             self.drop_loot()
@@ -240,6 +248,10 @@ class DemonMini(BaseEnemy):
         dz = tz - self.z
         dist = math.sqrt(dx ** 2 + dz ** 2)
         
+        # --- sticky timer tick ---
+        if self.temporary_aggro_timer > 0:
+            self.temporary_aggro_timer -= dt
+        
         
         if self.is_attacking:
             self.attack_timer += dt
@@ -294,16 +306,14 @@ class DemonMini(BaseEnemy):
                 self.attack_hit_applied = False
             return
 
-        if not hasattr(self, "aggro"):
-            self.aggro = False
-
-        aggro_start_range = 12
-        aggro_end_range = 35
-
-        if not self.aggro and dist <= aggro_start_range:
+        # --- simple aggro: sticky overrides hysteresis ---
+        if self.temporary_aggro_timer > 0:
             self.aggro = True
-        elif self.aggro and dist >= aggro_end_range:
-            self.aggro = False
+        else:
+            if (not self.aggro) and (dist <= self.aggro_start_range):
+                self.aggro = True
+            elif self.aggro and (dist >= self.aggro_end_range):
+                self.aggro = False
 
         if dx < -0.1:
             self.facing_left = True

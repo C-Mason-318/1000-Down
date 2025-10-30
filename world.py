@@ -41,38 +41,67 @@ class Game_Map:
 
     def generate(self, floor_textures, wall_textures):
         RoomFactory.reset_flags()
-        
-        grid_x, grid_y = 0, 0  # Start at center of grid
-        world_cx = grid_x * 64
-        world_cz = grid_y * 64
+
+        grid_x, grid_y = 0, 0  # center of your grid
+        # world_cx/world_cz not needed here since Room computes cx/cz
 
         width = self.random_even_size()
         height = self.random_even_size()
 
+        # Let the factory choose the room type (BossRoom on boss floors)
         initial_room = RoomFactory.spawn_random(
             width, height, floor_textures, wall_textures,
-            grid_position=(0, 0),
+            grid_position=(grid_x, grid_y),
             level=self.level
         )
         initial_room.grid_x = grid_x
         initial_room.grid_y = grid_y
 
-        self.rooms.append(initial_room)
+        self.rooms = [initial_room]
         self.room_grid[(grid_x, grid_y)] = initial_room
+        self.initial_room = initial_room
+        self.final_room = initial_room
+        setattr(initial_room, "discovered", True)
 
+        # ---- Boss short-circuit: if this is a boss room, stop here ----
+        if getattr(initial_room, "type", None) == "boss":
+            # No portal yet — it will appear when the boss dies.
+            # Build geometry (if your renderer expects prebuilt walls)
+            if hasattr(initial_room, "build_geometry"):
+                initial_room.build_geometry(self)
+
+            # Compile wall segments just from this one room so collision works
+            self.compile_wall_segments()
+
+            # Rebuild wall_grid from compiled segments
+            self.wall_grid = defaultdict(list)
+            cell_size = 5  # your existing choice
+            for x1, z1, x2, z2 in self.wall_segments:
+                mid_x = (x1 + x2) * 0.5
+                mid_z = (z1 + z2) * 0.5
+                gx = int(mid_x // cell_size)
+                gz = int(mid_z // cell_size)
+                self.wall_grid[(gx, gz)].append((x1, z1, x2, z2))
+            return
+        # ---- END boss short-circuit ----
+
+        # ----- Normal multi-room generation below -----
         self.expand_from_room(initial_room, 0.9, floor_textures, wall_textures)
+
+        # Put a portal in the last generated room on normal floors (not boss floors)
         if self.rooms:
             self.rooms[-1].has_portal = True
             self.rooms[-1].set_portal()
+
         self.carve_doors_to_neighbors()
         self.connect_adjacent_rooms()
         self.compile_wall_segments()
-        self.wall_grid = defaultdict(list)
-        cell_size = 5  # Size of each cell in the grid
 
+        self.wall_grid = defaultdict(list)
+        cell_size = 5
         for x1, z1, x2, z2 in self.wall_segments:
-            mid_x = (x1 + x2) / 2
-            mid_z = (z1 + z2) / 2
+            mid_x = (x1 + x2) * 0.5
+            mid_z = (z1 + z2) * 0.5
             gx = int(mid_x // cell_size)
             gz = int(mid_z // cell_size)
             self.wall_grid[(gx, gz)].append((x1, z1, x2, z2))

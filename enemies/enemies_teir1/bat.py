@@ -28,6 +28,11 @@ class Bat(BaseEnemy):
         self.anim_speed = 0.1  # Adjust to control wing flap speed
         self.frame_count = 5
         self.facing_left = False
+        
+        self.aggro = False
+        self.aggro_start_range = random.randint(10, 15)
+        self.aggro_end_range   = random.randint(30, 40)
+        self.temporary_aggro_timer = 0.0
 
         self.last_update_time = time.time()
 
@@ -120,10 +125,19 @@ class Bat(BaseEnemy):
         dist = math.sqrt(dx**2 + dz**2)
         self.facing_left = dx < 0
 
-        if not self.aggro and dist <= 10:
+        # tick down sticky timer
+        if self.temporary_aggro_timer > 0:
+            self.temporary_aggro_timer -= dt
+
+        # sticky overrides hysteresis while active
+        if self.temporary_aggro_timer > 0:
             self.aggro = True
-        elif self.aggro and dist >= 30:
-            self.aggro = False
+        else:
+            if (not self.aggro) and (dist <= self.aggro_start_range):
+                self.aggro = True
+            elif self.aggro and (dist >= self.aggro_end_range):
+                self.aggro = False
+
 
         current_time = time.time()
         # 🚶 If not traveling, move toward player or start attack

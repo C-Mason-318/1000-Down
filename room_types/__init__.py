@@ -8,3 +8,4 @@ from .hallway_room import HallwayRoom
 from .homeroom import HomeRoom
 from .health_room import HealthRoom
 from .trap_room import TrapRoom
+from .boss_room import BossRoom

@@ -99,14 +99,13 @@ class Player:
         "staff": 0.45
         }
         
-        ################################### WORK ON THIS NEXT ####################################
         # Base cooldowns per weapon type (in seconds)
         self.weapon_base_cooldowns = {
-            "sword": 1.8,
-            "axe": 2.0,
+            "sword": 2.0,
+            "axe": 2.6,
             "daggers": 1.6,
-            "bow": 1.8,
-            "staff": 2.0
+            "bow": 1.4,
+            "staff": 3.0
         }
         
         ## Rolling attributes

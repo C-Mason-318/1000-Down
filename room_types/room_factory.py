@@ -10,7 +10,12 @@ from room_types.skill_tree_room import SkillTreeRoom
 from room_types.homeroom import HomeRoom
 from room_types.health_room import HealthRoom
 from room_types.trap_room import TrapRoom
+from room_types.boss_room import BossRoom
 
+
+#helper for the boss level check
+def _is_boss_level(level: int) -> bool:
+    return level > 0 and (level % 5) == 0
 
 class RoomFactory:
     merchant_spawned = False
@@ -30,12 +35,16 @@ class RoomFactory:
         RoomFactory.skill_tree_spawned = False
         RoomFactory.home_room_spawned = False
         RoomFactory.health_room_spawned = False
-        
-    # determine if a room is a merchant, shrine, or treasure room
-    # Merchant and shrine rooms are spawned only once in the game
     
     @staticmethod
     def spawn_random(width, height, floor_textures, wall_textures, grid_position, level = 1):
+        
+        if _is_boss_level(level):
+        # Make it clearly larger than normal/miniboss rooms
+            bw = 60 if width  is None else int(width)
+            bh = 60 if height is None else int(height)
+            cx, cz = grid_position
+            return BossRoom(bw, bh, floor_textures, wall_textures, (cx, cz), level=level)
         
         width = random.randint(20, 40) if width is None else int(width)
         height = random.randint(20, 40) if height is None else int(height)  
