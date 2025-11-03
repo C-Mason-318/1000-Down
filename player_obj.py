@@ -6,6 +6,9 @@ from enemies import enemies_teir1
 from enemies.base_enemy import BaseEnemy
 from room_types.trap_room import BLOCKED_DOORS
 
+from input_NULLs import NULL_JS
+from input_devices import get_player_joystick
+
 import time
 from utils import load_texture_from_image
 from utils import swap_color
@@ -21,7 +24,7 @@ from attack_effects import (
 
 class Player:
     def __init__(self, joystick, name, color=(1.0, 0.0, 0.0), start_pos=(0, 1, 0), texture_path=None):
-        self.joystick = joystick  # Controller index
+        self.joystick = joystick or NULL_JS  # Controller index
         self.name = name
         self.name_input = ""  # building string
         self.color = color
@@ -57,8 +60,11 @@ class Player:
         self.crit_chance = 5 # Critical hit chance in integer percentage
         self.crit_damage = 2 # Critical damage multiplier
         self.attack_speed_bonus = 0.0 # Attack speed bonus
-        self.regen_rate = 0  # Health per 10 seconds
-        self.vampirism = 0 # Health gained per attack
+        self.regen_rate = 0 # Health per 10 seconds
+        self.vampirism = 0.0 # 0.02 = 2% chance per hit to heal
+        self._vamp_pool = 0.0 # accumulator/pity meter
+        self._vamp_last_heal = 0.0 # last heal timestamp
+        self._vamp_icd = 0.01 # internal cooldown (seconds) between heals
         self.health = 100 # paired with max_hp
         self.max_hp = 100 # Maximum health
         
@@ -267,6 +273,20 @@ class Player:
 
     def update(self, dt, game_map, enemies):
         
+        # --- hot-plug joystick refresh (step 2) ---
+        js = get_player_joystick(self)
+        if js is not None:
+            # A real controller is available → bind it
+            self.joystick = js
+        else:
+            # None available → keep using the NULL stub
+            if self.joystick is None or not hasattr(self.joystick, "get_axis"):
+                self.joystick = NULL_JS
+
+        # Always read through a local alias
+        j = self.joystick
+
+        
         if self.exploding:
         # update explosion animation timer
             self.explode_frame += dt * 10
@@ -318,16 +338,16 @@ class Player:
         
         current_time = time.time()
         self.handle_health_regeneration()
-        move_x = self.joystick.get_axis(0)
+        move_x = j.get_axis(0)
         if not self.is_attacking:
             if move_x < -0.1:
                 self.facing_left = True
             elif move_x > 0.1:
                 self.facing_left = False
-        move_z = self.joystick.get_axis(1)
+        move_z = j.get_axis(1)
         
         
-        roll_button_pressed = self.joystick.get_button(0) or self.joystick.get_button(4)
+        roll_button_pressed = j.get_button(0) or j.get_button(4)
         if roll_button_pressed and not self.dead:
             if not self.is_rolling and current_time - self.last_roll_time >= self.roll_cooldown:
                 if abs(move_x) > 0.1 or abs(move_z) > 0.1:
@@ -364,7 +384,7 @@ class Player:
             new_x = self.x + dx
             new_z = self.z + dz
         
-        if self.joystick.get_button(7):  # Start button
+        if j.get_button(7):  # Start button
             self.request_pause = True
         
         current_time = time.time()
@@ -373,8 +393,8 @@ class Player:
 ###################### Handle attack input #######################
         # Check multiple attack buttons
         attack_pressed = (
-            self.joystick.get_button(2) or  # X button
-            self.joystick.get_button(5)     # R1 button
+            j.get_button(2) or  # X button
+            j.get_button(5)     # R1 button
         )
         
         if attack_pressed and not self.dead:
@@ -413,8 +433,8 @@ class Player:
                     self.attack_texture = self.sword_attack_texture  # fallback
                     
                 # Use right joystick for attack direction
-                axis_x = self.joystick.get_axis(2)  # right stick horizontal
-                axis_y = self.joystick.get_axis(3)  # right stick vertical
+                axis_x = j.get_axis(2)  # right stick horizontal
+                axis_y = j.get_axis(3)  # right stick vertical
 
                 stick_x = axis_x
                 stick_z = axis_y
@@ -424,8 +444,8 @@ class Player:
                     angle = math.atan2(stick_z, stick_x)
                 else:
                     # Fallback to left stick if right stick neutral
-                    move_x = self.joystick.get_axis(0)
-                    move_y = self.joystick.get_axis(1)
+                    move_x = j.get_axis(0)
+                    move_y = j.get_axis(1)
                     move_mag = math.sqrt(move_x**2 + move_y**2)
                     if move_mag > 0.2:
                         move_stick_x = move_x

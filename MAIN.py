@@ -63,6 +63,7 @@ from menus.shrine_menu import shrine_loop
 from menus.inventory import inventory_loop
 from visual_utils import fade_screen
 from menus.level_crystal_menu import level_crystal_menu
+from menus.options_menu import OptionsMenu
 
 # Collision checks
 from collision import check_player_enemy_collision, check_goblin_attack_arc
@@ -71,6 +72,16 @@ from collision import check_demonmini_attack_arc, check_demonmini_projectile_hit
 
 # Importing the music and sound effects
 from sound_manager import load_sound_bank, play_music, play_sound, play_random_music_playlist, handle_music_event
+from sound_manager import set_music_volume, set_sfx_volume, init_audio
+
+#hardware input imports
+from input_devices import (
+    init as inputdev_init,
+    update_from_events,
+    assign_controllers_to_players,
+    hotplug_rebind_needed,
+    get_player_joystick,
+)
 
 # Initialize the mixer for python
 pygame.mixer.init()
@@ -82,6 +93,7 @@ font = pygame.font.SysFont('Arial', 20)
 
 # set the global handle for the background texture
 background_texture_id = None
+
 
 # load in the background texture
 def load_background_texture(path):
@@ -300,12 +312,42 @@ def main():
     pygame.init()
     pygame.mixer.pre_init(44100, -16, 2, 4096)  # Pre-initialize mixer for better performance
     pygame.mixer.music.set_endevent(pygame.USEREVENT + 1)
+    init_audio(32)
     load_sound_bank()
     time.sleep(3.0)
     pygame.joystick.init()
     
     screen = init_display()
     set_ortho(screen.get_width(), screen.get_height())
+    
+    settings = {
+    "music_volume": 70,
+    "sfx_volume": 70,
+    "fullscreen": True,
+    }
+
+    def apply_settings(settings):
+        flags = pygame.OPENGL | pygame.DOUBLEBUF
+        if settings.get("fullscreen"):
+            flags |= pygame.FULLSCREEN
+
+        # Reuse current size; do not manage resolution here
+        if pygame.display.get_surface() is not None:
+            w, h = pygame.display.get_surface().get_size()
+        else:
+            w, h = (1280, 720)  # fallback for first call
+
+        screen = pygame.display.set_mode((w, h), flags)
+
+        glViewport(0, 0, w, h)
+        set_ortho(w, h)
+
+        set_music_volume(settings.get("music_volume", 70))
+        set_sfx_volume(settings.get("sfx_volume", 70))
+        
+        return screen
+
+    screen = apply_settings(settings)
     
     from enemy_projectiles import enemy_projectile_loader, enemy_globals
 
@@ -327,6 +369,8 @@ def main():
     fade_screen(screen, fade_in=True, speed=1)
     players = []
     game_map = None
+    
+    
     
 ############################### Game State Management ##############################
     class GameState(Enum):
@@ -356,6 +400,25 @@ def main():
                 # Now reinitialize screen for OpenGL rendering
                 screen = init_display()
                 current_state = GameState.CHARACTER_SELECT
+                
+            elif result == "options":  # ← fixed '==' here
+                set_ortho(screen.get_width(), screen.get_height())
+                menu = OptionsMenu(initial_settings=settings)
+                out = menu.run(screen)                  # blocks until Back/Quit
+                set_menu_render_state(screen.get_width(), screen.get_height())
+                # apply returned settings
+                settings.update({
+                    "music_volume": out["music_volume"],
+                    "sfx_volume": out["sfx_volume"],
+                    "fullscreen": out["fullscreen"],
+                })
+                screen = apply_settings(settings)
+
+                if out["action"] == "quit":
+                    current_state = GameState.QUIT
+                else:  # 'back'
+                    current_state = GameState.MENU
+                
             elif result == "quit":
                 current_state = GameState.QUIT
 
@@ -469,8 +532,7 @@ def main():
                     current_state = GameState.PLAYING
 
             elif result == "next_level":
-            # Recreate a fresh map with the new level /////// CHECK THIS
-                current_level = get_current_level() # ////// LOGIC BROCKEN?
+                current_level = get_current_level()
                 game_map = Game_Map(floor_textures, wall_textures, level=current_level)
                 game_map.build_geometry()
                 current_state = GameState.PLAYING
@@ -485,8 +547,8 @@ def main():
 ########################### Pause Loop #####################                
         elif current_state == GameState.PAUSED:
             set_menu_render_state(screen.get_width(), screen.get_height())
-
             set_ortho(screen.get_width(), screen.get_height())
+            
             result = pause_screen_loop(screen, controller_index=paused_by_player.joystick)
             if result == "resume":
                 current_state = GameState.PLAYING    
@@ -620,14 +682,42 @@ def start_game(screen, GameState, players, game_map):
         # Clamp to keep logic in the 16.7–22 ms range (45–60 FPS)
         dt = max(min(dt_smoothed, 1/45), 1/45)
         
+        # --- Gather events once ---
+        try:
+            events = pygame.event.get()
+        except Exception as e:
+            # extremely defensive: if SDL pumps an error, don’t kill the frame
+            print(f"[event] swallowed error: {e}")
+            events = []
 
-        for event in pygame.event.get():
-            
-            # music handler for track shuffling
-            #handle_music_event(event)
-            
+        # Feed add/remove joystick events to the input manager (safe)
+        from input_devices import (
+            update_from_events, hotplug_rebind_needed, clear_hotplug_flag,
+            assign_controllers_to_players, get_player_joystick
+        )
+        try:
+            update_from_events(events)
+        except Exception as e:
+            print(f"[hotplug/update] swallowed error: {e}")
+
+        # Handle window close
+        for event in events:
             if event.type == pygame.QUIT:
-                    running = False
+                running = False
+
+        # Throttled rebind on real hotplug
+        now = time.time()
+        if hotplug_rebind_needed():
+            # Optional throttle to avoid bursts; tune as desired
+            if not hasattr(start_game, "_last_rebind") or (now - getattr(start_game, "_last_rebind")) > 0.25:
+                assign_controllers_to_players(players)
+                for p in players:
+                    js = get_player_joystick(p)
+                    if js is not None:
+                        p.joystick = js
+                start_game._last_rebind = now
+                clear_hotplug_flag()
+
         mark("event handling")
 ############# Update the camera and clear the screen #############
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)

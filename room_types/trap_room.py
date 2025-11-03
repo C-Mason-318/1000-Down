@@ -120,11 +120,20 @@ class TrapRoom(Room):
                 self.active_enemies.append(enemy)
                 self.enemies_to_spawn -= 1
 
-        # ✅ Cleanup dead enemies from active_enemies
-        self.active_enemies = [e for e in self.active_enemies if not e.dead]
+        # ✅ Keep enemies until ALL pending drops are harvested
+        def _has_pending(e):
+            return (
+                getattr(e, "pending_coin", None)
+                or getattr(e, "pending_health_orb", None)
+                or (getattr(e, "pending_health_orbs", []) or [])
+                or (getattr(e, "pending_exp_orbs", []) or [])
+            )
+
+        self.active_enemies = [e for e in self.active_enemies if (not e.dead) or _has_pending(e)]
 
         # ✅ Sync self.enemies to reflect active_enemies
         self.enemies = self.active_enemies.copy()
+
 
         if self.enemies_to_spawn == 0 and len(self.active_enemies) == 0 and not self.trap_cleared:
             self.trap_cleared = True

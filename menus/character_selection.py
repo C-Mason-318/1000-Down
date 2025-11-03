@@ -6,6 +6,7 @@ from player_obj import Player
 import os
 import json
 from save_manager import load_game
+from input_devices import clear_mappings
 
 # Define a Character class to store selectable character data
 class CharacterOption:
@@ -214,8 +215,6 @@ class PlayerSelectSlot:
         joystick=self.joystick,
         color=self.selected_color
         )
-        
-    
 
 def character_selection_loop(screen):
     pygame.joystick.init()
@@ -229,6 +228,8 @@ def character_selection_loop(screen):
 
     slots = [PlayerSelectSlot(joy) for joy in joysticks[:4]]
     clock = pygame.time.Clock()
+    
+    clear_mappings()  # Clear previous controller-to-player mappings
 
     running = True
     while running:

@@ -3,6 +3,8 @@ import time
 from OpenGL.GL import *
 import random
 from sound_manager import play_sound
+from vampirism import try_vampirism_heal
+
 class StaffBlastEffect:
     def __init__(self, x, z, angle, source, radius_bonus = 0.0, speed=6.0, lifetime=2.5, radius=1.2):
         self.x = x
@@ -25,6 +27,7 @@ class StaffBlastEffect:
 
         now = time.time()
         if now - self.start_time > self.lifetime:
+            self.active = False
             return False
 
         dx = math.cos(self.angle) * self.speed * dt
@@ -63,7 +66,8 @@ class StaffBlastEffect:
                 )
 
                 # lifesteal per hit
-                self.source.health = min(self.source.health + self.source.vampirism, self.source.max_hp)
+                try_vampirism_heal(self.source)
+                self.source.health = min(self.source.health, self.source.max_hp)
 
                 # mark so we never hit the same enemy twice
                 self.hit_enemies.add(enemy)

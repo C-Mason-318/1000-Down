@@ -10,7 +10,7 @@ import math
 from coin_drop import CoinDrop
 from health_orbs import HealthOrb
 from exp_orbs import ExpOrb
-from sound_manager import play_sound, sound_bank
+from sound_manager import play_sound, sound_bank, play_sound_obj
 from enemy_projectiles.mini_demon_projectile import MiniDemonProjectile
 from enemy_projectiles import enemy_globals
 
@@ -182,7 +182,13 @@ class DemonMini(BaseEnemy):
     def take_damage(self, amount, knockback_dir=(0, 0), knockback_strength = 5, knockback_duration=0.2, coin_drops=None):
         self.health -= amount
         
-        random.choice(self.hit_sounds).play()
+        s = random.choice(self.hit_sounds)
+        # If your list holds keys: ["enemy_hit1", "enemy_hit2", ...]
+        if isinstance(s, str):
+            play_sound(s, one_shot_vol=1.0)
+        else:
+            # If your list holds Sound objects
+            play_sound_obj(s, one_shot_vol=1.0)
         
         self.temporary_aggro_timer = 5.0
         

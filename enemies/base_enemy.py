@@ -6,6 +6,7 @@ import random
 from health_orbs import HealthOrb
 from exp_orbs import ExpOrb
 from sound_manager import play_sound, sound_bank
+from sound_manager import play_sound, play_sound_obj
 
 
 class BaseEnemy:
@@ -160,11 +161,17 @@ class BaseEnemy:
     def take_damage(self, amount, knockback_dir=(0, 0), knockback_strength=5, knockback_duration=0.2, coin_drops=None):
         self.health -= amount
         
-        random.choice(self.hit_sounds).play()
-        
-        if self.health <= 0:
-            self.dead = True
-            self.drop_loot()
+        s = random.choice(self.hit_sounds)
+        # If your list holds keys: ["enemy_hit1", "enemy_hit2", ...]
+        if isinstance(s, str):
+            play_sound(s, one_shot_vol=1.0)
+        else:
+            # If your list holds Sound objects
+            play_sound_obj(s, one_shot_vol=1.0)
+            
+            if self.health <= 0:
+                self.dead = True
+                self.drop_loot()
 
         # Set knockback state (but don't handle movement here)
         dx, dz = knockback_dir

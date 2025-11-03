@@ -3,6 +3,7 @@ import time
 from OpenGL.GL import *
 import random
 from sound_manager import play_sound
+from vampirism import try_vampirism_heal
 
 class BowShotEffect:
     def __init__(self, x, z, angle, source, radius_bonus = 0.0, speed=10.0, lifetime=1.0):
@@ -18,6 +19,7 @@ class BowShotEffect:
         self.hit_enemies = set()
         
         play_sound("Bow & Arrow 1")
+        
 
     def update(self, dt, enemies, walls=None):
         if not self.active:
@@ -56,7 +58,7 @@ class BowShotEffect:
                                   knockback_strength=8,
                                   knockback_duration=0.25)
                 
-                self.source.health += self.source.vampirism
+                try_vampirism_heal(self.source)
                 self.source.health = min(self.source.health, self.source.max_hp)
                 self.hit_enemies.add(enemy)
                 self.active = False

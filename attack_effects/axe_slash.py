@@ -3,6 +3,7 @@ import math
 from OpenGL.GL import *
 import random
 from sound_manager import play_sound
+from vampirism import try_vampirism_heal
 
 class AxeSlashEffect:
     def __init__(self, x, z, direction, source, radius=3.0, radius_bonus = 0.0, lifetime=0.2):
@@ -41,10 +42,8 @@ class AxeSlashEffect:
                     knockback_strength=12,
                     knockback_duration=0.25
                 )
-                
-                self.source.health += self.source.vampirism
-                self.source.health = min(self.source.health, self.source.max_hp)
-
+                try_vampirism_heal(self.source)
+                self.source.health = min(self.source.health, self.source.max_hp) 
                 self.hit_enemies.add(enemy)
         return True
 

@@ -3,6 +3,7 @@ import time
 from OpenGL.GL import *
 import random
 from sound_manager import play_sound
+from vampirism import try_vampirism_heal
 
 class DaggersSlashEffect:
     def __init__(self, x, z, direction, source, radius_bonus = 0.0, lifetime=0.1, range=5.0, width=2.5):
@@ -45,7 +46,7 @@ class DaggersSlashEffect:
                                   knockback_dir=(dx, dz),
                                   knockback_strength=6,
                                   knockback_duration=0.25)
-                self.source.health += self.source.vampirism
+                try_vampirism_heal(self.source)
                 self.source.health = min(self.source.health, self.source.max_hp)
                 self.hit_enemies.add(enemy)
 
